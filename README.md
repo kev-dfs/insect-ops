@@ -1,0 +1,276 @@
+# Bichos — insect-ops
+
+Juego 3D por turnos en el que **insectos de 2 a 8 jugadores** se enfrentan en una **isla de cubos destructible**. Cada jugador controla de 1 a 4 insectos (Libélula, Saltamontes, Hormiga y Escarabajo), cada uno con su habilidad, y usa un arsenal de 8 armas para sacar a los rivales del mapa o dejarlos sin vida. Gana el último jugador que conserve insectos.
+
+- **Motor:** Godot 4.7.2 (GDScript, renderizador Forward+).
+- **Plataforma:** Windows (los atajos `.bat` asumen Windows; el código en sí es multiplataforma).
+- **Arte y sonido:** todo generado por código (texturas pixeladas, modelos de cubos y efectos de sonido). El proyecto no tiene archivos de imagen ni de audio.
+- **Nombre:** "Bichos" es provisorio.
+
+> Este archivo es para quien va a **instalar, ejecutar o modificar** el proyecto. El reglamento completo para jugadores (tablas de daño, materiales, controles) está en [LEEME.md](LEEME.md).
+
+---
+
+## Índice
+
+1. [Requisitos](#1-requisitos)
+2. [Instalación paso a paso](#2-instalación-paso-a-paso)
+3. [Cómo ejecutarlo](#3-cómo-ejecutarlo)
+4. [Pruebas automáticas](#4-pruebas-automáticas)
+5. [Cómo se juega (resumen)](#5-cómo-se-juega-resumen)
+6. [Estructura del proyecto](#6-estructura-del-proyecto)
+7. [Arquitectura del código](#7-arquitectura-del-código)
+8. [Cambiar números y reglas](#8-cambiar-números-y-reglas)
+9. [Especificaciones con OpenSpec](#9-especificaciones-con-openspec)
+10. [Problemas comunes](#10-problemas-comunes)
+11. [Estado y pendientes](#11-estado-y-pendientes)
+
+---
+
+## 1. Requisitos
+
+| Requisito | Detalle |
+|---|---|
+| Sistema | Windows 10 u 11 de 64 bits |
+| Godot | **4.7.2 estable** (versión estándar, no la de .NET/C#) |
+| Tarjeta de video | Compatible con Vulkan (el proyecto usa Forward+) |
+| Git | Solo para clonar el repositorio |
+| winget | Viene con Windows 10/11 ("Instalador de aplicación" de Microsoft Store) |
+
+No hay que instalar nada más: no hay dependencias, paquetes ni compilación.
+
+## 2. Instalación paso a paso
+
+**1. Clonar el repositorio**
+
+```powershell
+git clone https://github.com/kev-dfs/insect-ops
+```
+
+**2. Instalar Godot 4.7.2 con winget** (una sola vez por equipo)
+
+```powershell
+winget install --id GodotEngine.GodotEngine --version 4.7.2 --exact
+```
+
+winget deja dos ejecutables en esta carpeta, que es la que usan los `.bat`:
+
+```
+%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\
+    Godot_v4.7.2-stable_win64.exe           ← con ventana (para jugar)
+    Godot_v4.7.2-stable_win64_console.exe   ← muestra mensajes en la terminal (para pruebas)
+```
+
+Para comprobar que quedó bien:
+
+```powershell
+& "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe" --version
+```
+
+Debe responder `4.7.2.stable.official...`.
+
+> **¿Godot instalado de otra forma** (descargado de godotengine.org, Steam, otra versión)? Los `.bat` no lo van a encontrar. Edita la línea `set G=...` de cada `.bat` con la ruta a tu ejecutable, o usa los comandos de la sección 3. Se recomienda la misma versión 4.7.2: con otra puede funcionar, pero no está probado.
+
+**3. Primera apertura (importación)**
+
+La primera vez, Godot crea la carpeta `.godot/` (caché de importación, ignorada por git). Toma unos segundos; las siguientes aperturas son inmediatas.
+
+## 3. Cómo ejecutarlo
+
+### Con doble clic (lo más simple)
+
+| Archivo | Qué hace |
+|---|---|
+| `JUGAR.bat` | Abre el juego en el menú principal. |
+| `PROBAR.bat` | Corre las 9 pruebas automáticas sin ventana (demora unos minutos). |
+| `VER_BOTS.bat` | Parte de inmediato una partida de 4 bots (2 insectos c/u, mapa al azar, el agua sube pronto). Para mirar y escuchar. |
+| `VER_MAPA.bat` | Visor del mapa más grande (8 jugadores × 4 insectos). Herramienta de diseño, no es parte del juego. |
+
+### Desde una terminal
+
+Desde la carpeta del repositorio, en PowerShell:
+
+```powershell
+$G = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64.exe"
+```
+
+```powershell
+& $G --path .
+```
+
+Opciones propias del juego (van después de `--`, separadas de las de Godot):
+
+| Opción | Efecto |
+|---|---|
+| *(ninguna)* | Menú principal. |
+| `-- --espectar` | Partida de puros bots (lo mismo que `VER_BOTS.bat`). |
+| `-- --ver-mapa` | Visor del mapa grande (lo mismo que `VER_MAPA.bat`). |
+| `-- --captura=carpeta` | Juega solo con teclas y clics simulados y guarda capturas en `carpeta` (ver `scripts/recorrido.gd`). |
+| `-- --captura-menu=carpeta` | Recorre el menú con clics simulados, arma una partida y guarda capturas. |
+
+Ejemplo: `& $G --path . -- --espectar`
+
+### Desde el editor de Godot
+
+Abre Godot, elige **Importar**, selecciona `project.godot` y presiona **F5**. La escena principal es `principal.tscn`.
+
+## 4. Pruebas automáticas
+
+Las pruebas están en `pruebas/` y corren las reglas del juego sin ventana (`--headless`). Cada archivo extiende `SceneTree`, ejecuta sus casos, imprime `RESULTADO: TODO BIEN` o `RESULTADO: N FALLAS` y termina con código de salida `0` (bien) o `1` (fallas).
+
+| Archivo | Qué revisa |
+|---|---|
+| `probar_mapa.gd` | Generación de la isla, explosiones, balas, rayos, dibujo por trozos y tamaños de mapa. |
+| `probar_insectos.gd` | Movimiento, caídas y habilidades de cada insecto. |
+| `probar_armas.gd` | Daño, alcance y empuje de las armas básicas. |
+| `probar_arsenal.gd` | Armas nuevas (granada, escopeta, mina, lanzallamas, ataque aéreo) y usos por partida. |
+| `probar_partida.gd` | Turnos, tiempo, retirada y quién gana. |
+| `probar_bot.gd` | Que el bot elija blanco, se mueva y ataque. |
+| `probar_terreno.gd` | Materiales, protección, tipos de mapa, agua. |
+| `probar_tnt.gd` | TNT enterrada y explosiones en cadena. |
+| `probar_registro.gd` | El historial de la partida. |
+
+Correr todas: doble clic en `PROBAR.bat`. Correr una sola:
+
+```powershell
+& "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe" --headless --path . --script res://pruebas/probar_mapa.gd
+```
+
+## 5. Cómo se juega (resumen)
+
+1. **Menú:** *Partida rápida* (repite lo último), *Nueva partida*, *Ajustes* (volumen) y *Salir*.
+2. **Nueva partida** en tres pasos: jugadores (2 a 8, Persona o Bot con nivel fácil/normal/difícil, color, 1 a 4 insectos), reglas (armas activas, TNT enterrada, vida base, segundos por turno, mapa, agua que sube) y elección de insectos.
+3. **Turno** (30 s por defecto): moverte, usar tu habilidad (Q) y hacer **un** ataque. Tras disparar tienes 3 s para esconderte.
+4. **Quedar fuera:** sin vida, al agua o por caídas. Gana el último jugador con insectos.
+5. **Agua que sube:** desde el minuto 10 el mar sube un bloque por minuto (configurable o desactivable).
+
+Controles principales: **WASD** caminar · **Espacio** saltar · **Mouse** apuntar · **1–8 / rueda** arma · **clic** disparar · **F** ataque sin arma · **Q** habilidad · **M** mapa · **H** historial · **Enter** pasar turno · **Esc** pausa.
+
+**Mapas:** Llanura, Colinas, Valles, Ruinas, Nevado, Pueblo y Al azar. El lado del mapa crece de 48 a 112 bloques según la cantidad de insectos.
+
+Tablas completas de insectos, armas, materiales y fuego: [LEEME.md](LEEME.md).
+
+## 6. Estructura del proyecto
+
+```
+insect-ops/
+├── project.godot          Configuración de Godot (ventana 1280×720, escena principal)
+├── principal.tscn         Única escena: un nodo con scripts/principal.gd
+├── JUGAR.bat · PROBAR.bat · VER_BOTS.bat · VER_MAPA.bat
+├── LEEME.md               Reglamento para jugadores
+├── README.md              Este archivo
+├── scripts/               Todo el código del juego (GDScript)
+├── pruebas/               Pruebas automáticas (sin ventana)
+├── vista_mapa/            Capturas que genera el visor de mapa (ignoradas por git)
+└── openspec/              Especificaciones y propuestas de cambio
+    ├── config.yaml
+    ├── specs/             Reglas vigentes por tema
+    └── changes/           Cambios propuestos o en curso (y archive/ con los cerrados)
+```
+
+No hay escenas armadas en el editor ni recursos importados: **todo se construye por código** al arrancar (nodos, mallas, materiales, texturas, sonidos e interfaz).
+
+## 7. Arquitectura del código
+
+### Idea central: reglas separadas del dibujo
+
+El código está dividido en dos capas:
+
+- **Reglas** (`extends RefCounted`): no dibujan nada, se pueden probar sin ventana. Son las que usan las pruebas.
+- **Vistas** (`extends Node3D` / `Control`): solo muestran el estado de las reglas y leen teclado/mouse.
+
+```
+                        principal.gd  (cambia entre menú y juego, lee opciones de línea de comandos)
+                        /           \
+                  menu.gd          juego.gd  (pantalla de partida: cámara, entrada, HUD)
+                                     │
+        ┌──────────── REGLAS (sin dibujo) ────────────┐   ┌──────────── VISTAS ─────────────┐
+        │ config.gd    todos los números              │   │ mapa_vista.gd     bloques       │
+        │ mapa.gd      cubos, materiales, TNT, agua   │──▶│ agua_vista.gd     mar y orillas │
+        │ insecto.gd   movimiento, caídas, habilidad  │──▶│ insecto_vista.gd  bichos        │
+        │ armas.gd     disparos y explosiones         │   │ efectos.gd        escombros     │
+        │ partida.gd   turnos, tiempo, ganador        │   │ radar.gd · marcador.gd          │
+        │ bot.gd       decisiones del computador      │   │ registro_vista.gd · ajustes.gd  │
+        │ registro.gd  historial                      │   │ escenario.gd      cielo y sol   │
+        │ camara_seguimiento.gd                       │   │ texturas.gd · estilo.gd         │
+        └─────────────────────────────────────────────┘   └─────────────────────────────────┘
+```
+
+Los scripts no usan `class_name` ni *autoloads*: cada uno carga lo que necesita con `const X = preload("res://scripts/x.gd")`.
+
+### Qué hace cada archivo de `scripts/`
+
+| Archivo | Líneas | Responsabilidad |
+|---|---:|---|
+| `principal.gd` | 258 | Punto de entrada. Muestra el menú, arranca la partida con las opciones elegidas (las copia a `Config`), y atiende `--espectar`, `--ver-mapa`, `--captura*`. |
+| `menu.gd` | 655 | Menú de inicio, pantallas de jugadores, reglas y elección de insectos. De fondo muestra una isla del mapa elegido. Emite `comenzar(opciones)`. |
+| `juego.gd` | 1681 | El archivo más grande. Arma la escena de la partida, mueve la cámara, traduce teclado y mouse a acciones, conecta bot, armas, partida, HUD, pausa y pantalla final. Emite `salir_al_menu`. |
+| `config.gd` | 199 | Todos los valores ajustables: vidas, daños, alcances, tiempos, materiales, colores. Algunos son `static var` porque el menú los cambia por partida. |
+| `mapa.gd` | 717 | Mapa de cubos en arreglos de bytes (`bloques`, `golpes`, `alturas`, `mojado`). Genera las islas por estilo, rompe bloques, maneja TNT, minas, fuego y la subida del agua (relleno por caminos conectados). |
+| `insecto.gd` | 333 | Un insecto: vida, posición, velocidad, choques con bloques, caídas, hielo/goma, y habilidades (vuelo, gran salto, túnel, caparazón). |
+| `armas.gd` | 483 | Trayectorias, rayos, explosiones, daño reducido por los bloques intermedios y empujes. Incluye el ataque sin arma de cada insecto. |
+| `partida.gd` | 178 | Máquina de estados del turno (fases cambio → apuntar → retirada…), usos de armas por jugador, resultado. |
+| `bot.gd` | 749 | Rival del computador en 3 niveles: elige blanco, busca ruta, prueba tiros (bazuca, granada, aéreo) y huye del agua. |
+| `registro.gd` | 68 | Historial de lo que pasa (texto con colores en BBCode). |
+| `camara_seguimiento.gd` | 44 | Ubica la cámara detrás del insecto sin atravesar bloques. |
+| `mapa_vista.gd` | 128 | Dibuja el mapa en trozos y solo rehace los que cambiaron. |
+| `agua_vista.gd` | 145 | Mar con olas (shader) y espuma en las orillas. |
+| `insecto_vista.gd` | 212 | Modelo de cubos de cada insecto, animación de patas/alas y arma en mano. |
+| `efectos.gd` | 123 | Escombros, destellos, llamas, humo, números de daño y estelas. |
+| `texturas.gd` | 107 | Texturas pixeladas de cada material, dibujadas por código (sano, trizado, muy trizado). |
+| `sonidos.gd` | 134 | Sonidos sintetizados por código y volumen general. |
+| `radar.gd` · `marcador.gd` | 110 · 86 | Radar de proximidad y marcador de vida por jugador. |
+| `registro_vista.gd` · `ajustes.gd` · `estilo.gd` | | Ventana de historial, ventana de ajustes y estilo común de botones. |
+| `escenario.gd` | 28 | Cielo y luz del sol. |
+| `recorrido.gd` | 122 | Juega solo con entradas simuladas y saca capturas (para revisión visual). |
+| `vista_mapa.gd` | 198 | Visor de diseño del mapa más grande. |
+
+### Flujo de una partida
+
+1. `principal.gd` crea `menu.gd`. Al terminar la configuración, el menú emite `comenzar(opciones)`.
+2. `principal.jugar()` copia las opciones a `Config` (insectos por jugador, vida, tiempo, armas, colores, mapa, TNT, agua) y crea `juego.gd`.
+3. `juego.gd` genera el `Mapa`, ubica los `Insecto` (alternando jugadores, a 7+ bloques del agua), crea sus vistas y una `Partida`.
+4. En cada cuadro: la `Partida` avanza el reloj y la fase; si juega un bot, `bot.actualizar()` devuelve la acción; si juega una persona, `juego.gd` lee la entrada. `Armas` resuelve disparos y explosiones sobre `Mapa` e `Insecto`; `Registro` anota lo ocurrido; las vistas se redibujan.
+5. Al cambiar de turno: arde el fuego, se arman minas y, si toca, sube el agua.
+6. Cuando queda un jugador (o ninguno), aparece la pantalla final. **R** reinicia; **Esc → menú** vuelve a `principal.mostrar_menu()`.
+
+## 8. Cambiar números y reglas
+
+Casi todo el balance está en **`scripts/config.gd`**, con comentarios en español: vidas (`VIDA`), daño y alcance de cada arma, balas que aguanta cada material (`BALAS_*`), cuánto daño deja pasar (`DEJA_PASAR`), TNT, hielo, goma, fuego, tiempos de turno y del agua.
+
+Para un cambio de comportamiento (no solo de números):
+
+1. Ubica la regla en el archivo de reglas que corresponda (tabla de la sección 7).
+2. Ajusta o agrega la prueba en `pruebas/`.
+3. Corre `PROBAR.bat` y luego juega una partida (`JUGAR.bat` o `VER_BOTS.bat`).
+4. Actualiza `LEEME.md` si cambia algo que ve el jugador.
+
+## 9. Especificaciones con OpenSpec
+
+El proyecto se diseña con [OpenSpec](https://github.com/Fission-AI/OpenSpec) (flujo *spec-driven*). Todo se escribe en español de Chile y en lenguaje simple (ver `openspec/config.yaml`).
+
+- `openspec/specs/<tema>/spec.md`: reglas vigentes (armas, cámara y radar, insectos, mapa destructible, menú, turnos, bot).
+- `openspec/changes/<cambio>/`: cada cambio tiene `proposal.md` (por qué y qué), `design.md` (cómo), `tasks.md` (lista de tareas) y `specs/` (lo que agrega o modifica).
+- `openspec/changes/archive/`: cambios cerrados (por ahora, `2026-12-13-version-inicial`).
+
+Cambios abiertos: `armas-nuevas`, `materiales-nuevos`, `muerte-subita`, `partidas-grandes`, `registro-de-partida`, `terreno-y-mapas`. Todos están implementados en el código; lo que les falta es la prueba del dueño (ver sección 11) para archivarlos y pasar sus reglas a `openspec/specs/`.
+
+## 10. Problemas comunes
+
+| Síntoma | Causa probable y solución |
+|---|---|
+| Doble clic en un `.bat` y no pasa nada | Godot no está en la ruta de winget. Instálalo con el comando de la sección 2 o corrige `set G=` en el `.bat`. |
+| `winget` no se reconoce | Instala o actualiza "Instalador de aplicación" desde Microsoft Store. |
+| Error de Vulkan / ventana negra | Actualiza los drivers de video. Como alternativa, ejecuta con `--rendering-driver opengl3` (puede verse distinto). |
+| El mouse no mueve la cámara | Haz un clic dentro de la ventana para que la tome. **Esc** la suelta. |
+| `PROBAR.bat` muestra `N FALLAS` | Revisa la salida de la prueba que falló: imprime qué caso no coincidió. |
+| Advertencias al abrir con otra versión de Godot | El proyecto fija 4.7.2 (`config/features` en `project.godot`). Usa esa versión. |
+| Lento en OneDrive | La carpeta `.godot/` se sincroniza. Puedes excluirla de OneDrive o clonar fuera de la carpeta sincronizada. |
+
+## 11. Estado y pendientes
+
+Prototipo jugable con 4 insectos, 8 armas, 8 materiales, 6 tipos de mapa, bots en 3 niveles, sonido, historial y agua que sube.
+
+**Por validar (en `openspec/changes/*/tasks.md`):** que el dueño pruebe armas, materiales, agua que sube, alcances, sonidos, historial y terreno; actualizar `LEEME.md` y jugar una partida completa del cambio `partidas-grandes`.
+
+**Para otra versión:** cuatro insectos más (Termita, Abeja, Araña, Luciérnaga), velocidad del mouse configurable, viento, juego en línea, y arte y sonidos definitivos.
