@@ -4,7 +4,7 @@ extends Node3D
 ## opciones: { jugadores: [{bot, nivel, color}], armas: [bool], insectos, vida,
 ## segundos, equipos: [[tipo, ...], ...] }
 signal comenzar(opciones: Dictionary)
-signal en_linea(direccion: String)   # "Jugar en línea": vacía = crear partida; si no, unirse a esa dirección
+signal en_linea(direccion: String, nombre: String)   # "Jugar en línea": dirección vacía = crear partida; si no, unirse
 
 const Config = preload("res://scripts/config.gd")
 const Mapa = preload("res://scripts/mapa.gd")
@@ -58,6 +58,7 @@ const GRIS := Estilo.GRIS
 
 var botones := {}   # nombre -> Button (también lo usa el recorrido automático)
 var campo_direccion: LineEdit   # "Jugar en línea": la dirección del amigo
+var campo_nombre: LineEdit      # "Jugar en línea": cómo te ven los demás
 var partida := {}
 var _equipos: Array = []
 var _sala: Sala           # la elección de equipos en curso
@@ -273,18 +274,32 @@ func abrir_historia() -> void:
 	botones.merge(vista.botones)
 
 
+## Deja solo la isla de fondo, sin botones (detrás de la Sala en línea).
+func solo_fondo() -> void:
+	_limpiar()
+	_volver = Callable()
+
+
 ## "Jugar en línea": crear una partida (este computador espera) o unirse a la de un amigo.
 ## Por ahora con dirección; entre casas distintas, el anfitrión usa un túnel (playit.gg) y pasa esa dirección.
 func _en_linea() -> void:
 	var columna := _nueva_pantalla("Jugar en línea")
 	_volver = _inicio
 	columna.custom_minimum_size.x = 600
+	var fila_nombre := HBoxContainer.new()
+	fila_nombre.add_theme_constant_override("separation", 10)
+	columna.add_child(fila_nombre)
+	fila_nombre.add_child(_texto("Tu nombre", 18, GRIS))
+	campo_nombre = _campo("Para que tus amigos sepan quién eres", mi_nombre())
+	campo_nombre.max_length = 12
+	fila_nombre.add_child(campo_nombre)
+	columna.add_child(_separador())
 	columna.add_child(Estilo.encabezado("Crear partida", 15, Estilo.AMARILLO))
 	var ayuda := _texto("Tu amigo se conecta a ti. Si están en casas distintas, abre playit.gg con un túnel UDP " \
 		+ "al puerto %d y pásale la dirección que te dé." % Red.PUERTO, 15, GRIS)
 	ayuda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	columna.add_child(ayuda)
-	var crear := _boton("crear", "Crear partida", func() -> void: en_linea.emit(""), 22)
+	var crear := _boton("crear", "Crear partida", func() -> void: en_linea.emit("", _nombre_escrito()), 22)
 	Estilo.principal(crear)
 	columna.add_child(crear)
 	columna.add_child(_separador())
@@ -292,19 +307,13 @@ func _en_linea() -> void:
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 8)
 	columna.add_child(fila)
-	campo_direccion = LineEdit.new()
-	campo_direccion.placeholder_text = "Su dirección, por ejemplo algo.playit.gg:12345"
-	campo_direccion.text = ultima_direccion
-	campo_direccion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	campo_direccion.add_theme_font_size_override("font_size", 18)
-	campo_direccion.add_theme_stylebox_override("normal", Estilo.panel(8, Estilo.BORDE))
-	campo_direccion.add_theme_stylebox_override("focus", Estilo.panel(8))
+	campo_direccion = _campo("Su dirección, por ejemplo algo.playit.gg:12345", ultima_direccion)
 	fila.add_child(campo_direccion)
 	var unirse := func() -> void:
 		var direccion := campo_direccion.text.strip_edges()
 		if direccion != "":
 			ultima_direccion = direccion
-			en_linea.emit(direccion)
+			en_linea.emit(direccion, _nombre_escrito())
 	campo_direccion.text_submitted.connect(func(_t: String) -> void: unirse.call())
 	fila.add_child(_boton("unirse", "Unirse", unirse, 22))
 	columna.add_child(_separador())
@@ -312,6 +321,36 @@ func _en_linea() -> void:
 	atras.alignment = BoxContainer.ALIGNMENT_CENTER
 	columna.add_child(atras)
 	atras.add_child(_boton("atras", "Atrás", _inicio, 20))
+
+
+func _campo(ayuda: String, texto: String) -> LineEdit:
+	var campo := LineEdit.new()
+	campo.placeholder_text = ayuda
+	campo.text = texto
+	campo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	campo.add_theme_font_size_override("font_size", 18)
+	campo.add_theme_stylebox_override("normal", Estilo.panel(8, Estilo.BORDE))
+	campo.add_theme_stylebox_override("focus", Estilo.panel(8))
+	return campo
+
+
+# El nombre escrito (se guarda para la próxima vez); vacío, "Jugador".
+func _nombre_escrito() -> String:
+	var nombre := campo_nombre.text.strip_edges()
+	if nombre != mi_nombre():
+		var ajustes := ConfigFile.new()
+		ajustes.load(Sonidos.AJUSTES)
+		ajustes.set_value("en_linea", "nombre", nombre)
+		ajustes.save(Sonidos.AJUSTES)
+	return nombre if nombre != "" else "Jugador"
+
+
+## El nombre para jugar en línea que quedó guardado ("" si nunca se escribió).
+static func mi_nombre() -> String:
+	var ajustes := ConfigFile.new()
+	if ajustes.load(Sonidos.AJUSTES) != OK:
+		return ""
+	return str(ajustes.get_value("en_linea", "nombre", ""))
 
 
 func _ver_ajustes() -> void:

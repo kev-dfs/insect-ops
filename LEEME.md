@@ -11,10 +11,14 @@ Necesita **Godot 4.7.2** en Windows. Se instala una vez, desde una terminal: `wi
 - **Mirar el mapa grande:** doble clic en `VER_MAPA.bat`.
 - **Mirar una partida de puros bots:** doble clic en `VER_BOTS.bat`.
 - **Jugar en línea con un amigo (en prueba):** botón **En línea** del menú.
-  - Uno aprieta **Crear partida** y espera; los demás (hasta 7) escriben su dirección en **Unirse** (puerto 24680 si no se escribe otro). Cuando entraron todos, el que creó la partida aprieta **¡Empezar!**.
+  - Escribe **Tu nombre** (se guarda).
+  - Uno aprieta **Crear partida**; los demás (hasta 7) escriben su dirección en **Unirse** (puerto 24680 si no se escribe otro).
+  - Todos entran a la **Sala en línea**:
+    - cada uno toca sus insectos en el catálogo y marca **¡Listo!**;
+    - el que creó la partida elige insectos por jugador, mapa y bots (pueden ser 0), y aprieta **¡Empezar!** cuando todos están listos.
   - **En la misma casa:** la dirección que sale en la pantalla de espera (por ejemplo `192.168.3.5`).
   - **En casas distintas, sin tocar el router:** quien crea la partida instala [playit.gg](https://playit.gg), crea un túnel **UDP** hacia el puerto local **24680** y le pasa a su amigo la dirección que le da playit (algo como `nombre.ply.gg:12345`). El amigo solo necesita el juego.
-  - Todavía no hay Sala en red: parte una partida rápida (2 insectos al azar por jugador y un bot).
+  - Armas, vida y tiempos son los de la última partida que armó el anfitrión en el menú.
 - **Probar el juego en red en un solo PC:** doble clic en `JUGAR_RED.bat` abre dos ventanas, el anfitrión y un invitado conectado a él; en la del anfitrión, aprieta **¡Empezar!**.
 
 ## Cómo se juega

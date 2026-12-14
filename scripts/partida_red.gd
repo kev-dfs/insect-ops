@@ -37,13 +37,19 @@ func es_anfitrion() -> bool:
 
 ## ¿Le toca jugar a alguien de este computador?
 func me_toca() -> bool:
+	if not _conectado():
+		return false
 	var equipo: int = juego.partida.actual().equipo
 	return duenos[equipo] == str(multiplayer.get_unique_id())
 
 
-func paso_de_red(delta: float) -> void:
+func _conectado() -> bool:
 	var tuberia := multiplayer.multiplayer_peer
-	if tuberia == null or tuberia.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+	return tuberia != null and tuberia.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+
+
+func paso_de_red(delta: float) -> void:
+	if not _conectado():
 		return   # se cortó (por ejemplo, el anfitrión cerró): la partida queda quieta y principal avisa
 	if es_anfitrion():
 		_paso_anfitrion(delta)

@@ -4,6 +4,14 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Agregado
+
+- **Sala en línea:** después de "Crear partida" o "Unirse", todos entran a una Sala.
+  - Cada uno elige sus insectos (con foto, vida y habilidad) y marca ¡Listo!.
+  - El anfitrión fija insectos por jugador, mapa, bots (ahora pueden ser 0) y su nivel, y empieza cuando todos están listos.
+- **Nombre en línea:** se escribe en "Jugar en línea" y queda guardado. En la partida se ve "Kevin (Rojo)".
+
+
 ## [0.8.0] - 2026-12-14
 
 ### Agregado

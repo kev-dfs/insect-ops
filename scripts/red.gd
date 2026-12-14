@@ -9,12 +9,16 @@ signal salio(id: int)
 signal conectado             # el invitado ya está adentro
 signal fallo(texto: String)
 signal comenzar(opciones: Dictionary)   # el anfitrión empezó la partida (llega a todos)
+signal sala_cambio(sala: Dictionary)    # la Sala en línea cambió (llega a todos)
+
+const SalaRed = preload("res://scripts/sala_red.gd")
 
 const PUERTO := 24680
 const MAXIMO := 7            # invitados (8 jugadores en total)
 
 var nombres := {}            # id de red -> nombre que eligió cada uno
 var _mi_nombre := ""
+var sala := {}               # la Sala en línea (sala_red.gd); el anfitrión la valida y la reparte
 
 
 ## Crea la partida en este computador, que pasa a ser el anfitrión. Devuelve OK o el error.
@@ -25,6 +29,8 @@ func crear(nombre: String, puerto := PUERTO) -> Error:
 		return error
 	usar_tuberia(tuberia)
 	nombres = {1: nombre}
+	if sala.is_empty():
+		sala = SalaRed.nueva()
 	return OK
 
 
@@ -87,6 +93,7 @@ func _ya_conectado() -> void:
 func _se_fue(id: int) -> void:
 	if nombres.erase(id) and es_anfitrion():
 		_lista.rpc(nombres)
+		_repartir(SalaRed.sacar(sala, id))
 	salio.emit(id)
 
 
@@ -95,14 +102,39 @@ func _presentarse(nombre: String) -> void:
 	if not es_anfitrion():
 		return
 	var id := multiplayer.get_remote_sender_id()
-	nombres[id] = nombre.strip_edges().left(20) if nombre.strip_edges() != "" else "Jugador %d" % nombres.size()
+	nombres[id] = nombre.strip_edges().left(12) if nombre.strip_edges() != "" else "Jugador %d" % nombres.size()
 	_lista.rpc(nombres)
+	_repartir(sala)
 	entro.emit(id, nombres[id])
 
 
 @rpc("authority", "reliable")
 func _lista(todos: Dictionary) -> void:
 	nombres = todos
+
+
+## Pide un cambio en la Sala ({"que": "agregar", "tipo": 2}, etc.). El anfitrión lo valida y reparte.
+func pedir_sala(accion: Dictionary) -> void:
+	if es_anfitrion():
+		_repartir(SalaRed.aplicar(sala, nombres, 1, accion))
+	else:
+		_pedido_sala.rpc_id(1, accion)
+
+
+@rpc("any_peer", "reliable")
+func _pedido_sala(accion: Dictionary) -> void:
+	if es_anfitrion():
+		_repartir(SalaRed.aplicar(sala, nombres, multiplayer.get_remote_sender_id(), accion))
+
+
+func _repartir(nueva: Dictionary) -> void:
+	_sala.rpc(nueva)
+
+
+@rpc("authority", "reliable", "call_local")
+func _sala(nueva: Dictionary) -> void:
+	sala = nueva
+	sala_cambio.emit(sala)
 
 
 ## El anfitrión empieza la partida en todos los computadores a la vez, con las mismas opciones

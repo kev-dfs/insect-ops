@@ -8,6 +8,7 @@ const Partida = preload("res://scripts/partida.gd")
 const Armas = preload("res://scripts/armas.gd")
 const Red = preload("res://scripts/red.gd")
 const PartidaRed = preload("res://scripts/partida_red.gd")
+const SalaRed = preload("res://scripts/sala_red.gd")
 
 const PASO := 1.0 / 60.0
 const PUERTO := 24699
@@ -24,6 +25,7 @@ func _correr_todo() -> void:
 	if redes.is_empty():
 		_fin()
 		return
+	await _sala(redes[0], redes[1])
 	await _partida(redes[0], redes[1])
 	redes[0].cerrar()
 	redes[1].cerrar()
@@ -75,6 +77,44 @@ func _conectar() -> Array:
 	revisar(red_b.nombres.get(1, "") == "Ana" and red_a.es_anfitrion() and not red_b.es_anfitrion(),
 		"el invitado sabe que el anfitrión es Ana")
 	return [red_a, red_b] if entraron.size() == 1 else []
+
+
+func _esperar(segundos := 0.3) -> void:
+	for k in int(segundos * 60):
+		await process_frame
+
+
+# La Sala en línea: cada uno elige sus insectos, el anfitrión pone las reglas y empieza con todos listos.
+func _sala(red_a: Node, red_b: Node) -> void:
+	print("Sala en línea")
+	var id_b: int = red_b.mi_id()
+	await _esperar()
+	revisar(red_b.sala.get("insectos", 0) == 3, "al entrar, el invitado recibe la sala del anfitrión")
+	for tipo in [2, 2, 5, 1]:
+		red_b.pedir_sala({"que": "agregar", "tipo": tipo})
+	await _esperar()
+	revisar(red_a.sala.elecciones.get(id_b, []) == [2, 2, 5], "el invitado elige 3 (el cuarto no cabe)")
+	red_b.pedir_sala({"que": "regla", "clave": "bots", "valor": 5})
+	await _esperar()
+	revisar(red_a.sala.bots == 1, "el invitado no puede cambiar las reglas")
+	red_b.pedir_sala({"que": "listo"})
+	for tipo in [0, 3, 7]:
+		red_a.pedir_sala({"que": "agregar", "tipo": tipo})
+	await _esperar()
+	revisar(not SalaRed.se_puede_empezar(red_a.sala, red_a.nombres), "con el anfitrión sin marcar Listo, no se puede empezar")
+	red_a.pedir_sala({"que": "regla", "clave": "bots", "valor": 0})
+	red_a.pedir_sala({"que": "listo"})
+	await _esperar()
+	revisar(SalaRed.se_puede_empezar(red_b.sala, red_b.nombres), "todos listos: se puede empezar (y el invitado lo ve)")
+	var o := SalaRed.opciones(red_a.sala, red_a.nombres, {"armas": [true], "vida": 100}, 42)
+	revisar(o.jugadores.size() == 2 and o.equipos == [[0, 3, 7], [2, 2, 5]] and o.jugadores[1].nombre == "Beto"
+		and o.duenos == ["1", str(id_b)], "la partida sale con los nombres y equipos elegidos, sin bots")
+	red_a.pedir_sala({"que": "regla", "clave": "insectos", "valor": 2})
+	await _esperar()
+	revisar(red_b.sala.elecciones[id_b] == [2, 2] and red_b.sala.listos.is_empty(),
+		"con menos insectos, los equipos se recortan y hay que marcar Listo de nuevo")
+	revisar(SalaRed.aplicar(red_a.sala, red_a.nombres, 99, {"que": "agregar", "tipo": 1}) == red_a.sala,
+		"alguien que no está en la sala no cambia nada")
 
 
 func _juego(rama: Node, red: Node, duenos: Array) -> Juego:

@@ -71,7 +71,9 @@ func _draw() -> void:
 			draw_rect(Rect2(3, y, size.x - 6, FILA), Color(1, 1, 1, 0.16))
 		draw_circle(Vector2(14, y + FILA / 2), 6.0, color)
 		draw_arc(Vector2(14, y + FILA / 2), 6.0, 0, TAU, 16, Color(1, 1, 1, 0.5), 1.0)
-		draw_string(letra, Vector2(26, y + 16), Config.NOMBRES_EQUIPO[equipo], HORIZONTAL_ALIGNMENT_LEFT, 66, 14,
+		# Con nombre ("Kevin (Rojo)") va solo el nombre: el punto ya dice el color.
+		var quien: String = Config.NOMBRES_EQUIPO[equipo].get_slice(" (", 0).left(9)
+		draw_string(letra, Vector2(26, y + 16), quien, HORIZONTAL_ALIGNMENT_LEFT, 66, 14,
 			Color(1, 1, 1, 0.45 if fuera else 1.0))
 		var ancho: float = BARRA / f.insectos.size()
 		for n in f.insectos.size():
