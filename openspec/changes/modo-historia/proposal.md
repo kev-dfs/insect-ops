@@ -82,7 +82,7 @@ Ninguna por ahora (las partidas sueltas quedan igual).
 ## Impact
 
 - Botón "Historia" en el menú principal.
-- Archivos nuevos: misiones como datos (`misiones/*.tres` o `.json`), `historia.gd`, `dialogo.gd`, `mision.gd`.
+- Archivos nuevos: misiones como datos (`scripts/misiones.gd`, así se exportan sin configurar nada), `historia.gd`, `historia_vista.gd`, `dialogo.gd`, `mision.gd`.
 - `juego.gd` debe aceptar una misión: equipos fijos, armas permitidas, objetivo propio y eventos por turno.
 - Bot con conductas nuevas para jefes y para misiones de "proteger" o "llegar".
 - Textos de diálogo para 18 misiones (y su traducción al inglés si se vende afuera).

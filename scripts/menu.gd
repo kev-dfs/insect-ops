@@ -21,6 +21,8 @@ const Retrato = preload("res://scripts/retrato.gd")
 const Tutorial = preload("res://scripts/tutorial.gd")
 const Radar = preload("res://scripts/radar.gd")
 const Sala = preload("res://scripts/sala.gd")
+const Historia = preload("res://scripts/historia.gd")
+const HistoriaVista = preload("res://scripts/historia_vista.gd")
 
 const DESCRIPCIONES := ["Vuela 3 segundos", "Salta alto y lejos", "Excava túneles", "Caparazón: mitad de daño",
 	"Roe madera y se cura", "Vuela recto y envenena", "Trepa con su tela", "Encandila y ve minas"]
@@ -184,6 +186,7 @@ func _inicio() -> void:
 	opciones.add_child(_boton("rapida", "Partida rápida", _partida_rapida, 28))
 	opciones.add_child(_texto(_resumen(), 15, GRIS))
 	opciones.add_child(_separador())
+	opciones.add_child(_boton("historia", "Historia", abrir_historia, 22))
 	opciones.add_child(_boton("nueva", "Nueva partida", _jugadores, 22))
 	opciones.add_child(_boton("tutorial", "Tutorial", func() -> void: comenzar.emit(Tutorial.opciones()), 22))
 	opciones.add_child(_boton("ajustes", "Ajustes", _ver_ajustes, 22))
@@ -209,6 +212,18 @@ func _resumen() -> String:
 	if bots > 0:
 		quienes.append("1 bot" if bots == 1 else "%d bots" % bots)
 	return "%s · %d insectos c/u · %s" % [" y ".join(quienes), partida.insectos, Config.NOMBRES_MAPA[partida.mapa]]
+
+
+## El modo historia: capítulos y misiones (ver historia_vista.gd).
+func abrir_historia() -> void:
+	_limpiar()
+	var vista := HistoriaVista.new()
+	_capa.add_child(vista)
+	_pantalla = vista
+	_volver = _inicio
+	vista.cerrar.connect(_inicio)
+	vista.jugar.connect(func(id: String) -> void: comenzar.emit(Historia.opciones(id)))
+	botones.merge(vista.botones)
 
 
 func _ver_ajustes() -> void:

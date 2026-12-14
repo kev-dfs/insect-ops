@@ -4,6 +4,10 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Agregado
+
+- Modo historia "La Gran Colonia" (botón **Historia** en el menú), capítulo 1 en la Llanura con 3 misiones: eliminar a las exploradoras, botar 2 hormigas al agua con la patada del saltamontes y proteger el hormiguero 6 turnos. Cada misión tiene diálogos con retrato (Esc los salta), un objetivo bajo el reloj y hasta 3 estrellas; ganar una abre la siguiente y el progreso queda guardado. Los capítulos 2 a 6 vienen después.
+
 ### Arreglado
 
 - La cámara muestra la explosión de los insectos que quedan fuera, y las de TNT y minas, también en el turno de una persona (antes solo en el de un bot: se escuchaban sin verse). Si son varias seguidas, va a cada una, y el turno cambia después de la última.

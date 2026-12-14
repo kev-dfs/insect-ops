@@ -10,6 +10,8 @@ const Bitacora = preload("res://scripts/bitacora.gd")
 const Red = preload("res://scripts/red.gd")
 const PartidaRed = preload("res://scripts/partida_red.gd")
 const Tutorial = preload("res://scripts/tutorial.gd")
+const Historia = preload("res://scripts/historia.gd")
+const Mision = preload("res://scripts/mision.gd")
 
 var menu: Menu
 var juego: Juego
@@ -49,7 +51,8 @@ func _ready() -> void:
 			_recorrer_menu(a.trim_prefix("--captura-menu="))
 
 
-func mostrar_menu() -> void:
+## Con `historia`, el menú abre directo la pantalla del modo historia.
+func mostrar_menu(historia := false) -> void:
 	get_tree().paused = false
 	Bitacora.contexto = "menú"
 	Bitacora.anotar("Menú principal")
@@ -60,24 +63,34 @@ func mostrar_menu() -> void:
 	menu = Menu.new()
 	menu.comenzar.connect(jugar)
 	add_child(menu)
+	if historia:
+		menu.abrir_historia()
 
 
 func jugar(opciones: Dictionary) -> void:
 	# El tutorial trae sus propias opciones (8 insectos contra 8 muñecos), fuera de lo que deja el menú.
 	var tutorial: bool = opciones.get("tutorial", false)
-	if not tutorial:
+	# Las misiones de la historia también traen las suyas (ver historia.gd).
+	var mision: String = opciones.get("historia", "")
+	if not tutorial and mision == "":
 		opciones = validar(opciones)
 	Bitacora.anotar("Partida nueva: %s" % JSON.stringify(opciones))
 	if menu:
 		remove_child(menu)    # ídem: la partida tiene otras medidas
 		menu.queue_free()
 		menu = null
+	if juego:
+		remove_child(juego)   # reintentar o pasar a la siguiente misión
+		juego.queue_free()
+		juego = null
 	Config.POR_EQUIPO = opciones.insectos
 	Config.VIDA_BASE = opciones.vida
 	Config.TURNO_SEGUNDOS = float(opciones.segundos)
 	Config.ARMAS_ACTIVAS = opciones.armas.duplicate()
 	Config.usar_colores(range(opciones.jugadores.size()).map(
 		func(k: int) -> int: return opciones.jugadores[k].get("color", k)))
+	if mision != "":
+		Historia.nombrar_bandos()
 	Config.ESTILO_MAPA = opciones.mapa
 	Config.TNT_ENTERRADA = opciones.tnt
 	Config.AGUA_DESDE = float(opciones.agua)
@@ -101,9 +114,17 @@ func jugar(opciones: Dictionary) -> void:
 			juego.tipos_elegidos.append(equipo[k])
 	juego.salir_al_menu.connect(mostrar_menu)
 	juego.bots_quietos = tutorial
+	if mision != "":
+		juego.equipo_inicial = 0   # en la historia partes tú
 	add_child(juego)
 	if tutorial:
 		juego.add_child(Tutorial.new(juego))
+	if mision != "":
+		var m := Mision.new(juego, mision)
+		# Diferido: el botón que lo pide es parte de la partida que se va a borrar.
+		m.pedir_partida.connect(jugar, CONNECT_DEFERRED)
+		m.volver.connect(mostrar_menu.bind(true), CONNECT_DEFERRED)
+		juego.add_child(m)
 
 
 ## Revisa las opciones de la partida. Lo que venga mal se anota en la bitácora

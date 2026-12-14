@@ -7,17 +7,21 @@
 
 ## 1. Parte 1: base y capítulo 1
 
-- [ ] 1.1 Formato de misión: mapa y semilla, equipos, armas permitidas, objetivo, desafío, turnos para 3 estrellas, eventos
-- [ ] 1.2 `juego.gd` acepta una misión (sin cambiar las partidas sueltas)
-- [ ] 1.3 Objetivos: eliminar, llegar, proteger, destruir, sobrevivir, rescatar
-- [ ] 1.4 Bloques y puntos marcados en el mapa
-- [ ] 1.5 Diálogos con retrato antes, durante y después de la misión
-- [ ] 1.6 Guardar progreso en `user://guardado/historia.json`
-- [ ] 1.7 Capítulo 1 (Llanura) con sus 3 misiones y textos
+- [x] 1.1 Formato de misión en `scripts/misiones.gd`: mapa y semilla, equipos, armas permitidas, nivel y vida de los rivales, objetivo, dos desafíos de estrella, diálogos
+- [x] 1.2 La partida acepta una misión (`mision.gd`, como el tutorial) sin cambiar las partidas sueltas
+- [x] 1.3 Objetivos del capítulo 1: eliminar, botar al agua y proteger
+- [ ] 1.3b Objetivos que piden los capítulos siguientes: llegar, destruir, sobrevivir, rescatar
+- [x] 1.4 Bloques marcados: el hormiguero (puntos para "llegar" van con 1.3b)
+- [x] 1.5 Diálogos con retrato antes, durante (por turno) y después de la misión; Esc los salta
+- [x] 1.6 Guardar progreso en `user://guardado/historia.json` (se queda con el mejor resultado)
+- [x] 1.7 Capítulo 1 (Llanura) con sus 3 misiones y textos
+- [x] 1.8 Pantalla "Historia" en el menú (lista simple; la isla dibujada va en 2.2) y panel de resultado con estrellas
+- [x] 1.9 Pruebas automáticas: `pruebas/probar_historia.gd`
+- [ ] 1.10 Los bots atacan el hormiguero a propósito (hoy solo lo rompen de pasada)
 
 ## 2. Parte 2: capítulos 2 a 4
 
-- [ ] 2.1 Estrellas y pantalla de resultado de misión
+- [x] 2.1 Estrellas y pantalla de resultado de misión (adelantado en la parte 1)
 - [ ] 2.2 Pantalla de campaña con candados y estrellas
 - [ ] 2.3 Capítulos 2 (Colinas), 3 (Valles) y 4 (Ruinas)
 - [ ] 2.4 Eventos por turno (agua temprana, refuerzos)

@@ -24,6 +24,7 @@ var _ultimo := {}                # jugador -> último insecto suyo que jugó
 var _pausa := 0.0
 var _espera := 0.0
 var al_empezar := {}              # lo que le pasó al insecto del turno al empezar: veneno, pegado, encandilado
+var forzar := SIN_RESULTADO       # modo historia: la misión ya se decidió; termina al cambiar de turno
 
 
 func _init(lista: Array) -> void:
@@ -126,7 +127,7 @@ func avanzar(delta: float, hay_disparos: bool) -> void:
 			if not hay_disparos:
 				_pausa -= delta
 			# El agua puede dejar fuera a alguien justo al cambiar de turno.
-			if not actual().vivo or _quedan().size() <= 1:
+			if not actual().vivo or _quedan().size() <= 1 or forzar != SIN_RESULTADO:
 				_cerrar()
 			elif _pausa <= 0.0:
 				fase = Fase.APUNTAR
@@ -153,6 +154,10 @@ func _quedan() -> Array:
 
 
 func _pasar_turno() -> void:
+	if forzar != SIN_RESULTADO:
+		fase = Fase.FIN
+		resultado = forzar
+		return
 	var quedan := _quedan()
 	if quedan.size() <= 1:
 		fase = Fase.FIN
