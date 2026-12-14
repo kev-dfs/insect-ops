@@ -162,6 +162,7 @@ insect-ops/
 ├── LEEME.md               Reglamento para jugadores
 ├── README.md              Este archivo
 ├── CHANGELOG.md           Qué cambió en cada versión
+├── .github/workflows/     Release automático al subir una etiqueta
 ├── scripts/               Todo el código del juego (GDScript)
 ├── pruebas/               Pruebas automáticas (sin ventana)
 ├── vista_mapa/            Capturas que genera el visor de mapa (ignoradas por git)
@@ -312,4 +313,15 @@ git tag -a v0.2.0 -m "Versión 0.2.0"
 git push origin main --follow-tags
 ```
 
-6. Opcional: en GitHub, en **Releases → Draft a new release**, elige la etiqueta y pega lo del CHANGELOG. Ahí se puede adjuntar un ejecutable exportado del juego.
+Al subir la etiqueta, GitHub crea solo el **Release** de esa versión, con las notas de su sección del `CHANGELOG.md` (ver `.github/workflows/release.yml`). Quedan todos en **Releases**, en la página del repositorio.
+
+El Release revisa dos cosas y, si alguna falla, no se crea (el error se ve en la pestaña **Actions**):
+
+- Que `config/version` en `project.godot` sea el mismo número de la etiqueta.
+- Que `CHANGELOG.md` tenga una sección `## [X.Y.Z]` con contenido.
+
+Una etiqueta con sufijo (`v0.2.0-beta.1`) se marca como versión de prueba (*pre-release*).
+
+**Para una etiqueta que ya existe** o para rehacer las notas después de corregir el CHANGELOG: en GitHub, **Actions → Release → Run workflow**, escribe la etiqueta (por ejemplo `v0.1.0`) y presiona **Run workflow**. Si el Release ya existe, actualiza sus notas.
+
+Ahí mismo, en la página del Release, se puede adjuntar a mano un ejecutable exportado del juego.

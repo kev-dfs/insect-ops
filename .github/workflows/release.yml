@@ -1,0 +1,73 @@
+# Crea un Release en GitHub cada vez que se sube una etiqueta vX.Y.Z.
+# Las notas salen de la sección de esa versión en CHANGELOG.md.
+# También se puede correr a mano (Actions → Release → Run workflow) para una etiqueta que ya existe.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      etiqueta:
+        description: "Etiqueta ya subida, por ejemplo v0.1.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Elegir la etiqueta
+        id: version
+        env:
+          ETIQUETA: ${{ github.event.inputs.etiqueta || github.ref_name }}
+        run: |
+          echo "etiqueta=$ETIQUETA" >> "$GITHUB_OUTPUT"
+          echo "numero=${ETIQUETA#v}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.version.outputs.etiqueta }}
+
+      - name: Revisar que project.godot tenga el mismo número
+        env:
+          NUMERO: ${{ steps.version.outputs.numero }}
+        run: |
+          EN_GODOT=$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)
+          if [ "$EN_GODOT" != "$NUMERO" ]; then
+            echo "::error::La etiqueta dice $NUMERO pero project.godot dice '$EN_GODOT'."
+            exit 1
+          fi
+
+      - name: Sacar las notas del CHANGELOG
+        env:
+          NUMERO: ${{ steps.version.outputs.numero }}
+        run: |
+          awk -v v="$NUMERO" '
+            index($0, "## [" v "]") == 1 { dentro = 1; next }
+            dentro && /^## \[/ { exit }
+            dentro && /^\[[^]]+\]: / { exit }
+            dentro { print }
+          ' CHANGELOG.md > notas.md
+          if ! grep -q '[^[:space:]]' notas.md; then
+            echo "::error::CHANGELOG.md no tiene una sección '## [$NUMERO]'."
+            exit 1
+          fi
+          cat notas.md
+
+      - name: Crear o actualizar el Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ETIQUETA: ${{ steps.version.outputs.etiqueta }}
+          NUMERO: ${{ steps.version.outputs.numero }}
+        run: |
+          PREVIA=""
+          case "$NUMERO" in *-*) PREVIA="--prerelease" ;; esac
+          if gh release view "$ETIQUETA" > /dev/null 2>&1; then
+            gh release edit "$ETIQUETA" --title "Bichos $NUMERO" --notes-file notas.md
+          else
+            gh release create "$ETIQUETA" --title "Bichos $NUMERO" --notes-file notas.md --verify-tag $PREVIA
+          fi
