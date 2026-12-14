@@ -48,7 +48,7 @@ const TITULO_PASO := 30
 
 static var ultima := {}   # lo elegido la vez anterior, mientras el juego siga abierto
 static var pestana := "armas"   # la pestaña abierta en "La partida"
-const GRIS := Color(0.604, 0.643, 0.722)
+const GRIS := Estilo.GRIS
 
 var botones := {}   # nombre -> Button (también lo usa el recorrido automático)
 var partida := {}
@@ -62,7 +62,6 @@ var _capa := CanvasLayer.new()
 var _pantalla: Control
 var _camara := Camera3D.new()
 var _giro := 0.6
-var _retratos: Array[Node3D] = []
 var _volver := Callable()  # adónde lleva Esc en esta pantalla
 var _aviso_armas := ""            # explica por qué no se puede quitar la última arma
 var _paginas := {}                # pestaña -> su contenido
@@ -113,8 +112,6 @@ func _process(delta: float) -> void:
 	_camara.look_at(centro)
 	_camara.v_offset = lerpf(_camara.v_offset, -15.0 if _mapa_a_la_vista else 0.0, 1.0 - exp(-8.0 * delta))
 	_actualizar_fondo(delta)
-	for r in _retratos:
-		r.rotation.y += delta * 0.9
 
 
 # --- La isla del fondo ---
@@ -648,7 +645,7 @@ func _vista_sala() -> void:
 
 func _columna_jugador(k: int) -> Control:
 	var j: Dictionary = _sala.jugadores[k]
-	var color := _legible(Config.COLORES_EQUIPO[k])
+	var color := Estilo.legible(Config.COLORES_EQUIPO[k])
 	var enfocada := k == _foco
 	var panel := PanelContainer.new()
 	var caja := Estilo.tarjeta(color if enfocada else Estilo.BORDE,
@@ -773,7 +770,7 @@ func _batalla() -> void:
 	var tam := Vector2(92, 64) if cuantos <= 4 else Vector2(50, 40)
 	for k in cuantos:
 		var j: Dictionary = _sala.jugadores[k]
-		var color := _legible(Config.COLORES_EQUIPO[k])
+		var color := Estilo.legible(Config.COLORES_EQUIPO[k])
 		var panel := PanelContainer.new()
 		var caja := Estilo.tarjeta(Color(color, 0.5), Color(0.09, 0.12, 0.17, 0.95))
 		caja.border_width_top = 5
@@ -836,9 +833,6 @@ func _foto_insecto(tipo: int, k: int, tam: Vector2) -> TextureRect:
 	return foto
 
 
-static func _legible(color: Color) -> Color:
-	return color if color.get_luminance() > 0.25 else Color(0.68, 0.68, 0.74)
-
 
 ## Juega de una con lo último que se eligió; los insectos salen al azar.
 func _partida_rapida() -> void:
@@ -867,7 +861,6 @@ func _limpiar() -> void:
 	if _pantalla:
 		_pantalla.queue_free()
 	botones.clear()
-	_retratos.clear()
 	_volver = Callable()
 	_rotulo_mapa = null
 	_mapa_a_la_vista = false
@@ -968,14 +961,3 @@ func _boton(nombre: String, contenido: String, accion: Callable, tamano := 30) -
 	Estilo.boton(b, nombre)
 	botones[nombre] = b
 	return b
-
-
-# Un insecto girando, para saber cuál es cuál.
-func _retrato(tipo: int, equipo: int, tam := Vector2i(200, 120)) -> SubViewportContainer:
-	var marco := SubViewportContainer.new()
-	var vista := SubViewport.new()
-	vista.size = tam
-	marco.add_child(vista)
-	var bicho := Retrato.armar(vista, tipo, equipo, Vector3(0, 1.4, -2.5), Vector3(0, 0.4, 0), 36.0)
-	_retratos.append(bicho.cuerpo)
-	return marco

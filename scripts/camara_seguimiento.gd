@@ -8,6 +8,11 @@ const ALTO_MIRA := 2.1   # sobre las patas del insecto
 const MARGEN := 0.3
 
 
+## El giro (ángulo) para mirar en la dirección `d`, en el suelo. Es lo contrario de `frente`.
+static func giro_hacia(d: Vector3) -> float:
+	return atan2(-d.x, -d.z)
+
+
 static func frente(giro: float, inclinacion: float) -> Vector3:
 	return Vector3(-sin(giro) * cos(inclinacion), sin(inclinacion), -cos(giro) * cos(inclinacion))
 

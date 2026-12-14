@@ -132,6 +132,7 @@ const AEREO_TOPE := 60              # lo más que un ataque le quita a un mismo 
 const AEREO_ALCANCE_DANO := 2.8
 const AEREO_CRATER := 1.8
 const AEREO_ALTURA := 22.0          # por donde pasa el avión
+const AEREO_ENTRADA := 35.0         # bloques antes del blanco donde aparece el avión (y suelta desde ahí)
 const AEREO_VELOCIDAD := 11.0
 
 # Ataque sin arma de cada insecto, en el orden de Tipo

@@ -101,10 +101,6 @@ func _bloque(titulo: String, grafico: Control) -> VBoxContainer:
 	return caja
 
 
-static func _fuente() -> Font:
-	return ThemeDB.fallback_font
-
-
 ## Barras horizontales: nombre (o ícono y nombre) a la izquierda, barra y número.
 class Barras extends Control:
 	const FILA := 26.0

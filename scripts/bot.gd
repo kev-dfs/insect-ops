@@ -127,7 +127,7 @@ func actualizar(delta: float, yo: Insecto, mapa: Mapa, insectos: Array) -> Dicti
 		paso = Paso.PENSAR
 		_reloj = 0.0
 		return orden
-	orden.giro = _giro_hacia(rival.pos - yo.pos)
+	orden.giro = Seguimiento.giro_hacia(rival.pos - yo.pos)
 	match paso:
 		Paso.HABILIDAD:
 			_usar_plan(delta, yo, mapa, insectos, orden)
@@ -271,14 +271,6 @@ func _trazar_ruta(mapa: Mapa, yo: Insecto) -> Array[Vector3]:
 		meta = r.origen[meta]
 	camino.reverse()
 	return camino
-
-
-func _giro_hacia(d: Vector3) -> float:
-	return atan2(-d.x, -d.z)
-
-
-func _boca(yo: Insecto) -> Vector3:
-	return yo.pos + Vector3.UP * Armas.BOCA
 
 
 # ¿Se ve a `blanco` desde ese lugar, a tiro de metralleta?
@@ -585,7 +577,7 @@ func _empezar_a_buscar(yo: Insecto, insectos: Array) -> void:
 func _celda_junto(yo: Insecto, mapa: Mapa, insectos: Array, arma: int) -> Variant:
 	if not _puede(arma) or yo.pos.distance_to(rival.pos) > Config.TNT_PONER_ALCANCE + 1.5:
 		return null
-	var celda: Variant = Armas.lugar_tnt(mapa, insectos, _boca(yo), rival.pos + Vector3.UP * 0.1 - _boca(yo))
+	var celda: Variant = Armas.lugar_tnt(mapa, insectos, Armas.boca(yo), rival.pos + Vector3.UP * 0.1 - Armas.boca(yo))
 	if celda == null or mapa.minas.has(celda):
 		return null
 	var centro := Vector3(celda as Vector3i) + Vector3.ONE * 0.5
@@ -633,9 +625,9 @@ func _probar_tiro(yo: Insecto, mapa: Mapa, insectos: Array) -> void:
 	var resto := _prueba % (ALZAS.size() * CARGAS)
 	var alza: float = ALZAS[resto / CARGAS]
 	var carga := (resto % CARGAS) / float(CARGAS - 1)
-	var giro := _giro_hacia(blanco.pos - yo.pos)
+	var giro := Seguimiento.giro_hacia(blanco.pos - yo.pos)
 	_prueba += 1
-	var tiro := Armas.Proyectil.new(_boca(yo),
+	var tiro := Armas.Proyectil.new(Armas.boca(yo),
 		Seguimiento.frente(giro, alza) * Armas.velocidad_bazuca(carga), yo)
 	var impacto: Variant = null
 	while not tiro.terminado:
@@ -744,9 +736,9 @@ func _probar_granada(yo: Insecto, mapa: Mapa, insectos: Array) -> void:
 	var resto := _prueba % (ALZAS.size() * CARGAS_GRANADA)
 	var alza: float = ALZAS[resto / CARGAS_GRANADA]
 	var carga := (resto % CARGAS_GRANADA) / float(CARGAS_GRANADA - 1)
-	var giro := _giro_hacia(blanco.pos - yo.pos)
+	var giro := Seguimiento.giro_hacia(blanco.pos - yo.pos)
 	_prueba += 1
-	var tiro := Armas.Granada.new(_boca(yo), Seguimiento.frente(giro, alza) * Armas.velocidad_granada(carga), yo)
+	var tiro := Armas.Granada.new(Armas.boca(yo), Seguimiento.frente(giro, alza) * Armas.velocidad_granada(carga), yo)
 	var punto: Variant = null
 	while not tiro.terminado:
 		punto = tiro.avanzar(1.0 / 30.0, mapa)

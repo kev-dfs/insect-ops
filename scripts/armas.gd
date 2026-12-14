@@ -14,6 +14,11 @@ const NOMBRES := ["Bazuca", "Metralleta", "Dejar TNT", "Granada", "Escopeta", "M
 const BOCA := 0.6  # altura desde la que salen los disparos, sobre las patas
 
 
+## Desde dónde dispara un insecto.
+static func boca(i: Insecto) -> Vector3:
+	return i.pos + Vector3.UP * BOCA
+
+
 class Proyectil:
 	var pos: Vector3
 	var vel: Vector3
@@ -253,7 +258,7 @@ static func revisar_minas(mapa: Mapa, insectos: Array) -> void:
 ## [{ espera, pos, vel }], en orden de salida.
 static func bombas_aereas(mapa: Mapa, centro: Vector3, rumbo: Vector2) -> Array:
 	var d := Vector3(rumbo.x, 0.0, rumbo.y).normalized()
-	var inicio := centro - d * 35.0
+	var inicio := centro - d * Config.AEREO_ENTRADA
 	var bombas := []
 	for k in Config.AEREO_BOMBAS:
 		var blanco := blanco_aereo(mapa, centro, d, k)

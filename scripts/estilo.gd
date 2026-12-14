@@ -12,6 +12,12 @@ const GRIS := Color(0.604, 0.643, 0.722)            # #9aa4b8
 const APAGADO := Color(0.49, 0.533, 0.6)
 const ENCENDIDO := Color(0.165, 0.141, 0.063)       # fondo de lo activo, amarillo muy oscuro
 const ESQUINA := 4
+const GRIS_LEGIBLE := Color(0.68, 0.68, 0.74)       # reemplaza a los colores muy oscuros sobre el fondo
+
+
+## El color de un jugador, legible sobre el fondo oscuro (el negro se cambia por gris).
+static func legible(color: Color) -> Color:
+	return color if color.get_luminance() > 0.25 else GRIS_LEGIBLE
 const PRINCIPALES := ["rapida", "siguiente", "jugar", "seguir", "otra", "batalla"]
 
 

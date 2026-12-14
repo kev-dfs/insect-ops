@@ -7,10 +7,10 @@
 
 ## 2. Rápido
 
-- [ ] 2.1 Quitar código que nadie usa
-- [ ] 2.2 `Estilo.legible` y `Estilo.GRIS` en todos lados
-- [ ] 2.3 Un solo `giro_hacia` y `boca` para juego y bot
-- [ ] 2.4 Números repetidos a `config.gd`; ayuda "1-8"
+- [x] 2.1 Quitar código que nadie usa
+- [x] 2.2 `Estilo.legible` y `Estilo.GRIS` en todos lados
+- [x] 2.3 Un solo `giro_hacia` y `boca` para juego y bot
+- [x] 2.4 Números repetidos a `config.gd`; ayuda "1-8"
 - [ ] 2.5 Barra de armas, ficha y marcador: rearmar solo cuando cambia algo
 
 ## 3. Por etapas

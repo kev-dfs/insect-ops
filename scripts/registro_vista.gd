@@ -23,7 +23,7 @@ const CORTO := 5                      # líneas del historial corto
 const TRANSPARENCIA_CORTO := 0.72
 const DURA := 6.0                     # segundos que se ve cada aviso
 const ROJO_DANO := Color(1.0, 0.45, 0.4)
-const GRIS := Color(0.6, 0.64, 0.7)
+const GRIS := Estilo.GRIS
 
 var registro: Registro
 var jugadores := 2                    # lo fija el juego

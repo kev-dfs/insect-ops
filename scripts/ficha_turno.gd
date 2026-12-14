@@ -95,7 +95,7 @@ func _init() -> void:
 
 ## `estado_habilidad`: "disponible", "usada", "quedan 2.1 s"... Con `bot`, dice que juega el computador.
 func mostrar(i: Insecto, estado_habilidad: String, bot: bool) -> void:
-	var color := _legible(Config.COLORES_EQUIPO[i.equipo])
+	var color := Estilo.legible(Config.COLORES_EQUIPO[i.equipo])
 	if i != insecto:
 		insecto = i
 		for n in _vista.get_children():
@@ -135,6 +135,3 @@ func _letra(l: Label, tam: int, color: Color) -> void:
 	l.add_theme_constant_override("outline_size", 3)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-
-static func _legible(color: Color) -> Color:
-	return color if color.get_luminance() > 0.25 else Color(0.68, 0.68, 0.74)

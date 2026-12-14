@@ -7,6 +7,7 @@ extends RefCounted
 const Config = preload("res://scripts/config.gd")
 const Insecto = preload("res://scripts/insecto.gd")
 const Bitacora = preload("res://scripts/bitacora.gd")
+const Estilo = preload("res://scripts/estilo.gd")
 
 const CON := {"bazuca": "la bazuca", "metralleta": "la metralleta", "tnt": "una TNT", "muerte": "su explosión",
 	"granada": "una granada", "escopeta": "la escopeta", "llamas": "el lanzallamas", "aereo": "el ataque aéreo",
@@ -186,11 +187,6 @@ static func de_jugador(linea: Dictionary, k: int) -> bool:
 	return linea.get("equipo", -1) == k
 
 
-## Una línea lista para mostrar, con la hora de la partida.
-static func con_hora(linea: Dictionary) -> String:
-	return "[color=%s]%s[/color]  %s" % [GRIS, hora(linea.segundos), linea.texto]
-
-
 static func hora(segundos: int) -> String:
 	return "%d:%02d" % [segundos / 60, segundos % 60]
 
@@ -202,10 +198,7 @@ static func _sin_colores(texto: String) -> String:
 
 ## El color de un jugador, legible sobre fondo oscuro.
 static func color_de(k: int) -> Color:
-	var color: Color = Config.COLORES_EQUIPO[k]
-	if color.get_luminance() <= 0.25:
-		color = Color(0.68, 0.68, 0.74)   # el negro no se lee sobre fondo oscuro
-	return color
+	return Estilo.legible(Config.COLORES_EQUIPO[k])
 
 
 static func _pintar(k: int, texto: String) -> String:

@@ -228,7 +228,7 @@ func nueva_partida(semilla: int, tipos: Array = []) -> void:
 		insectos.append(i)
 		var v := InsectoVista.new(i)
 		# Todos parten mirando al centro de la isla.
-		i.mirada = _giro_hacia(Vector3(Config.ANCHO / 2.0, 0, Config.ANCHO / 2.0) - i.pos)
+		i.mirada = Seguimiento.giro_hacia(Vector3(Config.ANCHO / 2.0, 0, Config.ANCHO / 2.0) - i.pos)
 		v.cuerpo.rotation.y = i.mirada
 		add_child(v)
 		vistas.append(v)
@@ -337,10 +337,6 @@ func es_turno_bot() -> bool:
 	return equipos_bot[partida.actual().equipo]
 
 
-func _giro_hacia(d: Vector3) -> float:
-	return atan2(-d.x, -d.z)
-
-
 func _tecla(codigo: Key) -> float:
 	return float(Input.is_physical_key_pressed(codigo))
 
@@ -429,9 +425,9 @@ func paso(delta: float, mando: Dictionary) -> void:
 			(es_activo and _quiere_saltar) or festeja, subir if es_activo else 0.0)
 		# Hacia dónde mira: hacia donde camina, cava o apunta.
 		if Vector2(i.vel.x, i.vel.z).length() > 0.1:
-			i.mirada = _giro_hacia(i.vel)
+			i.mirada = Seguimiento.giro_hacia(i.vel)
 		elif not i.tunel.is_empty():
-			i.mirada = _giro_hacia(i.tunel[0].destino - i.pos)
+			i.mirada = Seguimiento.giro_hacia(i.tunel[0].destino - i.pos)
 		elif es_activo and partida.puede_moverse():
 			i.mirada = giro
 		if dano > 0:
@@ -491,7 +487,7 @@ func _jugar_bot(delta: float) -> Dictionary:
 		_quiere_saltar = true
 	if orden.has("metralleta") and partida.atacar():
 		arma = Armas.Arma.METRALLETA
-		giro = _giro_hacia(orden.metralleta - _boca())
+		giro = Seguimiento.giro_hacia(orden.metralleta - _boca())
 		_objetivo_bot = orden.metralleta
 		rafaga = Armas.Rafaga.new()
 	elif orden.has("bazuca") and partida.atacar():
@@ -505,13 +501,13 @@ func _jugar_bot(delta: float) -> Dictionary:
 		_lanzar_granada(orden.granada)
 	elif orden.has("escopeta") and partida.puede_atacar():
 		arma = Armas.Arma.ESCOPETA
-		giro = _giro_hacia(orden.escopeta - _boca())
+		giro = Seguimiento.giro_hacia(orden.escopeta - _boca())
 		_objetivo_bot = orden.escopeta
 		_tirar_escopeta(_objetivo_bot)
 		_segundo_tiro = 0.7
 	elif orden.has("llamas") and partida.atacar():
 		arma = Armas.Arma.LANZALLAMAS
-		giro = _giro_hacia(orden.llamas - _boca())
+		giro = Seguimiento.giro_hacia(orden.llamas - _boca())
 		partida.gastar(arma)
 		_objetivo_bot = orden.llamas
 		_lanzar_llamas(orden.llamas - _boca())
@@ -521,18 +517,18 @@ func _jugar_bot(delta: float) -> Dictionary:
 		_pedir_aereo(orden.aereo, orden.rumbo)
 	elif orden.has("cuerpo") and partida.atacar():
 		arma = Armas.Arma.CUERPO
-		giro = _giro_hacia(orden.cuerpo.pos - partida.actual().pos)
+		giro = Seguimiento.giro_hacia(orden.cuerpo.pos - partida.actual().pos)
 		_golpear(orden.cuerpo)
 	elif orden.has("mina") and partida.atacar():
 		arma = Armas.Arma.MINA
-		giro = _giro_hacia(Vector3(orden.mina) + Vector3.ONE * 0.5 - _boca())
+		giro = Seguimiento.giro_hacia(Vector3(orden.mina) + Vector3.ONE * 0.5 - _boca())
 		partida.gastar(arma)
 		_dejar_mina(orden.mina)
 		var sitio := Vector3(orden.mina) + Vector3.ONE * 0.5
 		_quedarse_mirando(sitio, sitio + Vector3(5.0, 6.0, 5.0), 1.6)
 	elif orden.has("tnt") and partida.atacar():
 		arma = Armas.Arma.TNT
-		giro = _giro_hacia(Vector3(orden.tnt) + Vector3.ONE * 0.5 - _boca())
+		giro = Seguimiento.giro_hacia(Vector3(orden.tnt) + Vector3.ONE * 0.5 - _boca())
 		partida.gastar(arma)
 		_dejar_tnt(orden.tnt)
 		var punto := Vector3(orden.tnt) + Vector3.ONE * 0.5
@@ -1386,7 +1382,7 @@ func _dibujar_flecha(ver: bool, d: Vector3) -> void:
 		var p: Vector3 = _marca + d * avance
 		var alto := mapa.altura(floori(p.x), floori(p.z))
 		_flecha[k].position = Vector3(p.x, maxf(alto, Config.NIVEL_AGUA) + 0.14, p.z)
-		_flecha[k].rotation.y = _giro_hacia(d)
+		_flecha[k].rotation.y = Seguimiento.giro_hacia(d)
 		# Aparecen y se desvanecen en las puntas, para que se note que avanzan.
 		var borde := minf(avance + largo / 2.0, largo / 2.0 - avance) / FLECHITA_PASO
 		_flecha[k].scale = Vector3.ONE * clampf(borde, 0.05, 1.0)
@@ -1402,7 +1398,7 @@ func _dibujar_flecha(ver: bool, d: Vector3) -> void:
 			var q := _marca + d * paso
 			alto = maxi(alto, mapa.altura(floori(q.x), floori(q.z)))
 		_avion_fantasma.position = Vector3(entrada.x, alto + 3.0, entrada.z)
-		_avion_fantasma.rotation.y = _giro_hacia(d)
+		_avion_fantasma.rotation.y = Seguimiento.giro_hacia(d)
 	elif _avion_fantasma != null:
 		_avion_fantasma.queue_free()
 		_avion_fantasma = null
@@ -1412,8 +1408,8 @@ func _pedir_aereo(centro: Vector3, rumbo: Vector2) -> void:
 	var d := Vector3(rumbo.x, 0, rumbo.y).normalized()
 	var avion := _crear_avion(Config.COLORES_EQUIPO[partida.actual().equipo])
 	add_child(avion)
-	avion.position = Vector3(centro.x, Config.AEREO_ALTURA + 0.8, centro.z) - d * 35.0
-	avion.rotation.y = _giro_hacia(d)
+	avion.position = Vector3(centro.x, Config.AEREO_ALTURA + 0.8, centro.z) - d * Config.AEREO_ENTRADA
+	avion.rotation.y = Seguimiento.giro_hacia(d)
 	aereo = {"tiempo": 0.0, "pendientes": Armas.bombas_aereas(mapa, centro, rumbo), "en_vuelo": [],
 		"centro": centro, "d": d, "avion": avion, "autor": partida.actual(), "fin": 0.0, "heridos": false,
 		"recibido": {}, "danos": {}}
@@ -1510,7 +1506,7 @@ func _crear_avion(color: Color) -> Node3D:
 
 
 func _boca() -> Vector3:
-	return partida.actual().pos + Vector3.UP * Armas.BOCA
+	return Armas.boca(partida.actual())
 
 
 func _velocidad_tiro(cuanta_carga: float) -> Vector3:
@@ -2044,7 +2040,7 @@ func _refrescar_pantalla(delta: float) -> void:
 		_ayuda.text = "F1: controles   H: últimas jugadas   J: historial"
 	if apuntando_aereo():
 		_ayuda.text = "ATAQUE AÉREO\nMouse o WASD: mover la marca\nRueda: girar 15°   Clic derecho: girar 45°\n" \
-			+ "Las flechitas: hacia dónde pasa el avión\nClic izquierdo: ¡bombardear!\nTab, 1-7 o F: otra arma"
+			+ "Las flechitas: hacia dónde pasa el avión\nClic izquierdo: ¡bombardear!\nTab, 1-8 o F: otra arma"
 	# Los avisos del historial van justo debajo de la ayuda.
 	historial.arriba = (_ayuda.position.y + _ayuda.get_combined_minimum_size().y + 8.0) if _ayuda.visible else 12.0
 	_marcador.activo = activo
