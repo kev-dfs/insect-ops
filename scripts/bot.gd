@@ -44,6 +44,7 @@ var _subiendo := false
 var quedan: Array = Config.ARMAS_USOS.duplicate()  # usos que le quedan de cada arma; -1: sin límite
 var _aereo := {}                     # el mejor bombardeo de este turno
 var _con_granada := false            # ya está probando tiros de granada
+var _a_golpear := false              # sin armas a distancia: camina hasta pegarse al rival
 
 
 func nuevo_turno() -> void:
@@ -57,10 +58,17 @@ func nuevo_turno() -> void:
 	rival = null
 	_aereo = {}
 	_con_granada = false
+	_a_golpear = false
 
 
 func _puede(arma: int) -> bool:
 	return Config.activa(arma) and quedan[arma] != 0
+
+
+## No le queda nada que dispare de lejos: solo el golpe sin arma (y TNT o mina, que se dejan al lado).
+func sin_distancia() -> bool:
+	return not [Armas.Arma.BAZUCA, Armas.Arma.GRANADA, Armas.Arma.METRALLETA, Armas.Arma.ESCOPETA,
+		Armas.Arma.LANZALLAMAS, Armas.Arma.AEREO].any(_puede)
 
 
 ## Está mostrando el blanco antes de disparar (para que la cámara lo enseñe).
@@ -251,7 +259,7 @@ func _trazar_ruta(mapa: Mapa, yo: Insecto) -> Array[Vector3]:
 				break
 	for c: int in ([] if _subiendo else r.orden):
 		var d := Vector2(c % lado + 0.5 - rival.pos.x, c / lado + 0.5 - rival.pos.z).length()
-		if d <= 10.0:
+		if d <= (1.0 if _a_golpear else 10.0):   # para pegar, hasta quedar al lado
 			meta = c
 			break
 		if d < cerca:
@@ -314,7 +322,7 @@ func _a_mano(yo: Insecto, mapa: Mapa, insectos: Array) -> Insecto:
 			var x := floori(i.pos.x + lejos.x * d)
 			var z := floori(i.pos.z + lejos.y * d)
 			return mapa.altura(x, z) == 0 or mapa.inundada(x, z))
-		if al_borde or i.vida <= Config.ATAQUE_DANO[yo.tipo] or azar.randf() < 0.5:
+		if al_borde or i.vida <= Config.ATAQUE_DANO[yo.tipo] or sin_distancia() or azar.randf() < 0.5:
 			return i
 	return null
 
@@ -647,6 +655,8 @@ func _decidir(yo: Insecto, mapa: Mapa, insectos: Array, orden: Dictionary) -> vo
 			rival = _aereo.blanco
 			_apuntar(_aereo)
 			return
+	if sin_distancia() and _ir_a_golpear(yo, mapa, insectos, orden):
+		return
 	if _mejor.get("puntaje", 0.0) < TIRO_BUENO and not _con_granada and _puede(Armas.Arma.GRANADA) \
 			and not _blancos.is_empty() and _transcurrido < Config.TURNO_SEGUNDOS - RESERVA:
 		# La bazuca no rinde: prueba con la granada, que pasa por arriba y rebota.
@@ -682,6 +692,31 @@ func _decidir(yo: Insecto, mapa: Mapa, insectos: Array, orden: Dictionary) -> vo
 			orden.pasar = true
 		paso = Paso.PENSAR
 		_reloj = 99.0
+
+
+# Sin armas a distancia: le pega si lo alcanza; si puede, le deja una mina o TNT al lado;
+# si no, camina hasta pegarse (una vez por turno). Devuelve false si ya lo intentó y no llegó.
+func _ir_a_golpear(yo: Insecto, mapa: Mapa, insectos: Array, orden: Dictionary) -> bool:
+	if Armas.alcanza(yo, rival):
+		_apuntar({"cuerpo": rival})
+		return true
+	for arma: int in [Armas.Arma.MINA, Armas.Arma.TNT]:
+		var celda: Variant = _celda_junto(yo, mapa, insectos, arma)
+		if celda != null:
+			orden["mina" if arma == Armas.Arma.MINA else "tnt"] = celda
+			paso = Paso.PENSAR
+			_reloj = 99.0
+			return true
+	if _a_golpear or not yo.en_suelo:
+		return false
+	_a_golpear = true
+	_ya_camino = true
+	paso = Paso.CAMINAR
+	_caminando = 0.0
+	_revision = 0.0
+	_desde = yo.pos
+	_ruta.clear()
+	return true
 
 
 # Prueba una línea de bombas sobre cada rival, en cuatro direcciones.
@@ -738,13 +773,20 @@ func _caminar(delta: float, yo: Insecto, mapa: Mapa, insectos: Array, orden: Dic
 	while not _ruta.is_empty() and _plano(yo.pos, _ruta[0]) < 0.45:
 		_ruta.pop_front()
 	var maxima := clampf(Config.TURNO_SEGUNDOS - 9.0, 3.0, 20.0)
+	if _a_golpear:
+		# Para pegar no basta con verlo: sigue hasta alcanzarlo, mientras quede turno.
+		maxima = Config.TURNO_SEGUNDOS - RESERVA - _transcurrido + _caminando
 	var listo := _caminando >= maxima or atascado or _ruta.is_empty() \
-		or (not _subiendo and _caminando > 1.0 and yo.en_suelo \
+		or (_a_golpear and yo.en_suelo and Armas.alcanza(yo, rival)) \
+		or (not _subiendo and not _a_golpear and _caminando > 1.0 and yo.en_suelo \
 			and _a_la_vista(yo.pos, yo, mapa, insectos, rival))
 	if listo:
 		if yo.en_suelo:
 			_subiendo = false
-			_empezar_a_buscar(yo, insectos)
+			if _a_golpear and Armas.alcanza(yo, rival):
+				_apuntar({"cuerpo": rival})
+			else:
+				_empezar_a_buscar(yo, insectos)
 		return
 	var direccion := Vector2(_ruta[0].x - yo.pos.x, _ruta[0].z - yo.pos.z).normalized()
 	orden.direccion = direccion

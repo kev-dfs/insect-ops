@@ -108,7 +108,7 @@ Abajo a la izquierda está la tarjeta del insecto que juega: su retrato, la vida
 
 ### Ataque sin arma (F)
 
-Siempre disponible, con un rival pegado a ti.
+Siempre disponible, con un rival pegado a ti. Los bots que se quedan sin armas a distancia caminan hasta el rival más cercano y le pegan con este ataque; solo pasan el turno si no hay cómo llegar (por ejemplo, con agua al medio).
 
 | Insecto | Ataque | Daño | Efecto |
 |---|---|---|---|

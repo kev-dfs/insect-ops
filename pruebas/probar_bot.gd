@@ -33,6 +33,7 @@ func _correr_todo() -> void:
 	await _grandes()
 	await _tecla_pasar()
 	await _con_agua()
+	await _sin_armas()
 	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
 	quit(1 if fallas > 0 else 0)
 
@@ -437,3 +438,88 @@ func _con_agua() -> void:
 	Config.AGUA_DESDE = 0.0
 	Config.ESTILO_MAPA = Mapa.Estilo.COLINAS
 
+
+
+# Juega un turno entero y devuelve cómo terminó: cuerpo, pasar, tnt, mina o {} si se acabó el tiempo.
+func _turno_final(bot: Bot, yo: Insecto, m: Mapa, insectos: Array) -> Dictionary:
+	bot.nuevo_turno()
+	for k in int(Config.TURNO_SEGUNDOS / PASO):
+		var orden := bot.actualizar(PASO, yo, m, insectos)
+		yo.avanzar(PASO, m, orden.get("direccion", Vector2.ZERO), orden.get("saltar", false), orden.get("subir", 0.0))
+		for fin in ["cuerpo", "pasar", "tnt", "mina", "aereo", "bazuca", "metralleta"]:
+			if orden.has(fin):
+				orden.fin = fin
+				orden.segundos = k * PASO
+				return orden
+	return {"fin": "tiempo"}
+
+
+func _sin_armas() -> void:
+	print("Sin armas a distancia (solo ataque aéreo, ya gastado)")
+	var antes: Array = Config.ARMAS_ACTIVAS
+	Config.ARMAS_ACTIVAS = [false, false, false, false, false, false, false, true]
+	var m := _llano()
+	var bot := _bot(1)
+	bot.quedan[Armas.Arma.AEREO] = 0
+	revisar(bot.sin_distancia(), "el bot sabe que no le queda nada a distancia")
+	var yo := _en(6.5, 10.5, 1)
+	var rival := _en(18.5, 12.5, 0)
+	var orden := _turno_final(bot, yo, m, [rival, yo])
+	revisar(orden.fin == "cuerpo" and orden.cuerpo == rival and Armas.alcanza(yo, rival),
+		"camina %.0f bloques y le pega sin arma (%s, %.1f s)" % [Vector2(12, 2).length(), orden.fin, orden.get("segundos", 0.0)])
+	# Lejos: no pasa al verlo, se acerca; al turno siguiente llega.
+	yo = _en(3.5, 3.5, 1)
+	rival = _en(28.5, 28.5, 0)
+	var antes_lejos := yo.pos.distance_to(rival.pos)
+	var segundos := Config.TURNO_SEGUNDOS
+	Config.TURNO_SEGUNDOS = 12.0   # turno corto: no alcanza a llegar en uno
+	var turnos := 0
+	orden = {}
+	while turnos < 4 and orden.get("fin", "") != "cuerpo":
+		orden = _turno_final(bot, yo, m, [rival, yo])
+		turnos += 1
+	revisar(orden.get("fin", "") == "cuerpo" and turnos >= 2,
+		"rival a %.0f bloques y turnos de 12 s: se acerca turno a turno y le pega en el turno %d" % [antes_lejos, turnos])
+	Config.TURNO_SEGUNDOS = segundos
+	# Pegado: siempre pega (antes era la mitad de las veces).
+	var siempre := true
+	for semilla in 12:
+		var b := _bot(1, semilla)
+		b.quedan[Armas.Arma.AEREO] = 0
+		var cerca := _en(10.5, 10.5, 1)
+		var otro := _en(11.6, 10.5, 0)
+		otro.vida = 300   # que no lo bote ni lo remate
+		siempre = siempre and _turno_final(b, cerca, m, [otro, cerca]).fin == "cuerpo"
+	revisar(siempre, "pegado a un rival, pega las 12 veces")
+	# Sin camino (agua al medio): pasa, sin trabarse.
+	for z in range(2, 30):
+		for x in range(14, 18):
+			m.poner(Vector3i(x, 0, z), Mapa.AIRE)
+	yo = _en(6.5, 10.5, 1)
+	rival = _en(24.5, 10.5, 0)
+	orden = _turno_final(bot, yo, m, [rival, yo])
+	revisar(orden.fin == "pasar" and yo.vivo and yo.pos.x < 14.0, "con agua al medio no se tira: pasa (%s)" % orden.fin)
+
+	# La partida que se trababa: bots con solo un ataque aéreo cada uno.
+	var juego := _nuevo_juego(8, [true, true, true, true], 1)
+	var vida_inicial: int = juego.insectos.reduce(func(t: int, i: Insecto) -> int: return t + i.vida, 0)
+	var pasos := 0
+	var turnos_jugados := 0
+	var anterior := -1
+	while turnos_jugados < 16 and juego.partida.fase != Partida.Fase.FIN and pasos < 200000:
+		juego._physics_process(PASO)
+		pasos += 1
+		if juego.partida.fase == Partida.Fase.APUNTAR and anterior != Partida.Fase.APUNTAR:
+			turnos_jugados += 1
+		anterior = juego.partida.fase
+		if pasos % 240 == 0:
+			await process_frame
+	var vida_final: int = juego.insectos.reduce(func(t: int, i: Insecto) -> int: return t + maxi(i.vida, 0), 0)
+	var golpes := juego.registro.lineas.filter(func(l: Dictionary) -> bool:
+		return l.get("causa", "") in Config.NOMBRES_ATAQUE.map(func(n: String) -> String: return n.to_lower())).size()
+	revisar(golpes >= 4 and vida_final < vida_inicial,
+		"4 bots, solo ataque aéreo: en %d turnos hubo %d golpes sin arma (vida total %d -> %d)" % [
+			turnos_jugados, golpes, vida_inicial, vida_final])
+	juego.queue_free()
+	await process_frame
+	Config.ARMAS_ACTIVAS = antes
