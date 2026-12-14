@@ -1,22 +1,33 @@
 extends Node
-## Efectos de sonido hechos por código y su volumen.
-## Desde cualquier parte: Sonidos.tocar("explosion")
+## Efectos de sonido y música hechos por código, con su volumen.
+## Desde cualquier parte: Sonidos.tocar("explosion") o Sonidos.musica("partida").
+## La música, la fanfarria y las olas se arman en un hilo aparte al partir el juego.
 
 const Config = preload("res://scripts/config.gd")
 const Bitacora = preload("res://scripts/bitacora.gd")
+const Musica = preload("res://scripts/musica.gd")
 
 const FRECUENCIA := 22050
 const AJUSTES := "user://ajustes.cfg"
 const VOCES := 12
 
 static var yo: Node
-static var volumen := 80        # 0 a 100
+static var volumen := 80        # 0 a 100: todo el sonido
+static var volumen_musica := 60 # 0 a 100: solo la música (dentro del volumen general)
+static var tema := ""           # el tema que suena o debería sonar ("" = ninguno)
+const SIN_VARIAR := ["victoria"]   # sonidos largos que no cambian de tono al azar
+const MUSICA_DB := -9.0            # la música va más baja que los efectos
 static var pedidos := {}        # nombre -> veces (lo revisan las pruebas)
 
 var _sonidos := {}
 var _voces: Array[AudioStreamPlayer] = []
 var _siguiente := 0
 var _ultimo := {}               # nombre -> milisegundo en que sonó
+var _temas := {}                # nombre -> AudioStreamWAV, a medida que se arman
+var _musica: Array[AudioStreamPlayer] = []   # dos, para pasar de un tema a otro suave
+var _sonando := 0               # cuál de los dos lleva el tema actual
+var _olas := AudioStreamPlayer.new()
+var _tarea := -1                # el hilo que arma la música
 
 
 func _ready() -> void:
@@ -27,14 +38,90 @@ func _ready() -> void:
 		var voz := AudioStreamPlayer.new()
 		add_child(voz)
 		_voces.append(voz)
+	for k in 2:
+		var p := AudioStreamPlayer.new()
+		p.volume_db = -80.0
+		add_child(p)
+		_musica.append(p)
+	_olas.volume_db = -80.0
+	add_child(_olas)
 	var ajustes := ConfigFile.new()
 	if ajustes.load(AJUSTES) == OK:
-		var guardado = ajustes.get_value("sonido", "volumen", volumen)
-		if guardado is int or guardado is float:
-			volumen = clampi(int(guardado), 0, 100)
-		else:
-			Bitacora.anotar("AVISO volumen guardado no válido (%s); se usa %d" % [guardado, volumen])
+		volumen = _leer(ajustes, "volumen", volumen)
+		volumen_musica = _leer(ajustes, "musica", volumen_musica)
 	_aplicar()
+	_tarea = WorkerThreadPool.add_task(_armar_musica)
+
+
+# Antes de irse, espera a que el otro hilo termine (si no, entregaría a un nodo que ya no existe).
+func _exit_tree() -> void:
+	if _tarea >= 0:
+		WorkerThreadPool.wait_for_task_completion(_tarea)
+		_tarea = -1
+
+
+func _leer(ajustes: ConfigFile, clave: String, antes: int) -> int:
+	var guardado = ajustes.get_value("sonido", clave, antes)
+	if guardado is int or guardado is float:
+		return clampi(int(guardado), 0, 100)
+	Bitacora.anotar("AVISO %s guardado no válido (%s); se usa %d" % [clave, guardado, antes])
+	return antes
+
+
+# En otro hilo: arma cada tema y lo entrega al hilo principal apenas está.
+func _armar_musica() -> void:
+	_listo.call_deferred("olas", Musica.olas())
+	_listo.call_deferred("victoria", Musica.fanfarria())
+	for nombre in ["menu", "partida", "tension"]:
+		if not is_queued_for_deletion():
+			_listo.call_deferred(nombre, Musica.crear(nombre))
+
+
+func _listo(nombre: String, sonido: AudioStreamWAV) -> void:
+	if nombre == "victoria":
+		_sonidos[nombre] = sonido
+		return
+	_temas[nombre] = sonido
+	if nombre == "olas":
+		_olas.stream = sonido
+		_olas.play()
+	elif nombre == tema:
+		_cambiar_tema()
+
+
+## Cambia la música: "menu", "partida", "tension" o "" para silencio. Pasa suave de uno a otro.
+static func musica(nombre: String) -> void:
+	if nombre == tema:
+		return
+	tema = nombre
+	pedidos["musica " + nombre] = pedidos.get("musica " + nombre, 0) + 1
+	if yo != null and is_instance_valid(yo):
+		yo._cambiar_tema()
+
+
+func _cambiar_tema() -> void:
+	if tema == "" or not _temas.has(tema):
+		return   # se apaga solo en _process; si aún no está listo, sonará apenas se arme
+	var actual := _musica[_sonando]
+	if actual.stream == _temas[tema] and actual.playing:
+		return
+	_sonando = 1 - _sonando
+	var nuevo := _musica[_sonando]
+	nuevo.stream = _temas[tema]
+	nuevo.volume_db = -40.0
+	nuevo.play()
+
+
+func _process(delta: float) -> void:
+	# Sube el tema que corresponde y baja el otro, de a poco.
+	var meta := MUSICA_DB + linear_to_db(maxf(volumen_musica / 100.0, 0.001))
+	for k in 2:
+		var p := _musica[k]
+		var quiero := meta if k == _sonando and tema != "" and volumen_musica > 0 else -60.0
+		p.volume_db = move_toward(p.volume_db, quiero, delta * 30.0)
+		if p.playing and p.volume_db <= -59.0 and quiero <= -60.0:
+			p.stop()
+	_olas.volume_db = move_toward(_olas.volume_db, -16.0, delta * 20.0)
 
 
 static func tocar(nombre: String) -> void:
@@ -47,9 +134,21 @@ static func cambiar_volumen(nuevo: int, guardar := true) -> void:
 	volumen = clampi(nuevo, 0, 100)
 	_aplicar()
 	if guardar:
-		var ajustes := ConfigFile.new()
-		ajustes.set_value("sonido", "volumen", volumen)
-		ajustes.save(AJUSTES)
+		_guardar()
+
+
+static func cambiar_musica(nuevo: int, guardar := true) -> void:
+	volumen_musica = clampi(nuevo, 0, 100)
+	if guardar:
+		_guardar()
+
+
+static func _guardar() -> void:
+	var ajustes := ConfigFile.new()
+	ajustes.load(AJUSTES)
+	ajustes.set_value("sonido", "volumen", volumen)
+	ajustes.set_value("sonido", "musica", volumen_musica)
+	ajustes.save(AJUSTES)
 
 
 static func _aplicar() -> void:
@@ -66,7 +165,7 @@ func _tocar(nombre: String) -> void:
 	var voz := _voces[_siguiente]
 	_siguiente = (_siguiente + 1) % VOCES
 	voz.stream = _sonidos[nombre]
-	voz.pitch_scale = randf_range(0.94, 1.06)
+	voz.pitch_scale = 1.0 if nombre in SIN_VARIAR else randf_range(0.94, 1.06)
 	voz.play()
 
 

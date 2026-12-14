@@ -216,7 +216,8 @@ func _cuerpo() -> void:
 		for k in 200:
 			rival.avanzar(PASO, m)
 		empujes.append(rival.pos.x - 21.7)
-	revisar(danos == Config.ATAQUE_DANO, "picada, patada, mordida y cornada quitan %s" % str(danos))
+	# Los 4 primeros; los de los insectos nuevos se prueban en probar_insectos_nuevos.gd.
+	revisar(danos == Config.ATAQUE_DANO.slice(0, 4), "picada, patada, mordida y cornada quitan %s" % str(danos))
 	revisar(empujes[1] > empujes[0] and empujes[1] > empujes[2] and empujes[1] > empujes[3] and empujes[1] > 6.0,
 		"la patada es la que más lejos manda (%.1f bloques)" % empujes[1])
 	var yo := _en(20.5, 20.5)
@@ -330,11 +331,16 @@ func _en_partida() -> void:
 	revisar(is_equal_approx(juego._rumbo_aereo - rumbo, PI / 12.0) and juego.arma == Armas.Arma.AEREO,
 		"la rueda gira la pasada 15° y no cambia de arma")
 	juego._dibujar_marcas()
-	var punta: Vector3 = juego._flecha[15].position
+	var punta: Vector3 = juego._flecha[-1].position
 	var cola: Vector3 = juego._flecha[0].position
 	var sentido := Vector3(-sin(juego._rumbo_aereo), 0, -cos(juego._rumbo_aereo))
-	revisar(juego._flecha[15].visible and (punta - cola).normalized().dot(sentido) > 0.95,
-		"la flecha apunta hacia donde pasa el avión")
+	var adelante: Vector3 = -juego._flecha[2].global_transform.basis.z
+	revisar(juego._flecha[2].visible and (punta - cola).normalized().dot(sentido) > 0.95
+		and adelante.dot(sentido) > 0.95, "las flechitas van en la línea y apuntan hacia donde pasa el avión")
+	var zona: MeshInstance3D = juego._zonas[0]
+	revisar(zona.visible and is_equal_approx((zona.mesh as CylinderMesh).top_radius, Config.AEREO_ALCANCE_DANO)
+		and Vector2(zona.position.x, zona.position.z).distance_to(Vector2(juego._marcas[0].position.x,
+		juego._marcas[0].position.z)) < 0.01, "cada bomba muestra su zona de daño real")
 	revisar(juego._avion_fantasma != null and (juego._marca - juego._avion_fantasma.position).dot(sentido) > 5.0,
 		"y el avión se ve en el lado por donde entra")
 	juego._rumbo_aereo = -PI / 2.0   # hacia el este (+x)

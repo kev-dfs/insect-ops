@@ -51,16 +51,20 @@ const BAZUCA_CRATER := 2.0      # radio del hueco, en bloques
 const METRALLETA_BALAS := 30
 const METRALLETA_DURACION := 1.5
 
-# Insectos (el orden es: libélula, saltamontes, hormiga, escarabajo)
-enum Tipo { LIBELULA, SALTAMONTES, HORMIGA, ESCARABAJO }
-const NOMBRES := ["Libélula", "Saltamontes", "Hormiga", "Escarabajo"]
-const VIDA := [80, 100, 100, 125]
+# Insectos (el orden es: libélula, saltamontes, hormiga, escarabajo, termita, abeja, araña, luciérnaga).
+# Los nuevos van al final para no cambiar el número de los primeros.
+enum Tipo { LIBELULA, SALTAMONTES, HORMIGA, ESCARABAJO, TERMITA, ABEJA, ARANA, LUCIERNAGA }
+const NOMBRES := ["Libélula", "Saltamontes", "Hormiga", "Escarabajo", "Termita", "Abeja", "Araña", "Luciérnaga"]
+const VIDA := [80, 100, 100, 125, 90, 70, 100, 70]
 static var POR_EQUIPO := 3      # insectos por jugador (1 a 4)
 static var VIDA_BASE := 100      # las VIDA de arriba son el porcentaje de esta
-const PALETA_NOMBRES := ["Rojo", "Amarillo", "Morado", "Blanco", "Naranjo", "Rosado", "Negro", "Turquesa"]
+# 12 colores para 8 jugadores: así siempre quedan libres y cambiar uno no le cambia el color a otro.
+const PALETA_NOMBRES := ["Rojo", "Amarillo", "Morado", "Blanco", "Naranjo", "Rosado", "Negro", "Turquesa",
+	"Verde", "Azul", "Café", "Gris"]
 const PALETA_COLORES := [Color(0.88, 0.22, 0.18), Color(1.0, 0.78, 0.10), Color(0.58, 0.26, 0.82),
 	Color(0.95, 0.95, 0.95), Color(1.0, 0.47, 0.05), Color(1.0, 0.50, 0.74), Color(0.20, 0.20, 0.23),
-	Color(0.10, 0.85, 0.80)]
+	Color(0.10, 0.85, 0.80), Color(0.18, 0.62, 0.20), Color(0.20, 0.42, 0.95), Color(0.55, 0.33, 0.16),
+	Color(0.56, 0.59, 0.64)]
 # El nombre y el color de cada jugador, según lo que eligió (ver usar_colores).
 static var NOMBRES_EQUIPO: Array = PALETA_NOMBRES.duplicate()
 static var COLORES_EQUIPO: Array = PALETA_COLORES.duplicate()
@@ -130,11 +134,11 @@ const AEREO_CRATER := 1.8
 const AEREO_ALTURA := 22.0          # por donde pasa el avión
 const AEREO_VELOCIDAD := 11.0
 
-# Ataque sin arma de cada insecto: libélula, saltamontes, hormiga, escarabajo
-const NOMBRES_ATAQUE := ["Picada", "Patada", "Mordida", "Cornada"]
-const ATAQUE_DANO := [30, 15, 35, 25]
-const ATAQUE_EMPUJE := [6.0, 16.0, 4.0, 11.0]
-const ATAQUE_ELEVACION := [0.2, 0.8, 0.4, 1.4]   # cuánto hacia arriba por cada 1 hacia el lado
+# Ataque sin arma de cada insecto, en el orden de Tipo
+const NOMBRES_ATAQUE := ["Picada", "Patada", "Mordida", "Cornada", "Mordisco", "Aguijón", "Atrapar", "Chispazo"]
+const ATAQUE_DANO := [30, 15, 35, 25, 20, 10, 15, 20]
+const ATAQUE_EMPUJE := [6.0, 16.0, 4.0, 11.0, 4.0, 3.0, 0.0, 5.0]
+const ATAQUE_ELEVACION := [0.2, 0.8, 0.4, 1.4, 0.4, 0.3, 0.0, 0.6]   # cuánto hacia arriba por cada 1 hacia el lado
 const ATAQUE_ALCANCE := 1.8
 const PICADA_BAJA := 4.0            # la libélula alcanza a quien está hasta aquí abajo
 
@@ -155,7 +159,24 @@ const RETIRADA_SEGUNDOS := 3.0
 const PAUSA_ENTRE_TURNOS := 1.5
 
 # Habilidades
-const NOMBRES_HABILIDAD := ["Volar", "Gran salto", "Excavar túnel", "Cerrar caparazón"]
+const NOMBRES_HABILIDAD := ["Volar", "Gran salto", "Excavar túnel", "Cerrar caparazón", "Roer", "Vuelo rasante",
+	"Tela", "Destello"]
+# Insectos nuevos (ver habilidades_nuevas.gd)
+const ROER_LARGO := 6              # bloques blandos que se come al frente
+const ROER_CURA := 3               # vida por cada bloque de madera
+const ROER_CURA_TOPE := 15         # lo más que se cura en un turno
+const RASANTE_LARGO := 8.0         # bloques que avanza la abeja
+const RASANTE_VEL := 7.0
+const TELA_LARGO := 10.0           # hasta dónde llega el hilo de la araña
+const TELA_VEL := 12.0
+const DESTELLO_ALCANCE := 8.0
+const DESTELLO_MENOS := 10.0       # segundos menos del próximo turno del encandilado
+const TURNO_MINIMO := 5.0
+const VENENO_DANO := 5             # al empezar cada turno envenenado
+const VENENO_TURNOS := 3
+const MORDISCO_BALAS := 3          # lo que triza cada bloque alrededor del rival
+const CHISPAZO_ALCANCE := 2        # bloques alrededor del rival donde prende la madera
+const LUZ_ALCANCE := 10.0          # la luciérnaga muestra minas y TNT a esta distancia
 const VUELO_SEGUNDOS := 3.0
 const VUELO_VEL := 5.0
 const GRAN_SALTO_VEL := 15.9      # sube un poco más de 6 bloques

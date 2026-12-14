@@ -4,6 +4,7 @@ extends RefCounted
 const Config = preload("res://scripts/config.gd")
 const Mapa = preload("res://scripts/mapa.gd")
 const Insecto = preload("res://scripts/insecto.gd")
+const Nuevas = preload("res://scripts/habilidades_nuevas.gd")
 
 ## CUERPO es el ataque sin arma, distinto para cada insecto.
 enum Arma { BAZUCA, METRALLETA, TNT, GRANADA, ESCOPETA, MINA, LANZALLAMAS, AEREO, CUERPO }
@@ -307,15 +308,18 @@ static func objetivo_cuerpo(insectos: Array, yo: Insecto, frente: Vector2) -> In
 	return mejor
 
 
-static func atacar_cuerpo(yo: Insecto, victima: Insecto) -> Dictionary:
+## Con `mapa`, los insectos nuevos hacen además lo suyo (trizar, envenenar, pegar o prender).
+static func atacar_cuerpo(yo: Insecto, victima: Insecto, mapa: Mapa = null) -> Dictionary:
 	var res := _nada()
 	res.heridos.append({"insecto": victima, "dano": victima.herir(Config.ATAQUE_DANO[yo.tipo]),
 		"causa": Config.NOMBRES_ATAQUE[yo.tipo].to_lower()})
+	Nuevas.efecto_ataque(yo, victima, mapa)
 	var lejos := Vector3(victima.pos.x - yo.pos.x, 0.0, victima.pos.z - yo.pos.z)
 	if lejos.length() < 0.1:
 		lejos = Vector3.RIGHT
 	var direccion: Vector3 = (lejos.normalized() + Vector3.UP * Config.ATAQUE_ELEVACION[yo.tipo]).normalized()
-	victima.empujar(direccion * Config.ATAQUE_EMPUJE[yo.tipo])
+	if Config.ATAQUE_EMPUJE[yo.tipo] > 0.0:   # la tela de la araña no lo mueve
+		victima.empujar(direccion * Config.ATAQUE_EMPUJE[yo.tipo])
 	if yo.tipo == Config.Tipo.LIBELULA:
 		yo.volando = 0.0   # se deja caer
 	return res

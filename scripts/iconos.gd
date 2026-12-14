@@ -61,6 +61,35 @@ const DIBUJOS := {
 		"..........y.", ".........yy.", "........yy..", ".......yyy..", "......yyy...", ".....yyyy...",
 		"....yyyy....", "...yyyyy....", "..yyyyyy....", "..ggggggg...", "..GGGGGGG...",
 	],
+	# Insectos nuevos: ataques sin arma y efectos de varios turnos.
+	"mordisco": [
+		"", "..bbbbbbbb..", ".bwbwbwbwbb.", ".b.w.w.w..b.", ".b...gg...b.", ".b..gGGg..b.",
+		".b..w.w.w.b.", ".bbwbwbwbwb.", "..bbbbbbbb..",
+	],
+	"aguijon": [
+		"y.y.........", ".yky........", "y.kky.......", "...kyy......", "....kyy.....", ".....kyy....",
+		"......kyy...", ".......kyk..", "........kk..", ".........vv.", "..........v.",
+	],
+	"atrapar": [
+		"w....w....w.", ".w...w...w..", "..w..w..w...", "...wwwww....", "wwwwkkkwwwww", "...wwwww....",
+		"..w..w..w...", ".w...w...w..", "w....w....w.",
+	],
+	"chispazo": [
+		"......y.....", ".....yy.....", "....yyw.....", "...yyw......", "..yyyyyyy...", "......wyy...",
+		".....wyy....", "....yyy.....", "....yy......", "...y........",
+	],
+	"veneno": [
+		"....vvvv....", "...vVVVVv...", "..vVvvvvVv..", "..vvkvvkvv..", "..vvkvvkvv..", "...vvvvvv...",
+		"....vkkv....", "...v.vv.v...", "..v..vv..v..", "", "..vvvvvvvv..",
+	],
+	"pegado": [
+		"w...w...w...", ".w..w..w....", "..w.w.w.....", "wwwwkwwww...", "..w.w.w.....", ".w..w..w....",
+		"w...w...w...", "", "..kkkk......", ".kGGGGk.....", ".kkkkkk.....",
+	],
+	"destello": [
+		".....y......", "..y..y..y...", "...y.y.y....", "....yyy.....", "yyyyywyyyyy.", "....yyy.....",
+		"...y.y.y....", "..y..y..y...", ".....y......",
+	],
 	"calavera": [
 		"...wwwwww...", "..wwwwwwww..", ".wwwwwwwwww.", ".wwkkwwkkww.", ".wwkkwwkkww.", ".wwwwkkwwww.",
 		"..wwwwwwww..", "...wkwkwkw..", "...wwwwwww..",
@@ -93,12 +122,13 @@ const DIBUJOS := {
 
 # Arma (en el orden de Armas.Arma) -> ícono. El ataque sin arma depende del insecto.
 const DE_ARMA := ["bazuca", "metralleta", "tnt", "granada", "escopeta", "mina", "llamas", "aereo"]
-const DE_CUERPO := ["picada", "patada", "mordida", "cornada"]
+const DE_CUERPO := ["picada", "patada", "mordida", "cornada", "mordisco", "aguijon", "atrapar", "chispazo"]
 # Causa de daño del registro -> ícono.
 const DE_CAUSA := {"bazuca": "bazuca", "metralleta": "metralleta", "tnt": "tnt", "muerte": "explosion",
 	"granada": "granada", "escopeta": "escopeta", "llamas": "llamas", "aereo": "aereo", "mina": "mina",
 	"picada": "picada", "patada": "patada", "mordida": "mordida", "cornada": "cornada", "caida": "caida",
-	"fuego": "llamas", "agua": "gota"}
+	"fuego": "llamas", "agua": "gota",
+	"mordisco": "mordisco", "aguijón": "aguijon", "atrapar": "atrapar", "chispazo": "chispazo", "veneno": "veneno"}
 
 static var _hechas := {}
 

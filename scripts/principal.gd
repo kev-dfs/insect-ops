@@ -90,7 +90,7 @@ static func validar(opciones: Dictionary) -> Dictionary:
 		malas.append("jugadores")
 		o.jugadores = bien.jugadores
 	var armas = o.get("armas")
-	if not (armas is Array and armas.size() == bien.armas.size() and armas.has(true)):
+	if not (armas is Array and armas.size() == bien.armas.size() and Menu.hay_arma(armas)):
 		malas.append("armas")
 		o.armas = bien.armas
 	for clave in ["insectos", "vida", "segundos", "mapa", "agua", "cada"]:
@@ -131,9 +131,12 @@ func _recorrer_menu(carpeta: String) -> void:
 	await _foto(carpeta, "1_jugadores")
 	await _pulsar(["agregar", "agregar"])
 	await _pulsar(["control2_mas"])                 # el jugador 3 pasa a ser persona
-	await _pulsar(["nivel1_mas", "insectos_menos", "color0_menos", "color1_mas"])
+	await _pulsar(["nivel1_mas", "color0_menos", "color1_mas"])
 	await _foto(carpeta, "2_jugadores_listos")
-	await _pulsar(["siguiente", "segundos_mas", "vida_mas"])
+	await _pulsar(["siguiente", "pestana_reglas", "insectos_menos", "segundos_mas", "vida_tramo5"])
+	await _foto(carpeta, "2_reglas")
+	await _pulsar(["pestana_mapa"])
+	await _foto(carpeta, "2_mapa", 0.4)
 	for n in Menu.Mapa.Estilo.AL_AZAR + 1:   # el fondo de cada tipo; termina donde partió
 		await _foto(carpeta, "mapa_%d" % n, 1.2)
 		await _pulsar(["mapa_mas"])
@@ -147,22 +150,46 @@ func _recorrer_menu(carpeta: String) -> void:
 		peor_fondo = maxf(peor_fondo, (Time.get_ticks_usec() - marca) / 1000.0)
 		marca = Time.get_ticks_usec()
 	print("fondo al azar: el peor cuadro %.0f ms" % peor_fondo)
-	await _pulsar(["mapa_mas", "mapa_mas", "arma1"])
-	await _pulsar(["arma0"])                        # no deja quedar sin armas
-	print("armas tras desmarcar las dos: ", menu.partida.armas, "  colores ",
+	await _pulsar(["mapa_mas", "mapa_mas", "pestana_armas"])
+	for k in [0, 1, 3, 4, 5, 6, 7]:
+		await _pulsar(["arma%d" % k])
+	print("armas tras desmarcar todas: ", menu.partida.armas, "  colores ",
 		menu.partida.jugadores.map(func(j): return Config.PALETA_NOMBRES[j.color]))
-	await _pulsar(["arma1"])
+	await _foto(carpeta, "2_sin_armas")
+	for k in [0, 1, 3, 4, 5, 6]:
+		await _pulsar(["arma%d" % k])
 	await _foto(carpeta, "2_configurada")
 	print("jugadores: ", menu.partida.jugadores.map(func(j): return "bot %d" % j.nivel if j.bot else "persona"),
 		"  insectos ", menu.partida.insectos, "  vida ", menu.partida.vida, "  segundos ", menu.partida.segundos)
 	await _pulsar(["jugar"])
 	await _foto(carpeta, "3_eleccion")
-	await _pulsar(["tipo0", "tipo2", "seguir"])      # primera persona
-	await _pulsar(["tipo3", "tipo1"])
-	await _pulsar(["seguir"])                        # segunda persona
+	# El equipo Negro sobre el panel oscuro, para revisar el contraste.
+	var color_antes: int = menu.partida.jugadores[0].color
+	menu._elegir_color(0, Config.PALETA_NOMBRES.find("Negro"))
+	Config.usar_colores(menu._colores())
+	menu._elegir_insectos()
+	await _foto(carpeta, "3b_eleccion_negro")
+	menu._elegir_color(0, color_antes)
+	Config.usar_colores(menu._colores())
+	menu._elegir_insectos()
+	# La Sala: las dos personas eligen en sus columnas; los bots ya están listos.
+	await _pulsar(["tipo0", "tipo2"])
+	await _foto(carpeta, "3c_sala_a_medias", 0.3)
+	await _pulsar(["listo0"])                         # pasa sola a la otra persona
+	print("después de Listo, la Sala elige para el jugador ", menu._foco + 1)
+	await _pulsar(["tipo3", "tipo1", "listo2"])
+	await _foto(carpeta, "3d_sala_lista", 0.3)
+	await _pulsar(["batalla"])
+	await _foto(carpeta, "3e_a_la_batalla", 1.0)
+	var elegidos: Array = menu._sala.equipos()
+	await _pulsar(["jugar"])
 	await _esperar_juego()
 	print("partida: ", juego.equipos_bot, "  mapa ", Config.ANCHO, "  turno ", Config.TURNO_SEGUNDOS)
 	print("insectos: ", juego.insectos.map(func(i): return "%d:%s %d" % [i.equipo, Config.NOMBRES[i.tipo], i.vida]))
+	var en_juego := []
+	for k in elegidos.size():
+		en_juego.append(juego.insectos.filter(func(i): return i.equipo == k).map(func(i): return i.tipo))
+	print("la partida usa los equipos de la Sala: ", en_juego == elegidos)
 	# Las personas dejan pasar su turno hasta que juega un bot.
 	while not (juego.es_turno_bot() and juego.partida.fase == juego.Partida.Fase.APUNTAR):
 		if juego.partida.fase == juego.Partida.Fase.APUNTAR:
@@ -183,6 +210,9 @@ func _recorrer_menu(carpeta: String) -> void:
 	juego.partida.tiempo = 0.1
 	while juego.partida.fase != juego.Partida.Fase.FIN:   # explotan de a uno
 		await get_tree().physics_frame
+	await _foto(carpeta, "6a_conquista", 2.6)
+	while juego.espera_final > 0.0:   # el panel final aparece después de la celebración
+		await get_tree().process_frame
 	await _foto(carpeta, "6_final")
 	print("ganador: ", juego.partida.resultado)
 	await _pulsar(["otra"], juego)
@@ -201,6 +231,11 @@ func _recorrer_menu(carpeta: String) -> void:
 		await get_tree().physics_frame
 	await _foto(carpeta, "6b_registro", 0.3)
 	_tecla(KEY_H)
+	await _foto(carpeta, "6b2_corto", 0.3)
+	print("historial corto sin pausa: ", not get_tree().paused)
+	_tecla(KEY_H)
+	await get_tree().process_frame
+	_tecla(KEY_J)
 	await _foto(carpeta, "6c_historial", 0.5)
 	print("historial abierto: ", juego.historial.abierta(), ", en pausa: ", get_tree().paused)
 	_tecla(KEY_H)
@@ -215,9 +250,11 @@ func _recorrer_menu(carpeta: String) -> void:
 	await _pulsar(["nueva"])
 
 	# La partida más grande: 8 bots con 4 insectos.
-	await _pulsar(["control0_mas", "control2_mas", "agregar", "agregar", "agregar", "agregar", "insectos_mas", "insectos_mas"])
+	await _pulsar(["control0_mas", "control2_mas", "agregar", "agregar", "agregar", "agregar"])
 	await _foto(carpeta, "7_ocho")
-	await _pulsar(["siguiente", "jugar"])
+	await _pulsar(["siguiente", "pestana_reglas", "insectos_mas", "insectos_mas", "jugar"])
+	await _foto(carpeta, "7b_batalla_ocho", 1.2)   # solo bots: directo a ver los equipos
+	await _pulsar(["jugar"])
 	inicio = Time.get_ticks_msec()
 	await _esperar_juego()
 	print("8 jugadores: ", juego.insectos.size(), " insectos, mapa ", Config.ANCHO,
@@ -281,6 +318,11 @@ func _pulsar(nombres: Array, donde: Node = null) -> void:
 func _clic(boton: Button) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
+	# Si el botón quedó fuera de la pantalla, el clic no llegaría y el recorrido se quedaría esperando.
+	if not boton.is_visible_in_tree() or not get_viewport().get_visible_rect().has_point(boton.get_global_rect().get_center()):
+		push_error("El botón «%s» no se ve en pantalla" % boton.text)
+		get_tree().quit(1)
+		return
 	for abajo in [true, false]:
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_LEFT

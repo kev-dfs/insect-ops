@@ -1,9 +1,12 @@
 extends CanvasLayer
-## Muestra el registro de dos formas:
+## Muestra el registro de tres formas:
 ## - Avisos breves arriba a la izquierda: solo daño, bajas, estallidos y agua,
 ##   como filas cortas con íconos, de a lo más 4, que se desvanecen.
-## - Con H, una ventana con todo, agrupado por turno, con un resumen por
-##   jugador y filtros.
+## - Con H, el historial corto: en ese mismo lugar quedan fijas las últimas 5
+##   líneas (turnos incluidos), medio transparentes, sin pausar el juego.
+## - Con J, una ventana con todo (pausa), con dos pestañas:
+##   "Lo que pasó" (todo, agrupado por
+##   turno, con un resumen por jugador y filtros) y "Estadísticas" (gráficos).
 
 signal cerrada
 
@@ -13,8 +16,11 @@ const Config = preload("res://scripts/config.gd")
 const Sonidos = preload("res://scripts/sonidos.gd")
 const Estilo = preload("res://scripts/estilo.gd")
 const Iconos = preload("res://scripts/iconos.gd")
+const EstadisticasVista = preload("res://scripts/estadisticas_vista.gd")
 
 const AVISOS := 4                     # filas a la vez
+const CORTO := 5                      # líneas del historial corto
+const TRANSPARENCIA_CORTO := 0.72
 const DURA := 6.0                     # segundos que se ve cada aviso
 const ROJO_DANO := Color(1.0, 0.45, 0.4)
 const GRIS := Color(0.6, 0.64, 0.7)
@@ -23,15 +29,22 @@ var registro: Registro
 var jugadores := 2                    # lo fija el juego
 var arriba := 12.0                    # dónde parten los avisos (bajan si se ve la ayuda)
 var boton_cerrar := Button.new()
+static var corto := false             # H: historial corto fijo (se recuerda entre partidas)
 var filtro := "todo"                  # "todo", "dano", "bajas" o "j0", "j1"...
+var pestana := "lista"                # "lista" o "estadisticas"
+var botones := {}                     # para las pruebas: "pestana_lista", "pestana_estadisticas"
+var estadisticas := EstadisticasVista.new()
+var _pestanas := HBoxContainer.new()
+var _desplazar_estadisticas := ScrollContainer.new()
 var _avisos := VBoxContainer.new()
 var _vistas := 0                      # líneas del registro ya revisadas para avisos
-var _ventana := CenterContainer.new()
+var _ventana := Control.new()
 var _filtros := HBoxContainer.new()
 var _resumen := GridContainer.new()
 var _lista := VBoxContainer.new()
 var _desplazar := ScrollContainer.new()
 var _mostradas := -1
+var _corto_mostrado := -1             # líneas que tenía el registro al armar el historial corto
 
 
 func _init(r: Registro) -> void:
@@ -48,13 +61,32 @@ func _ready() -> void:
 	_armar_ventana()
 
 
+## H: muestra u oculta el historial corto.
+func alternar_corto() -> void:
+	corto = not corto
+	_vaciar(_avisos)
+	_vistas = registro.lineas.size() if not corto else _vistas
+	_corto_mostrado = -1
+
+
 func abierta() -> bool:
 	return _ventana.visible
 
 
-func abrir() -> void:
+func abrir(cual := "lista") -> void:
 	_ventana.visible = true
 	_avisos.visible = false
+	elegir_pestana(cual)
+
+
+func elegir_pestana(cual: String) -> void:
+	pestana = cual
+	var lista := cual == "lista"
+	for n: Control in [_filtros, _resumen, _desplazar]:
+		n.visible = lista
+	_desplazar_estadisticas.visible = not lista
+	for clave in ["lista", "estadisticas"]:
+		Estilo.pestana(botones["pestana_" + clave], clave == cual)
 	_armar_filtros()
 	_mostradas = -1
 
@@ -78,12 +110,22 @@ func _process(delta: float) -> void:
 		_vistas = 0
 		for n in _avisos.get_children():
 			n.queue_free()
+	if corto:
+		_avisos.modulate.a = TRANSPARENCIA_CORTO
+		if registro.lineas.size() != _corto_mostrado:
+			_corto_mostrado = registro.lineas.size()
+			_armar_corto()
+		_vistas = registro.lineas.size()
+	else:
+		_avisos.modulate.a = 1.0
 	while _vistas < registro.lineas.size():
 		var linea: Dictionary = registro.lineas[_vistas]
 		_vistas += 1
 		if linea.tipo in Registro.IMPORTANTES:
 			_agregar_aviso(linea)
 	for fila: Control in _avisos.get_children():
+		if corto:
+			break
 		var edad: float = fila.get_meta("edad", 0.0) + delta
 		fila.set_meta("edad", edad)
 		fila.modulate.a = clampf((DURA - edad) / 0.8, 0.0, 1.0)
@@ -96,12 +138,22 @@ func _process(delta: float) -> void:
 
 func _input(evento: InputEvent) -> void:
 	if abierta() and evento is InputEventKey and evento.pressed and not evento.echo \
-			and evento.physical_keycode in [KEY_H, KEY_ESCAPE]:
+			and evento.physical_keycode in [KEY_J, KEY_H, KEY_ESCAPE]:
 		get_viewport().set_input_as_handled()
 		cerrar()
 
 
 # --- Avisos breves ---
+
+# Las últimas líneas, fijas, y abajo cómo ver todo.
+func _armar_corto() -> void:
+	_vaciar(_avisos)
+	var desde := maxi(registro.lineas.size() - CORTO, 0)
+	for k in range(desde, registro.lineas.size()):
+		_avisos.add_child(_fila_aviso(registro.lineas[k]))
+	if registro.lineas.is_empty():
+		_avisos.add_child(_texto("Todavía no pasa nada", 15, GRIS))
+	_avisos.add_child(_texto("H: ocultar   J: ver todo", 13, GRIS))
 
 func _agregar_aviso(linea: Dictionary) -> void:
 	var fila := _fila_aviso(linea)
@@ -140,8 +192,12 @@ func _fila_aviso(linea: Dictionary) -> PanelContainer:
 		Registro.AGUA:
 			fila.add_child(_icono("ola", 26))
 			fila.add_child(_texto(Registro._sin_colores(linea.texto), 17, Color(0.7, 0.85, 1.0)))
+		Registro.TURNO:
+			fila.add_child(_texto(Registro._sin_colores(linea.texto), 15,
+				Registro.color_de(autor.equipo) if autor != null else GRIS))
 		_:
-			fila.add_child(_icono(Iconos.DE_CAUSA.get(linea.get("causa", ""), "explosion"), 26))
+			if linea.has("causa"):
+				fila.add_child(_icono(Iconos.DE_CAUSA.get(linea.causa, "explosion"), 26))
 			fila.add_child(_texto(Registro._sin_colores(linea.texto), 17, Color(1.0, 0.85, 0.5)))
 	return panel
 
@@ -151,17 +207,38 @@ func _fila_aviso(linea: Dictionary) -> PanelContainer:
 func _armar_ventana() -> void:
 	add_child(_ventana)
 	_ventana.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var sombra := ColorRect.new()   # oscurece lo de atrás (por ejemplo, la pantalla final)
+	sombra.color = Color(0, 0, 0, 0.55)
+	sombra.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sombra.mouse_filter = Control.MOUSE_FILTER_STOP
+	_ventana.add_child(sombra)
+	var centro := CenterContainer.new()
+	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ventana.add_child(centro)
 	var fondo := PanelContainer.new()
-	fondo.add_theme_stylebox_override("panel", _caja(Color(0.05, 0.07, 0.1, 0.95), 20))
-	_ventana.add_child(fondo)
+	var estilo := Estilo.panel(20)
+	estilo.bg_color.a = 1.0
+	fondo.add_theme_stylebox_override("panel", estilo)
+	centro.add_child(fondo)
 	var columna := VBoxContainer.new()
 	columna.add_theme_constant_override("separation", 10)
 	fondo.add_child(columna)
 	var titulo := Label.new()
-	titulo.text = "HISTORIAL"
+	titulo.text = "Historial"
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titulo.add_theme_font_size_override("font_size", 30)
 	columna.add_child(titulo)
+	_pestanas.alignment = BoxContainer.ALIGNMENT_CENTER
+	columna.add_child(_pestanas)
+	for p in [["lista", "Lo que pasó"], ["estadisticas", "Estadísticas"]]:
+		var b := Button.new()
+		b.text = p[1]
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 18)
+		b.pressed.connect(Sonidos.tocar.bind("clic"))
+		b.pressed.connect(elegir_pestana.bind(p[0]))
+		botones["pestana_" + p[0]] = b
+		_pestanas.add_child(b)
 	_filtros.add_theme_constant_override("separation", 6)
 	_filtros.alignment = BoxContainer.ALIGNMENT_CENTER
 	columna.add_child(_filtros)
@@ -175,6 +252,10 @@ func _armar_ventana() -> void:
 	_lista.add_theme_constant_override("separation", 10)
 	_desplazar.add_child(_lista)
 	columna.add_child(_desplazar)
+	_desplazar_estadisticas.custom_minimum_size = Vector2(840, 500)
+	_desplazar_estadisticas.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_desplazar_estadisticas.add_child(estadisticas)
+	columna.add_child(_desplazar_estadisticas)
 	boton_cerrar.text = "Cerrar (H)"
 	boton_cerrar.add_theme_font_size_override("font_size", 22)
 	boton_cerrar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -197,10 +278,7 @@ func _armar_filtros() -> void:
 		b.button_pressed = o[0] == filtro
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_size_override("font_size", 16)
-		Estilo.boton(b, "filtro")
-		if o[0] == filtro:
-			b.add_theme_stylebox_override("normal", _caja(Color(0.3, 0.24, 0.05, 0.95), 6, Estilo.AMARILLO))
-			b.add_theme_stylebox_override("hover", _caja(Color(0.36, 0.29, 0.07, 0.95), 6, Estilo.AMARILLO))
+		Estilo.ficha(b, o[0] == filtro)
 		if o[0].begins_with("j"):
 			b.add_theme_color_override("font_color", Registro.color_de(int(o[0].substr(1))))
 		b.pressed.connect(func() -> void:
@@ -210,6 +288,9 @@ func _armar_filtros() -> void:
 
 
 func _llenar_ventana() -> void:
+	if pestana == "estadisticas":
+		estadisticas.mostrar(registro, jugadores)
+		return
 	# Resumen por jugador.
 	_vaciar(_resumen)
 	var resumen := registro.resumen(jugadores)

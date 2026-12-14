@@ -11,7 +11,8 @@ const Bitacora = preload("res://scripts/bitacora.gd")
 const CON := {"bazuca": "la bazuca", "metralleta": "la metralleta", "tnt": "una TNT", "muerte": "su explosión",
 	"granada": "una granada", "escopeta": "la escopeta", "llamas": "el lanzallamas", "aereo": "el ataque aéreo",
 	"mina": "una mina", "picada": "su picada", "patada": "su patada", "mordida": "su mordida",
-	"cornada": "su cornada"}
+	"cornada": "su cornada", "mordisco": "su mordisco", "aguijón": "su aguijón", "atrapar": "su tela",
+	"chispazo": "su chispazo", "veneno": "el veneno"}
 const GRIS := "#9aa4b8"
 
 ## Tipos de línea. Los avisos en pantalla muestran solo DANO, BAJA, EXPLOSION y AGUA.
@@ -29,6 +30,7 @@ var lineas: Array[Dictionary] = []
 var _nombres := {}                   # insecto -> "Hormiga 2 (Rojo)"
 var _cortos := {}                    # insecto -> "Hormiga 2"
 var _ultimo_que_pego := {}           # insecto -> el último rival que le quitó vida
+var _insectos: Array = []            # todos los de la partida, para sumar la vida de cada jugador
 
 
 ## Al empezar la partida. Si un jugador repite insecto, se numeran.
@@ -37,6 +39,7 @@ func preparar(insectos: Array) -> void:
 	_nombres.clear()
 	_cortos.clear()
 	_ultimo_que_pego.clear()
+	_insectos = insectos
 	var cuantos := {}
 	for i: Insecto in insectos:
 		var clave := [i.equipo, i.tipo]
@@ -74,7 +77,18 @@ func anotar(segundos: float, texto: String, tipo := OTRO, datos := {}) -> void:
 
 func turno(segundos: float, i: Insecto) -> void:
 	anotar(segundos, "[color=%s]— Turno de %s —[/color]" % [GRIS, nombre(i)], TURNO,
-		{"autor": i, "equipo": i.equipo})
+		{"autor": i, "equipo": i.equipo, "vidas": vidas()})
+
+
+## La vida que le queda a cada jugador: la suma de sus insectos en juego.
+func vidas() -> Array[int]:
+	var res: Array[int] = []
+	for i: Insecto in _insectos:
+		while res.size() <= i.equipo:
+			res.append(0)
+		if i.vivo and not i.por_explotar:
+			res[i.equipo] += maxi(i.vida, 0)
+	return res
 
 
 ## `autor` es quien disparó, picó la TNT o explotó al quedar fuera.
@@ -116,6 +130,51 @@ func resumen(jugadores: int) -> Array[Dictionary]:
 		elif l.tipo == BAJA and autor != null and victima != null and autor.equipo != victima.equipo:
 			res[autor.equipo].bajas += 1
 	return res
+
+
+## Todo lo que muestran los gráficos de estadísticas:
+## - jugadores: por jugador, { hecho, recibido, bajas, mejor, en_pie }
+## - armas: [[causa, daño a rivales]], de mayor a menor
+## - vida: [vidas al empezar cada turno..., vidas de ahora], cada una con un número por jugador
+func estadisticas(jugadores: int) -> Dictionary:
+	var por_jugador := resumen(jugadores)
+	for k in jugadores:
+		por_jugador[k].mejor = 0
+		por_jugador[k].en_pie = 0
+	for i: Insecto in _insectos:
+		if i.equipo < jugadores and i.vivo and not i.por_explotar:
+			por_jugador[i.equipo].en_pie += 1
+	var por_arma := {}
+	var vida: Array = []
+	for l in lineas:
+		if l.tipo == TURNO and l.has("vidas"):
+			vida.append(_completar(l.vidas, jugadores))
+			continue
+		var victima: Insecto = l.get("victima")
+		var autor: Insecto = l.get("autor")
+		if l.tipo == DANO and victima != null and autor != null and autor.equipo != victima.equipo:
+			por_jugador[autor.equipo].mejor = maxi(por_jugador[autor.equipo].mejor, l.cuanto)
+			por_arma[l.causa] = por_arma.get(l.causa, 0) + l.cuanto
+	vida.append(_completar(vidas(), jugadores))
+	var armas: Array = []
+	for causa in por_arma:
+		armas.append([causa, por_arma[causa]])
+	armas.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
+	return {"jugadores": por_jugador, "armas": armas, "vida": vida}
+
+
+## "la bazuca" -> "Bazuca", "su explosión" -> "Explosión".
+static func nombre_causa(causa: String) -> String:
+	var texto: String = CON.get(causa, causa)
+	var partes := texto.split(" ", false, 1)
+	texto = partes[1] if partes.size() > 1 else texto
+	return texto.left(1).to_upper() + texto.substr(1)
+
+
+static func _completar(valores: Array, jugadores: int) -> Array:
+	var res := valores.duplicate()
+	res.resize(jugadores)
+	return res.map(func(v: Variant) -> int: return 0 if v == null else v)
 
 
 ## ¿La línea tiene que ver con el jugador `k`?

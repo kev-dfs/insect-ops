@@ -16,8 +16,13 @@ const Sonidos = preload("res://scripts/sonidos.gd")
 const AguaVista = preload("res://scripts/agua_vista.gd")
 const Ajustes = preload("res://scripts/ajustes.gd")
 const Estilo = preload("res://scripts/estilo.gd")
+const Iconos = preload("res://scripts/iconos.gd")
+const Retrato = preload("res://scripts/retrato.gd")
+const Radar = preload("res://scripts/radar.gd")
+const Sala = preload("res://scripts/sala.gd")
 
-const DESCRIPCIONES := ["Vuela 3 segundos", "Salta alto y lejos", "Excava túneles", "Caparazón: mitad de daño"]
+const DESCRIPCIONES := ["Vuela 3 segundos", "Salta alto y lejos", "Excava túneles", "Caparazón: mitad de daño",
+	"Roe madera y se cura", "Vuela recto y envenena", "Trepa con su tela", "Encandila y ve minas"]
 const MAXIMO_JUGADORES := 8
 # clave: [texto, mínimo, máximo, paso]
 const OPCIONES := {
@@ -36,25 +41,37 @@ const DESCRIPCION_MAPA := ["Casi plano, poco refugio.", "Cerros suaves y rocas."
 	"Zonas bajas rodeadas de cerros.", "Plano, con búnkeres de concreto.", "Cerros con nieve y hielo resbaloso.",
 	"Casas de madera, goma y metal.", "Uno de los seis, al azar."]
 const CAMBIO_AL_AZAR := 2.5   # segundos entre un ejemplo y otro
+# Los tres pasos de "Nueva partida" usan el mismo panel: mismo tamaño, mismo lugar y mismos títulos.
+const PANEL_PASO := Vector2(1010, 572)
+const ARRIBA_PASO := 0.17       # el panel va abajo, para que se vea la isla
+const TITULO_PASO := 30
 
 static var ultima := {}   # lo elegido la vez anterior, mientras el juego siga abierto
+static var pestana := "armas"   # la pestaña abierta en "La partida"
+const GRIS := Color(0.604, 0.643, 0.722)
 
 var botones := {}   # nombre -> Button (también lo usa el recorrido automático)
 var partida := {}
 var _equipos: Array = []
-var _personas: Array = []
-var _eligiendo := 0       # cuál de las personas está eligiendo
+var _sala: Sala           # la elección de equipos en curso
+var _foco := -1           # la columna de la Sala a la que se agregan los insectos
+var _pista: Label
+var _fotos := {}          # "tipo_color" -> textura de la foto del insecto (se dibuja una vez)
+var _estudio := Node.new()   # donde viven los SubViewport de esas fotos
 var _capa := CanvasLayer.new()
 var _pantalla: Control
 var _camara := Camera3D.new()
 var _giro := 0.6
 var _retratos: Array[Node3D] = []
 var _volver := Callable()  # adónde lleva Esc en esta pantalla
+var _aviso_armas := ""            # explica por qué no se puede quitar la última arma
+var _paginas := {}                # pestaña -> su contenido
 var _islas := {}             # tipo de mapa -> { nodo, mapa } ya armado
 var _semilla := 0            # la misma para todos los tipos, para compararlos
 var _estilo_visto := -1      # la que se está mostrando
 var _reloj_azar := 0.0
 var _rotulo_mapa: Label      # describe el mapa que se está mostrando
+var _previa_mapa: TextureRect
 var _mapa_a_la_vista := false  # el panel va abajo y la isla arriba
 
 
@@ -67,7 +84,9 @@ static func por_defecto() -> Dictionary:
 
 
 func _ready() -> void:
+	add_child(_estudio)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Sonidos.musica("menu")
 	partida = (ultima if not ultima.is_empty() else por_defecto()).duplicate(true)
 	Config.usar_colores(_colores())
 	Config.ANCHO = LADO_FONDO
@@ -158,19 +177,20 @@ func _actualizar_fondo(delta: float) -> void:
 # --- Pantallas: inicio, jugadores, la partida ---
 
 func _inicio() -> void:
-	var columna := _nueva_pantalla("INSECT OPS", Color(1.0, 0.8, 0.15), 64)
+	var columna := _nueva_pantalla("INSECT OPS", Estilo.AMARILLO, 64, "Insectos en guerra por la isla")
 	var opciones := VBoxContainer.new()
-	opciones.add_theme_constant_override("separation", 14)
+	opciones.add_theme_constant_override("separation", 10)
 	opciones.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	opciones.custom_minimum_size.x = 360
+	opciones.custom_minimum_size.x = 380
 	columna.add_child(opciones)
-	opciones.add_child(_boton("rapida", "Partida rápida", _partida_rapida, 30))
-	opciones.add_child(_texto(_resumen(), 15, Color(0.8, 0.83, 0.88)))
-	opciones.add_child(_boton("nueva", "Nueva partida", _jugadores, 30))
-	opciones.add_child(_boton("ajustes", "Ajustes", _ver_ajustes, 24))
-	opciones.add_child(_boton("salir", "Salir", func() -> void: get_tree().quit(), 24))
+	opciones.add_child(_boton("rapida", "Partida rápida", _partida_rapida, 28))
+	opciones.add_child(_texto(_resumen(), 15, GRIS))
+	opciones.add_child(_separador())
+	opciones.add_child(_boton("nueva", "Nueva partida", _jugadores, 22))
+	opciones.add_child(_boton("ajustes", "Ajustes", _ver_ajustes, 22))
+	opciones.add_child(_boton("salir", "Salir", func() -> void: get_tree().quit(), 22))
 	# La versión y la etapa se cambian en project.godot (ver CHANGELOG.md).
-	opciones.add_child(_texto(version_visible(), 14, Color(0.6, 0.63, 0.68)))
+	opciones.add_child(_texto(version_visible(), 14, Color(0.45, 0.49, 0.56)))
 
 
 ## "v0.2.0 · beta": número y etapa de project.godot.
@@ -203,7 +223,7 @@ func _ver_ajustes() -> void:
 
 func _jugadores() -> void:
 	Config.usar_colores(_colores())
-	var columna := _nueva_pantalla("1 · JUGADORES", Color(1.0, 0.8, 0.15))
+	var columna := _paso(1, "Jugadores", "¿Quiénes juegan?")
 	_volver = _inicio
 	var fichas := GridContainer.new()
 	fichas.columns = 4
@@ -213,95 +233,197 @@ func _jugadores() -> void:
 	for k in MAXIMO_JUGADORES:
 		fichas.add_child(_ficha_jugador(k))
 
-	var tabla := _tabla()
-	tabla.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	columna.add_child(tabla)
-	_fila_numero(tabla, "insectos")
-
-	var cuantos: int = partida.jugadores.size() * partida.insectos
-	var lado := Config.lado_para(cuantos)
-	columna.add_child(_texto("%d insectos en un mapa de %d x %d" % [cuantos, lado, lado], 17,
-		Color(0.8, 0.83, 0.88)))
 	_pie(columna, _inicio, "siguiente", "Siguiente", _reglas)
 
 
 func _reglas() -> void:
-	var columna := _nueva_pantalla("2 · LA PARTIDA", Color(1.0, 0.8, 0.15), 30)
+	var columna := _paso(2, "Reglas de la partida", "La partida")
 	_volver = _jugadores
-	_mapa_a_la_vista = true
-	_pantalla.anchor_top = 0.45   # abajo, para que se vea la isla
-	var bloques := HBoxContainer.new()
-	bloques.alignment = BoxContainer.ALIGNMENT_CENTER
-	bloques.add_theme_constant_override("separation", 44)
-	columna.add_child(bloques)
+	_paginas.clear()
 
-	var armas := _bloque(bloques, "ARMAS")
-	var casillas := GridContainer.new()
-	casillas.columns = 2
-	armas.add_child(casillas)
+	var activas := range(partida.armas.size()).filter(func(k: int) -> bool: return partida.armas[k]).size()
+	var pestanas := HBoxContainer.new()
+	pestanas.alignment = BoxContainer.ALIGNMENT_CENTER
+	pestanas.add_theme_constant_override("separation", 0)
+	columna.add_child(pestanas)
+	for p in [["armas", "Armas · %d de %d" % [activas, partida.armas.size()]],
+			["reglas", "Reglas · %d insectos, vida %d" % [partida.insectos, partida.vida]],
+			["mapa", "Mapa y agua · %s" % Config.NOMBRES_MAPA[partida.mapa]]]:
+		var b := Button.new()
+		b.text = p[1]
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 17)
+		Estilo.pestana(b, p[0] == pestana)
+		b.pressed.connect(Sonidos.tocar.bind("clic"))
+		b.pressed.connect(_abrir_pestana.bind(p[0]))
+		botones["pestana_" + p[0]] = b
+		pestanas.add_child(b)
+
+	var cuerpo := MarginContainer.new()
+	cuerpo.custom_minimum_size = Vector2(720, 170)
+	cuerpo.add_theme_constant_override("margin_top", 6)
+	columna.add_child(cuerpo)
+
+	# Armas: fichas que se encienden.
+	var armas := VBoxContainer.new()
+	armas.add_theme_constant_override("separation", 8)
+	var fichas := GridContainer.new()
+	fichas.columns = 4
+	fichas.add_theme_constant_override("h_separation", 8)
+	fichas.add_theme_constant_override("v_separation", 8)
+	fichas.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	armas.add_child(fichas)
 	for k in Armas.NOMBRES.size():
-		var casilla := _casilla(Armas.NOMBRES[k], partida.armas[k])
-		casilla.add_theme_font_size_override("font_size", 18)
-		casilla.toggled.connect(_marcar_arma.bind(k, casilla))
-		botones["arma%d" % k] = casilla
-		casillas.add_child(casilla)
-	var tnt := _casilla("TNT escondida en el mapa", partida.tnt)
-	tnt.toggled.connect(func(marcada: bool) -> void:
-		partida.tnt = marcada
-		Sonidos.tocar("clic"))
-	botones["tnt"] = tnt
-	armas.add_child(tnt)
+		fichas.add_child(_ficha_arma(k))
+	armas.add_child(_texto(_aviso_armas if _aviso_armas != "" else "Toca un arma para encenderla o apagarla.",
+		15, Color(1.0, 0.55, 0.45) if _aviso_armas != "" else GRIS))
+	_aviso_armas = ""
+	_pagina(cuerpo, "armas", armas)
 
-	var reglas := _tabla()
-	_bloque(bloques, "REGLAS").add_child(reglas)
-	_fila_numero(reglas, "vida")
-	_fila_numero(reglas, "segundos")
+	# Reglas: barras por tramos.
+	var reglas := VBoxContainer.new()
+	reglas.add_theme_constant_override("separation", 10)
+	var tabla := _tabla()
+	tabla.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	reglas.add_child(tabla)
+	_fila_numero(tabla, "insectos")
+	_fila_numero(tabla, "vida")
+	_fila_numero(tabla, "segundos")
+	var cuantos: int = partida.jugadores.size() * partida.insectos
+	var lado := Config.lado_para(cuantos)
+	reglas.add_child(_texto("%d insectos en un mapa de %d × %d bloques" % [cuantos, lado, lado], 15, GRIS))
+	_pagina(cuerpo, "reglas", reglas)
 
+	# Mapa y agua: a la izquierda la isla vista desde arriba (el fondo queda tapado por el panel).
+	var pagina_mapa := HBoxContainer.new()
+	pagina_mapa.add_theme_constant_override("separation", 24)
+	pagina_mapa.alignment = BoxContainer.ALIGNMENT_CENTER
+	var previa := VBoxContainer.new()
+	previa.add_theme_constant_override("separation", 4)
+	pagina_mapa.add_child(previa)
+	_previa_mapa = TextureRect.new()
+	_previa_mapa.custom_minimum_size = Vector2(210, 210)
+	_previa_mapa.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_previa_mapa.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_previa_mapa.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	previa.add_child(_previa_mapa)
+	previa.add_child(_texto("Así se ve desde arriba", 13, GRIS))
+	_pintar_previa()
+	var mapa_y_agua := VBoxContainer.new()
+	mapa_y_agua.add_theme_constant_override("separation", 10)
+	mapa_y_agua.alignment = BoxContainer.ALIGNMENT_CENTER
+	pagina_mapa.add_child(mapa_y_agua)
 	var terreno := _tabla()
-	var mapa_y_agua := _bloque(bloques, "MAPA Y AGUA")
+	terreno.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	mapa_y_agua.add_child(terreno)
 	_fila(terreno, "mapa", "Mapa", Config.NOMBRES_MAPA[partida.mapa], _cambiar_mapa)
 	for clave: String in LISTAS:
-		var valor: int = partida[clave]
-		_fila(terreno, clave, LISTAS[clave][0], "Nunca" if valor == 0 else "%d s" % valor,
-			_cambiar_lista.bind(clave))
-	_rotulo_mapa = _texto(DESCRIPCION_MAPA[partida.mapa], 16, Color(0.8, 0.83, 0.88))
+		_fila_lista(terreno, clave)
+	_rotulo_mapa = _texto(DESCRIPCION_MAPA[partida.mapa], 15, GRIS)
 	mapa_y_agua.add_child(_rotulo_mapa)
+	var tnt := Button.new()
+	tnt.text = "TNT escondida en el mapa: %s" % ("sí" if partida.tnt else "no")
+	tnt.add_theme_font_size_override("font_size", 16)
+	tnt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	Estilo.ficha(tnt, partida.tnt)
+	tnt.pressed.connect(func() -> void:
+		partida.tnt = not partida.tnt
+		Sonidos.tocar("clic")
+		_reglas())
+	botones["tnt"] = tnt
+	mapa_y_agua.add_child(tnt)
+	_pagina(cuerpo, "mapa", pagina_mapa)
 
 	var hay_personas: bool = partida.jugadores.any(func(j: Dictionary) -> bool: return not j.bot)
-	_pie(columna, _jugadores, "jugar", "Elegir insectos" if hay_personas else "¡Jugar!", _elegir_insectos)
+	_pie(columna, _jugadores, "jugar", "Elegir insectos" if hay_personas else "Ver equipos", _elegir_insectos)
+
+
+# La isla de ejemplo del tipo elegido, vista desde arriba.
+func _pintar_previa() -> void:
+	if _previa_mapa == null or not is_instance_valid(_previa_mapa):
+		return
+	if not _islas.has(partida.mapa):
+		_crear_isla(partida.mapa, 3)
+	_previa_mapa.texture = ImageTexture.create_from_image(Radar.imagen_de(_islas[partida.mapa].mapa))
+
+
+func _pagina(cuerpo: Control, nombre: String, contenido: Control) -> void:
+	contenido.visible = nombre == pestana
+	cuerpo.add_child(contenido)
+	_paginas[nombre] = contenido
+
+
+func _abrir_pestana(nombre: String) -> void:
+	pestana = nombre
+	for k: String in _paginas:
+		_paginas[k].visible = k == nombre
+		Estilo.pestana(botones["pestana_" + k], k == nombre)
+
+
+# Ficha de un arma: ícono, nombre y si está encendida.
+func _ficha_arma(k: int) -> Button:
+	var b := Button.new()
+	var activa: bool = partida.armas[k]
+	b.text = "%s\n%s" % [Armas.NOMBRES[k], "activa" if activa else "apagada"]
+	b.icon = Iconos.textura(Iconos.DE_ARMA[k])
+	b.expand_icon = true
+	b.add_theme_constant_override("icon_max_width", 28)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	b.custom_minimum_size = Vector2(160, 70)
+	b.add_theme_font_size_override("font_size", 15)
+	b.focus_mode = Control.FOCUS_NONE
+	b.modulate = Color.WHITE if activa else Color(1, 1, 1, 0.75)
+	Estilo.ficha(b, activa)
+	b.pressed.connect(_marcar_arma.bind(k))
+	botones["arma%d" % k] = b
+	return b
 
 
 func _ficha_jugador(k: int) -> PanelContainer:
 	var existe: bool = k < partida.jugadores.size()
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(212, 170)
-	var fondo := StyleBoxFlat.new()
-	fondo.bg_color = Color(0.13, 0.16, 0.21, 0.95 if existe else 0.45)
-	fondo.set_corner_radius_all(10)
-	fondo.set_content_margin_all(8)
-	fondo.border_width_top = 6
-	fondo.border_color = Config.COLORES_EQUIPO[k] if existe else Color(0.3, 0.33, 0.4)
+	panel.custom_minimum_size = Vector2(228, 150)
+	var fondo := Estilo.tarjeta(Estilo.BORDE, Color(0.09, 0.12, 0.17, 0.95) if existe else Color(0.07, 0.09, 0.13, 0.5))
+	fondo.border_width_top = 4
+	if existe:
+		fondo.border_color = Config.COLORES_EQUIPO[k]
+		fondo.border_width_left = 0
+		fondo.border_width_right = 0
+		fondo.border_width_bottom = 0
 	panel.add_theme_stylebox_override("panel", fondo)
 	var columna := VBoxContainer.new()
-	columna.alignment = BoxContainer.ALIGNMENT_CENTER
+	# Todo parte arriba, así los nombres y selectores quedan a la misma altura en todas las tarjetas.
+	# Solo el botón "Agregar" va al centro de su tarjeta vacía.
+	columna.alignment = BoxContainer.ALIGNMENT_BEGIN if existe else BoxContainer.ALIGNMENT_CENTER
 	panel.add_child(columna)
 	if not existe:
 		if k == partida.jugadores.size():
-			columna.add_child(_boton("agregar", "+ Agregar", _agregar_jugador, 20))
+			var agregar := _boton("agregar", "+ Agregar jugador", _agregar_jugador, 17)
+			agregar.custom_minimum_size = Vector2(170, 0)
+			columna.add_child(agregar)
 		return panel
 	var jugador: Dictionary = partida.jugadores[k]
 	var color: Color = Config.COLORES_EQUIPO[k]
 	columna.add_theme_constant_override("separation", 5)
-	columna.add_child(_texto("Jugador %d" % [k + 1], 16, Color(0.8, 0.83, 0.88)))
+	# Arriba: "JUGADOR 1" y, si se puede quitar, una × chica a la derecha.
+	var arriba := HBoxContainer.new()
+	columna.add_child(arriba)
+	var rotulo := Estilo.encabezado("Jugador %d" % [k + 1], 13, GRIS)
+	rotulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	arriba.add_child(rotulo)
+	if partida.jugadores.size() > 2:
+		var quitar := _boton("quitar_jugador%d" % k, "×", _quitar_jugador.bind(k), 16)
+		quitar.custom_minimum_size = Vector2(26, 22)
+		quitar.tooltip_text = "Quitar jugador"
+		Estilo.flecha(quitar)
+		quitar.add_theme_color_override("font_color", GRIS)
+		arriba.add_child(quitar)
 	columna.add_child(_selector("color%d" % k, Config.NOMBRES_EQUIPO[k], _cambiar_color.bind(k), color))
 	columna.add_child(_selector("control%d" % k, "Bot" if jugador.bot else "Persona", _cambiar_control.bind(k)))
 	if jugador.bot:
 		columna.add_child(_selector("nivel%d" % k, Config.NIVELES[jugador.nivel], _cambiar_nivel.bind(k)))
-	if partida.jugadores.size() > 2:
-		var quitar := _boton("quitar_jugador%d" % k, "Quitar", _quitar_jugador.bind(k), 13)
-		quitar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		columna.add_child(quitar)
 	return panel
 
 
@@ -313,9 +435,9 @@ func _selector(nombre: String, valor: String, accion: Callable, fondo := Color(0
 	fila.add_child(_flecha(nombre + "_menos", "◀", accion.bind(-1)))
 	var casilla := PanelContainer.new()
 	casilla.custom_minimum_size = Vector2(114, 0)
-	var caja := StyleBoxFlat.new()
-	caja.bg_color = fondo if fondo.a > 0.0 else Color(0.05, 0.07, 0.1, 0.9)
-	caja.set_corner_radius_all(6)
+	var caja := Estilo.tarjeta(fondo if fondo.a > 0.0 else Estilo.BORDE,
+		fondo if fondo.a > 0.0 else Color(0.05, 0.07, 0.1, 0.9))
+	caja.set_content_margin_all(3)
 	casilla.add_theme_stylebox_override("panel", caja)
 	var oscuro: bool = fondo.a > 0.0 and fondo.get_luminance() > 0.55
 	casilla.add_child(_texto(valor, 17, Color(0.08, 0.08, 0.1) if oscuro else Color.WHITE))
@@ -356,17 +478,48 @@ func _elegir_color(k: int, color: int) -> void:
 	_jugadores()
 
 
-func _fila(tabla: GridContainer, clave: String, nombre: String, valor: String, accion: Callable) -> void:
-	var rotulo := _texto(nombre, 18)
+# Con `tramos`, una barra donde cada tramo vale lo mismo y se cuenta desde cero. Los tramos bajo
+# `minimo` se ven fijos (más apagados) y no se pueden tocar.
+func _fila(tabla: GridContainer, clave: String, nombre: String, valor: String, accion: Callable,
+		tramos := [], actual := -1, minimo := 0) -> void:
+	var rotulo := _texto(nombre, 17, GRIS)
 	rotulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	tabla.add_child(rotulo)
-	for parte in [["menos", "◀", -1], ["", valor, 0], ["mas", "▶", 1]]:
-		if parte[2] == 0:
-			var t := _texto(parte[1], 20)
-			t.custom_minimum_size.x = 84
-			tabla.add_child(t)
-			continue
-		tabla.add_child(_flecha("%s_%s" % [clave, parte[0]], parte[1], accion.bind(parte[2])))
+	tabla.add_child(_flecha(clave + "_menos", "◀", accion.bind(-1)))
+	var medio := HBoxContainer.new()
+	medio.add_theme_constant_override("separation", 4)
+	medio.alignment = BoxContainer.ALIGNMENT_CENTER
+	medio.custom_minimum_size.x = 300
+	if tramos.is_empty():
+		var t := _texto(valor, 19)
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		medio.add_child(t)
+	else:
+		var ancho := clampi(240 / tramos.size() - 4, 14, 40)
+		for n in tramos.size():
+			var b := Button.new()
+			b.custom_minimum_size = Vector2(ancho, 12)
+			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			b.focus_mode = Control.FOCUS_NONE
+			b.tooltip_text = str(tramos[n])
+			if tramos[n] <= minimo:   # hasta el mínimo, incluido, no se puede tocar
+				Estilo.tramo(b, true, Estilo.AMARILLO.darkened(0.55))
+				b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				b.tooltip_text = "No baja de %d" % minimo
+			else:
+				Estilo.tramo(b, n <= actual)
+				b.pressed.connect(Sonidos.tocar.bind("clic"))
+				b.pressed.connect(accion.bind(n - actual))
+			botones["%s_tramo%d" % [clave, n]] = b
+			medio.add_child(b)
+	tabla.add_child(medio)
+	tabla.add_child(_flecha(clave + "_mas", "▶", accion.bind(1)))
+	if not tramos.is_empty():
+		var t := _texto(valor, 19)
+		t.custom_minimum_size.x = 70
+		tabla.add_child(t)
+	else:
+		tabla.add_child(Control.new())
 
 
 func _agregar_jugador() -> void:
@@ -393,24 +546,30 @@ func _cambiar_nivel(sentido: int, k: int) -> void:
 	_jugadores()
 
 
-func _marcar_arma(marcada: bool, k: int, casilla: CheckBox) -> void:
-	# Siempre tiene que quedar algo que dispare: la TNT sola no explota.
+func _marcar_arma(k: int) -> void:
+	# Siempre tiene que quedar al menos un arma (dejar TNT sola no basta: no la hace explotar).
 	var quedan: Array = partida.armas.duplicate()
-	quedan[k] = marcada
-	if not (quedan[0] or quedan[1]):
-		casilla.set_pressed_no_signal(true)
-		return
-	partida.armas[k] = marcada
+	quedan[k] = not quedan[k]
 	Sonidos.tocar("clic")
+	if hay_arma(quedan):
+		partida.armas[k] = quedan[k]
+	else:
+		_aviso_armas = "Deja al menos un arma (además de la TNT)"
+	_reglas()
+
+
+## ¿Queda al menos un arma que sirva sola? Dejar TNT no cuenta: necesita otra que la haga explotar.
+static func hay_arma(armas: Array) -> bool:
+	for k in armas.size():
+		if armas[k] and k != Armas.Arma.TNT:
+			return true
+	return false
 
 
 func _cambiar(sentido: int, clave: String) -> void:
 	var o: Array = OPCIONES[clave]
 	partida[clave] = clampi(partida[clave] + sentido * o[3], o[1], o[2])
-	if clave == "insectos":
-		_jugadores()
-	else:
-		_reglas()
+	_reglas()
 
 
 func _cambiar_mapa(sentido: int) -> void:
@@ -428,98 +587,257 @@ func _cambiar_lista(sentido: int, clave: String) -> void:
 
 func _elegir_insectos() -> void:
 	ultima = partida.duplicate(true)
-	_equipos = []
-	_personas = []
-	for k in partida.jugadores.size():
-		_equipos.append([])
-		if not partida.jugadores[k].bot:
-			_personas.append(k)
-	_eligiendo = 0
-	if _personas.is_empty():
-		_empezar()
-	else:
-		_seleccion()
-
-
-func _seleccion() -> void:
-	var jugador: int = _personas[_eligiendo]
-	var elegidos: Array = _equipos[jugador]
-	var total: int = partida.insectos
 	Config.VIDA_BASE = partida.vida
-	var color: Color = Config.COLORES_EQUIPO[jugador]
-	var columna := _nueva_pantalla("3 · %s: elige %d %s" % [Config.NOMBRES_EQUIPO[jugador], total,
-		"insecto" if total == 1 else "insectos"], color if color.get_luminance() > 0.25 else Color.WHITE)
-	_volver = _atras
-	var fila := HBoxContainer.new()
-	fila.add_theme_constant_override("separation", 12)
-	columna.add_child(fila)
+	_sala = Sala.new(partida.jugadores, partida.insectos)
+	_foco = _sala.siguiente_pendiente(Sala.LOCAL)
+	if _foco < 0:
+		_batalla()   # solo bots: directo a ver los equipos
+	else:
+		_vista_sala()
+
+
+## La Sala: una columna por jugador, todas a la vista. Se toca una columna y después los
+## insectos que quiere; cada persona marca "¡Listo!" cuando completa su equipo.
+func _vista_sala() -> void:
+	var columna := _paso(3, "Equipos", "Elijan sus insectos")
+	_volver = _reglas
+	columna.add_theme_constant_override("separation", 8)
+	var pista := "Elige para %s: toca un insecto para agregarlo" % Config.NOMBRES_EQUIPO[_foco] if _foco >= 0 \
+		else "Todos listos: ¡a la batalla!"
+	_pista = _texto(pista, 14, GRIS)
+	columna.add_child(_pista)
+
+	# Los insectos para elegir, en una fila.
+	var catalogo := HBoxContainer.new()
+	catalogo.alignment = BoxContainer.ALIGNMENT_CENTER
+	catalogo.add_theme_constant_override("separation", 6)
+	columna.add_child(catalogo)
+	var se_puede := _foco >= 0 and not _sala.completo(_foco)
 	for tipo in Config.NOMBRES.size():
-		var carta := VBoxContainer.new()
-		carta.custom_minimum_size.x = 230
-		fila.add_child(carta)
-		carta.add_child(_retrato(tipo, jugador))
-		carta.add_child(_texto("Vida %d" % Config.vida_de(tipo), 18))
-		carta.add_child(_texto(DESCRIPCIONES[tipo], 16, Color(0.8, 0.83, 0.88)))
-		var boton := _boton("tipo%d" % tipo, "+ " + Config.NOMBRES[tipo], _agregar.bind(tipo), 22)
-		boton.disabled = elegidos.size() >= total
-		carta.add_child(boton)
+		var b := _boton("tipo%d" % tipo, "", _agregar.bind(tipo), 14)
+		b.custom_minimum_size = Vector2(112, 96)
+		b.disabled = not se_puede
+		b.tooltip_text = "%s · Vida %d\n%s" % [Config.NOMBRES[tipo], Config.vida_de(tipo), DESCRIPCIONES[tipo]]
+		var adentro := VBoxContainer.new()
+		adentro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		adentro.add_theme_constant_override("separation", 0)
+		adentro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(adentro)
+		adentro.add_child(_foto_insecto(tipo, maxi(_foco, 0), Vector2(104, 66)))
+		var nombre := _texto(Config.NOMBRES[tipo], 14)
+		nombre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		adentro.add_child(nombre)
+		b.mouse_entered.connect(func() -> void:
+			_pista.text = "%s · Vida %d · %s" % [Config.NOMBRES[tipo], Config.vida_de(tipo), DESCRIPCIONES[tipo]])
+		b.mouse_exited.connect(func() -> void: _pista.text = pista)
+		catalogo.add_child(b)
 
-	columna.add_child(_texto("Tu equipo (haz clic en uno para quitarlo):", 18))
-	var equipo := HBoxContainer.new()
-	equipo.alignment = BoxContainer.ALIGNMENT_CENTER
-	equipo.add_theme_constant_override("separation", 12)
-	columna.add_child(equipo)
-	for k in total:
-		var lleno := k < elegidos.size()
-		var boton := _boton("quitar%d" % k, Config.NOMBRES[elegidos[k]] if lleno else "—", _quitar.bind(k), 22)
-		boton.disabled = not lleno
-		equipo.add_child(boton)
+	# Una columna por jugador.
+	var tabla := GridContainer.new()
+	tabla.columns = mini(_sala.jugadores.size(), 4)
+	tabla.add_theme_constant_override("h_separation", 8)
+	tabla.add_theme_constant_override("v_separation", 8)
+	tabla.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	columna.add_child(tabla)
+	for k in _sala.jugadores.size():
+		tabla.add_child(_columna_jugador(k))
 
-	var abajo := HBoxContainer.new()
-	abajo.alignment = BoxContainer.ALIGNMENT_CENTER
-	abajo.add_theme_constant_override("separation", 40)
-	columna.add_child(abajo)
-	abajo.add_child(_boton("atras", "Atrás", _atras, 24))
-	var ultimo := _eligiendo == _personas.size() - 1
-	var seguir := _boton("seguir", "¡Jugar!" if ultimo else "Siguiente jugador", _seguir, 24)
-	seguir.disabled = elegidos.size() < total
-	abajo.add_child(seguir)
+	_pie(columna, _reglas, "batalla", "¡A la batalla!", _batalla)
+	botones["batalla"].disabled = not _sala.todos_listos()
+
+
+func _columna_jugador(k: int) -> Control:
+	var j: Dictionary = _sala.jugadores[k]
+	var color := _legible(Config.COLORES_EQUIPO[k])
+	var enfocada := k == _foco
+	var panel := PanelContainer.new()
+	var caja := Estilo.tarjeta(color if enfocada else Estilo.BORDE,
+		Color(0.13, 0.16, 0.22, 0.98) if enfocada else Color(0.09, 0.12, 0.17, 0.95))
+	caja.border_width_top = 4
+	caja.border_color = color if enfocada else Color(color, 0.55)
+	caja.set_content_margin_all(8)
+	panel.add_theme_stylebox_override("panel", caja)
+	panel.custom_minimum_size = Vector2(228, 0)
+	var dentro := VBoxContainer.new()
+	dentro.add_theme_constant_override("separation", 6)
+	panel.add_child(dentro)
+
+	# Arriba: el nombre (tocarlo elige esta columna) y si es persona o bot.
+	var titulo := _boton("columna%d" % k, "%s · %s" % [Config.NOMBRES_EQUIPO[k],
+		"Bot " + Config.NIVELES[j.nivel].to_lower() if j.bot else "Persona"], _enfocar.bind(k), 15)
+	titulo.custom_minimum_size = Vector2(0, 26)
+	Estilo.flecha(titulo)
+	titulo.add_theme_color_override("font_color", color)
+	titulo.add_theme_color_override("font_hover_color", color.lightened(0.3))
+	titulo.disabled = j.bot
+	titulo.add_theme_color_override("font_disabled_color", color)
+	dentro.add_child(titulo)
+
+	# Los elegidos, como tarjetas con su foto y número; lo que falta, punteado.
+	var fila := HBoxContainer.new()
+	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila.add_theme_constant_override("separation", 4)
+	dentro.add_child(fila)
+	var lado := 50 if _sala.insectos >= 4 else 64
+	for n in _sala.insectos:
+		if n < j.equipo.size():
+			var b := Button.new()
+			b.custom_minimum_size = Vector2(lado, lado)
+			b.focus_mode = Control.FOCUS_NONE
+			b.tooltip_text = Config.NOMBRES[j.equipo[n]] + ("" if j.bot else "\nToca para quitarlo")
+			b.disabled = j.bot
+			var tarjeta := Estilo.tarjeta(Color(color, 0.8), Color(0.05, 0.07, 0.1))
+			tarjeta.set_content_margin_all(2)
+			for estado in ["normal", "hover", "pressed", "disabled", "focus"]:
+				b.add_theme_stylebox_override(estado, tarjeta)
+			var foto := _foto_insecto(j.equipo[n], k, Vector2(lado - 4, lado - 4))
+			foto.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			foto.offset_left = 2
+			foto.offset_top = 2
+			foto.offset_right = -2
+			foto.offset_bottom = -2
+			b.add_child(foto)
+			var numero := _texto(str(n + 1), 12, Color.WHITE)
+			numero.add_theme_constant_override("outline_size", 4)
+			numero.add_theme_color_override("font_outline_color", Color.BLACK)
+			numero.position = Vector2(4, 0)
+			numero.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(numero)
+			b.pressed.connect(Sonidos.tocar.bind("clic"))
+			b.pressed.connect(_quitar.bind(k, n))
+			botones["quitar%d_%d" % [k, n]] = b
+			fila.add_child(b)
+		else:
+			var vacio := PanelContainer.new()
+			vacio.custom_minimum_size = Vector2(lado, lado)
+			var punteado := Estilo.tarjeta(Color(color, 0.35), Color(0, 0, 0, 0.15))
+			vacio.add_theme_stylebox_override("panel", punteado)
+			var mas := _texto("+", 20, Color(color, 0.5))
+			mas.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			vacio.add_child(mas)
+			fila.add_child(vacio)
+
+	# Abajo: ¡Listo! (las personas) o que el bot ya está listo.
+	if j.bot:
+		dentro.add_child(_texto("Listo (equipo al azar)", 13, GRIS))
+	else:
+		var listo := _boton("listo%d" % k, "✓ ¡Listo!" if j.listo else "¡Listo!", _marcar_listo.bind(k), 15)
+		listo.custom_minimum_size = Vector2(0, 30)
+		Estilo.ficha(listo, j.listo)
+		listo.disabled = not _sala.completo(k)
+		dentro.add_child(listo)
+	return panel
+
+
+func _enfocar(k: int) -> void:
+	_foco = k
+	_vista_sala()
 
 
 func _agregar(tipo: int) -> void:
-	var elegidos: Array = _equipos[_personas[_eligiendo]]
-	if elegidos.size() < partida.insectos:
-		elegidos.append(tipo)
-		_seleccion()
+	if _sala.elegir(Sala.LOCAL, _foco, tipo):
+		_vista_sala()
 
 
-func _quitar(cual: int) -> void:
-	_equipos[_personas[_eligiendo]].remove_at(cual)
-	_seleccion()
+func _quitar(k: int, cual: int) -> void:
+	if _sala.quitar(Sala.LOCAL, k, cual):
+		_foco = k
+		_vista_sala()
 
 
-func _atras() -> void:
-	if _eligiendo > 0:
-		_eligiendo -= 1
-		_seleccion()
+func _marcar_listo(k: int) -> void:
+	_sala.marcar_listo(Sala.LOCAL, k, not _sala.jugadores[k].listo)
+	if _sala.jugadores[k].listo:
+		_foco = _sala.siguiente_pendiente(Sala.LOCAL, k)   # pasa a la siguiente persona que falte
+		Sonidos.tocar("turno")
 	else:
-		_reglas()
+		_foco = k
+	_vista_sala()
 
 
-func _seguir() -> void:
-	if _eligiendo < _personas.size() - 1:
-		_eligiendo += 1
-		_seleccion()
-	else:
-		_empezar()
+## ¡A la batalla!: todos los equipos frente a frente, antes de jugar.
+func _batalla() -> void:
+	var columna := _nueva_pantalla("¡A la batalla!", Estilo.AMARILLO, 34, "Todo listo · Así quedan los equipos")
+	_mapa_a_la_vista = true
+	_pantalla.anchor_top = ARRIBA_PASO
+	(columna.get_parent() as Control).custom_minimum_size = PANEL_PASO
+	var hay_personas := _sala.jugadores.any(func(j: Dictionary) -> bool: return not j.bot)
+	_volver = _vista_sala if hay_personas else _reglas
+	var cuantos := _sala.jugadores.size()
+	var tabla := GridContainer.new()
+	tabla.columns = mini(cuantos, 4)
+	tabla.add_theme_constant_override("h_separation", 10)
+	tabla.add_theme_constant_override("v_separation", 10)
+	tabla.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	columna.add_child(tabla)
+	var tam := Vector2(92, 64) if cuantos <= 4 else Vector2(50, 40)
+	for k in cuantos:
+		var j: Dictionary = _sala.jugadores[k]
+		var color := _legible(Config.COLORES_EQUIPO[k])
+		var panel := PanelContainer.new()
+		var caja := Estilo.tarjeta(Color(color, 0.5), Color(0.09, 0.12, 0.17, 0.95))
+		caja.border_width_top = 5
+		caja.border_color = color
+		caja.set_content_margin_all(8)
+		panel.add_theme_stylebox_override("panel", caja)
+		panel.custom_minimum_size = Vector2(226, 0)
+		var dentro := VBoxContainer.new()
+		dentro.add_theme_constant_override("separation", 4)
+		panel.add_child(dentro)
+		dentro.add_child(_texto(Config.NOMBRES_EQUIPO[k], 22, color))
+		dentro.add_child(_texto(("Bot " + Config.NIVELES[j.nivel].to_lower()) if j.bot else "Persona", 13, GRIS))
+		var fotos := GridContainer.new()
+		fotos.columns = 2 if cuantos <= 4 else 4   # con muchos jugadores, en una sola fila
+		fotos.add_theme_constant_override("h_separation", 4)
+		fotos.add_theme_constant_override("v_separation", 4)
+		fotos.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		dentro.add_child(fotos)
+		for tipo: int in j.equipo:
+			var una := VBoxContainer.new()
+			una.add_theme_constant_override("separation", 0)
+			una.add_child(_foto_insecto(tipo, k, tam))
+			if cuantos <= 4:
+				una.add_child(_texto(Config.NOMBRES[tipo], 12, Color(0.85, 0.87, 0.9)))
+			else:
+				una.tooltip_text = Config.NOMBRES[tipo]
+			fotos.add_child(una)
+		tabla.add_child(panel)
+		# Entran de a una.
+		panel.modulate.a = 0.0
+		var entrada := create_tween()
+		entrada.tween_interval(0.08 * k)
+		entrada.tween_property(panel, "modulate:a", 1.0, 0.25)
+		entrada.tween_callback(Sonidos.tocar.bind("golpe"))
+	_pie(columna, _volver, "jugar", "¡Jugar!", _empezar)
 
 
 func _empezar() -> void:
-	# Los bots arman su equipo al azar.
-	for k in partida.jugadores.size():
-		if partida.jugadores[k].bot:
-			_equipos[k] = _al_azar()
+	_equipos = _sala.equipos()
 	_armar()
+
+
+## Una foto fija de un insecto con el color del jugador `k`. Cada foto se dibuja una sola vez
+## y se reutiliza (en la Sala puede haber 40 a la vez).
+func _foto_insecto(tipo: int, k: int, tam: Vector2) -> TextureRect:
+	var clave := "%d_%s" % [tipo, Config.COLORES_EQUIPO[k].to_html()]
+	if not _fotos.has(clave):
+		var vista := SubViewport.new()
+		vista.size = Vector2i(208, 144)
+		vista.render_target_update_mode = SubViewport.UPDATE_ONCE
+		_estudio.add_child(vista)
+		Retrato.armar(vista, tipo, k, Vector3(0, 1.3, -2.4), Vector3(0, 0.38, 0), 36.0)
+		_fotos[clave] = vista.get_texture()
+	var foto := TextureRect.new()
+	foto.texture = _fotos[clave]
+	foto.custom_minimum_size = tam
+	foto.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	foto.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	foto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return foto
+
+
+static func _legible(color: Color) -> Color:
+	return color if color.get_luminance() > 0.25 else Color(0.68, 0.68, 0.74)
 
 
 ## Juega de una con lo último que se eligió; los insectos salen al azar.
@@ -555,63 +873,80 @@ func _limpiar() -> void:
 	_mapa_a_la_vista = false
 
 
-func _nueva_pantalla(titulo: String, color := Color.WHITE, tamano := 40) -> VBoxContainer:
+func _nueva_pantalla(titulo: String, color := Color.WHITE, tamano := 40, paso := "") -> VBoxContainer:
 	_limpiar()
 	var centro := CenterContainer.new()
 	_capa.add_child(centro)
 	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_pantalla = centro
 	var panel := PanelContainer.new()
-	var fondo := StyleBoxFlat.new()
-	fondo.bg_color = Color(0.05, 0.07, 0.1, 0.82)
-	fondo.set_corner_radius_all(16)
-	fondo.set_content_margin_all(20)
-	panel.add_theme_stylebox_override("panel", fondo)
+	panel.add_theme_stylebox_override("panel", Estilo.panel(22))
 	centro.add_child(panel)
 	var columna := VBoxContainer.new()
 	columna.add_theme_constant_override("separation", 12)
 	panel.add_child(columna)
+	if paso != "":
+		columna.add_child(Estilo.encabezado(paso))
 	columna.add_child(_texto(titulo, tamano, color))
 	return columna
+
+
+## Uno de los tres pasos de "Nueva partida": panel de tamaño fijo, en el mismo lugar, con la isla arriba.
+func _paso(numero: int, nombre: String, titulo: String, color := Color.WHITE) -> VBoxContainer:
+	var columna := _nueva_pantalla(titulo, color, TITULO_PASO, "Paso %d de 3 · %s" % [numero, nombre])
+	_mapa_a_la_vista = true
+	_pantalla.anchor_top = ARRIBA_PASO
+	(columna.get_parent() as Control).custom_minimum_size = PANEL_PASO
+	return columna
+
+
+# Empuja lo que venga después (el pie con los botones) al fondo del panel.
+func _relleno(columna: VBoxContainer) -> void:
+	var relleno := Control.new()
+	relleno.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columna.add_child(relleno)
+
+
+func _separador() -> HSeparator:
+	var linea := HSeparator.new()
+	var caja := StyleBoxLine.new()
+	caja.color = Estilo.BORDE
+	caja.thickness = 1
+	linea.add_theme_stylebox_override("separator", caja)
+	return linea
 
 
 # Atrás a la izquierda, seguir a la derecha.
 func _pie(columna: VBoxContainer, atras: Callable, nombre: String, contenido: String, seguir: Callable) -> void:
 	var fin := HBoxContainer.new()
 	fin.alignment = BoxContainer.ALIGNMENT_CENTER
-	fin.add_theme_constant_override("separation", 40)
+	fin.add_theme_constant_override("separation", 16)
+	_relleno(columna)
+	columna.add_child(_separador())
 	columna.add_child(fin)
-	fin.add_child(_boton("atras", "Atrás", atras, 24))
-	fin.add_child(_boton(nombre, contenido, seguir, 24))
-
-
-# Una columna con su título.
-func _bloque(donde: Control, titulo: String) -> VBoxContainer:
-	var bloque := VBoxContainer.new()
-	bloque.add_theme_constant_override("separation", 8)
-	bloque.add_child(_texto(titulo, 20, Color(1.0, 0.8, 0.15)))
-	donde.add_child(bloque)
-	return bloque
+	fin.add_child(_boton("atras", "Atrás", atras, 20))
+	fin.add_child(_boton(nombre, contenido, seguir, 22))
 
 
 func _tabla() -> GridContainer:
 	var tabla := GridContainer.new()
-	tabla.columns = 4
-	tabla.add_theme_constant_override("h_separation", 10)
-	tabla.add_theme_constant_override("v_separation", 4)
+	tabla.columns = 5
+	tabla.add_theme_constant_override("h_separation", 8)
+	tabla.add_theme_constant_override("v_separation", 10)
 	return tabla
 
 
 func _fila_numero(tabla: GridContainer, clave: String) -> void:
-	_fila(tabla, clave, OPCIONES[clave][0], str(partida[clave]), _cambiar.bind(clave))
+	var o: Array = OPCIONES[clave]
+	var valores := range(o[3], o[2] + 1, o[3])   # de a un paso desde cero: todos los tramos valen lo mismo
+	_fila(tabla, clave, o[0], str(partida[clave]), _cambiar.bind(clave), valores, valores.find(partida[clave]), o[1])
 
 
-func _casilla(contenido: String, marcada: bool) -> CheckBox:
-	var casilla := CheckBox.new()
-	casilla.text = contenido
-	casilla.add_theme_font_size_override("font_size", 20)
-	casilla.button_pressed = marcada
-	return casilla
+func _fila_lista(tabla: GridContainer, clave: String) -> void:
+	var valores: Array = LISTAS[clave][1]
+	var valor: int = partida[clave]
+	# Estos valores no avanzan parejo (30 s, 60 s… 900 s): una barra confundiría, así que van solo con flechas.
+	_fila(tabla, clave, LISTAS[clave][0], "Nunca" if valor == 0 else "%d s" % valor, _cambiar_lista.bind(clave))
 
 
 func _texto(contenido: String, tamano: int, color := Color.WHITE) -> Label:
@@ -636,29 +971,11 @@ func _boton(nombre: String, contenido: String, accion: Callable, tamano := 30) -
 
 
 # Un insecto girando, para saber cuál es cuál.
-func _retrato(tipo: int, equipo: int) -> SubViewportContainer:
+func _retrato(tipo: int, equipo: int, tam := Vector2i(200, 120)) -> SubViewportContainer:
 	var marco := SubViewportContainer.new()
 	var vista := SubViewport.new()
-	vista.size = Vector2i(230, 170)
-	vista.own_world_3d = true
-	vista.transparent_bg = true
-	vista.msaa_3d = Viewport.MSAA_2X
+	vista.size = tam
 	marco.add_child(vista)
-	var ambiente := Environment.new()
-	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	ambiente.ambient_light_color = Color(0.7, 0.72, 0.8)
-	var mundo := WorldEnvironment.new()
-	mundo.environment = ambiente
-	vista.add_child(mundo)
-	var luz := DirectionalLight3D.new()
-	luz.rotation_degrees = Vector3(-45, 35, 0)
-	vista.add_child(luz)
-	var camara := Camera3D.new()
-	camara.fov = 36.0
-	vista.add_child(camara)
-	camara.look_at_from_position(Vector3(0, 1.5, -2.6), Vector3(0, 0.42, 0))
-	var bicho := InsectoVista.new(Insecto.new(tipo, equipo, Vector3.ZERO))
-	bicho.cuerpo.rotation.y = 0.7
-	vista.add_child(bicho)
+	var bicho := Retrato.armar(vista, tipo, equipo, Vector3(0, 1.4, -2.5), Vector3(0, 0.4, 0), 36.0)
 	_retratos.append(bicho.cuerpo)
 	return marco

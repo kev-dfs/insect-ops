@@ -11,17 +11,24 @@ Necesita **Godot 4.7.2** en Windows. Se instala una vez, desde una terminal: `wi
 
 ## Cómo se juega
 
-El menú principal tiene **Partida rápida** (juega de una con lo último elegido), **Nueva partida**, **Ajustes** (el sonido) y **Salir**. Una partida nueva se arma en pasos:
+El menú principal tiene **Partida rápida** (juega de una con lo último elegido), **Nueva partida**, **Ajustes** (volumen general y de la música) y **Salir**. Una partida nueva se arma en pasos:
 
-1. **Jugadores:** agrega de 2 a 8, elige su color, marca cada uno como **Persona** o **Bot**, el nivel de cada bot y los insectos por jugador (1 a 4).
-2. **La partida:** armas, TNT escondida, vida base, segundos por turno, mapa y cuándo sube el agua. De fondo se ve una isla del tipo de mapa elegido.
-3. **Insectos:** cada Persona elige los suyos; los del Bot salen al azar.
+Los tres pasos usan el mismo panel, del mismo tamaño y en el mismo lugar.
+
+1. **Jugadores:** agrega de 2 a 8, elige su color (hay 12, así que nunca se repiten), marca cada uno como **Persona** o **Bot** y el nivel de cada bot.
+2. **La partida** (tres pestañas: Armas, Reglas, Mapa y agua): armas (al menos una, y "Dejar TNT" sola no basta), insectos por jugador (1 a 4), vida base, segundos por turno, mapa, cuándo sube el agua y si hay TNT escondida en el mapa. En "Mapa y agua" se ve la isla de ejemplo desde arriba.
+3. **Sala:** una columna por jugador, todas a la vista. Toca el nombre de un jugador y después los insectos que quiere (se puede repetir). Un insecto elegido se quita tocándolo. Cada persona marca **¡Listo!** con su equipo completo y la Sala pasa sola a la siguiente; los bots ya vienen listos con su equipo al azar. Con todos listos, **¡A la batalla!** muestra los equipos frente a frente antes de jugar.
 
 Después:
 
 4. Cada turno dura 30 segundos (configurable). Puedes moverte, usar tu habilidad y hacer **un** ataque.
 5. Después de disparar tienes 3 segundos para esconderte.
 6. Todos contra todos: gana el último que quede con insectos. Quién parte se sortea.
+7. Al ganar, junto a tu insecto con más vida se iza una bandera de tu color: conquistaste la isla. Un clic muestra el panel final antes.
+
+El número de daño muestra el golpe completo (una bomba de 35 dice "-35" aunque al insecto le quedara 1). Un insecto que queda fuera espera en pie hasta que termina el ataque y recién ahí explota.
+
+Suena música: una en el menú, otra más tranquila en la partida y una de tensión cuando el agua empieza a subir. De fondo se oye el mar.
 
 ## El agua sube
 
@@ -57,11 +64,12 @@ Haz un clic dentro de la ventana para que tome el mouse.
 | Escopeta | Dos clics: son dos tiros por turno |
 | Lanzallamas | Un clic: lanza fuego por 3 segundos; mueve el mouse para seguir al blanco |
 | Dejar TNT o mina (donde marca el cubo rojo) | Un clic |
-| Ataque aéreo | 8; mueve la marca con el mouse o W A S D. La flecha en el suelo muestra hacia dónde pasa el avión y el avión chico, por dónde entra. Rueda: gira 15°. Clic derecho: gira 45°. Clic izquierdo: bombardea |
+| Ataque aéreo | 8; mueve la marca con el mouse o W A S D. Los círculos rojos son lo que daña cada bomba; las flechitas blancas avanzan hacia donde pasa el avión, y el avión chico marca por dónde entra. Rueda: gira 15°. Clic derecho: gira 45°. Clic izquierdo: bombardea |
 | Habilidad (una vez por turno, antes de atacar) | Q |
 | Ver el mapa completo (rueda para acercar) | M |
 | Pasar el turno (o no esperar la retirada) | Enter |
-| Ver el historial de la partida | H |
+| Ver las últimas jugadas (sin pausar) | H |
+| Ver el historial completo | J |
 | Mostrar u ocultar la ayuda de controles | F1 (se ve sola los 2 primeros turnos) |
 | Pausa / historial / ajustes / volver al menú | Esc |
 | Jugar otra vez (al terminar) | R o el botón |
@@ -76,10 +84,16 @@ La vida es con vida base 100; si la cambias, sube o baja en la misma proporción
 | Saltamontes | 100 | Gran salto (6 de alto, 8 de largo) | Salta hacia donde miras; S lo frena, A y D lo desvían. |
 | Hormiga | 100 | Excava un túnel de hasta 5 bloques | Va derecho hacia donde miras; mirando bien abajo, baja. |
 | Escarabajo | 125 | Cierra el caparazón (◆) | Recibe la mitad del daño hasta su próximo turno. |
+| Termita | 90 | Roe hasta 6 bloques de madera, pasto, tierra o arena | Come lo que tiene al frente (un paso de 2 de alto) hasta topar con algo duro. Cada bloque de madera le devuelve 3 de vida (hasta 15). Frente a piedra no se gasta. |
+| Abeja | 70 | Vuelo rasante de 8 bloques | Vuela recto hacia donde miras, sin bajar: cruza agua y huecos. Si choca, se detiene ahí. |
+| Araña | 100 | Tela de hasta 10 bloques | Apunta a un bloque (más arriba también) y la tela la sube hasta pararse encima. Sin daño al llegar. Si no apunta a nada, no se gasta. |
+| Luciérnaga | 70 | Destello | Los rivales a 8 bloques que la ven quedan encandilados: su próximo turno dura 10 segundos menos (nunca menos de 5). Además, mientras está en juego, marca en amarillo la TNT y las minas a 10 bloques. |
+
+Se puede elegir el mismo insecto varias veces. Bajo el número de vida aparecen los efectos que tiene cada uno: envenenado, pegado o encandilado.
 
 ## Armas
 
-Abajo de la pantalla está la barra de armas con los usos que te quedan. Los usos son por jugador y por partida.
+Abajo a la izquierda está la tarjeta del insecto que juega: su retrato, la vida y la habilidad (Q), que se apaga cuando ya la usaste. Abajo al centro se ve el arma elegida; con **Tab** se abre la ventana de armas con los usos que te quedan. Los usos son por jugador y por partida.
 
 | Tecla | Arma | Usos | Qué hace |
 |---|---|---|---|
@@ -102,6 +116,10 @@ Siempre disponible, con un rival pegado a ti.
 | Saltamontes | Patada | 15 | Lo lanza lejos: sirve para botarlo al agua. |
 | Hormiga | Mordida | 35 | El que más daña. |
 | Escarabajo | Cornada | 25 | Lo levanta y lo tira hacia atrás. |
+| Termita | Mordisco | 20 | Triza los bloques que tiene alrededor el rival. |
+| Abeja | Aguijón | 10 | Lo envenena: pierde 5 al empezar cada uno de sus próximos 3 turnos (otro aguijón vuelve a contar 3, no suma). El veneno puede dejarlo fuera. |
+| Araña | Atrapar | 15 | Lo deja pegado en su próximo turno: no camina ni salta, pero puede disparar y usar su habilidad. |
+| Luciérnaga | Chispazo | 20 | Prende la madera a 2 bloques del rival. |
 
 ## Terreno
 
@@ -142,10 +160,11 @@ Arriba a la derecha: cada jugador con un tramo por insecto (lo lleno es su vida,
 
 Arriba a la izquierda aparecen avisos cortos con íconos, solo de lo importante: daño (quién, con qué, a quién y cuánto), insectos fuera (en rojo), estallidos de TNT y minas, y subidas del agua. Se ven a lo más 4 y se borran solos a los 6 segundos.
 
-Con **H** se abre el historial completo (la partida queda en pausa); también está en la pausa y al terminar. Ahí:
+Con **H** quedan fijas ahí mismo las últimas 5 jugadas, medio transparentes, sin pausar el juego (H otra vez las oculta). Con **J** se abre el historial completo (la partida queda en pausa); también está en la pausa y al terminar. Ahí:
 - Todo va agrupado por turno, con una barra del color del jugador.
 - Arriba hay un resumen por jugador: daño hecho, daño recibido y bajas.
 - Los botones filtran: Todo, Daño, Bajas o lo de un jugador.
+- La pestaña **Estadísticas** tiene una tabla por jugador (daño hecho y recibido, bajas, mejor golpe, insectos en pie) y gráficos: daño a rivales por jugador, daño por arma y la vida de cada jugador turno a turno (pasa el mouse para ver los números de un turno). Al terminar la partida, el botón **Estadísticas** abre directo esa pestaña.
 
 ## Radar
 
@@ -157,6 +176,8 @@ Vida, daños, alcances y tiempos están en `scripts/config.gd`.
 
 ## Pendiente para otra versión
 
-- Cuatro insectos más (Termita, Abeja, Araña, Luciérnaga) con sus ataques, velocidad del mouse, viento, juego online, dibujos y sonidos definitivos.
-
-Las reglas vigentes están en `openspec/specs/` y los cambios en curso en `openspec/changes/`.
+- **Juego en línea** (borrador en `openspec/changes/juego-en-linea`):
+  - **Configuración:** el anfitrión fija las reglas, se vota el mapa y un bot reemplaza a quien se desconecta.
+  - **Portabilidad:** exportar a `.exe` para que no haga falta Godot; Mac, navegador o celular piden cambios propios (firma, modo de dibujo, controles táctiles).
+  - **Salas en línea con nombre o código y clave** para invitar gente. Hace falta un servicio en internet (Steam, Epic, Nakama u otro) que el dueño debe elegir.
+- Velocidad del mouse, viento y dibujos definitivos.

@@ -4,6 +4,7 @@ extends RefCounted
 
 const Config = preload("res://scripts/config.gd")
 const Mapa = preload("res://scripts/mapa.gd")
+const Nuevas = preload("res://scripts/habilidades_nuevas.gd")
 
 const RADIO := 0.3     # medio ancho
 const ALTURA := 0.8
@@ -25,6 +26,15 @@ var gran_salto := false      # en medio del gran salto (saltamontes)
 var tunel: Array = []        # tramos que le faltan por excavar (hormiga)
 var caparazon := false       # recibe la mitad del daño (escarabajo)
 var rotos: Array = []        # bloques recién excavados, para mostrarlos: [posición, tipo]
+# Insectos nuevos (ver habilidades_nuevas.gd)
+var rasante := 0.0           # bloques que le quedan de vuelo rasante (abeja)
+var rasante_dir := Vector3.ZERO
+var tela_ruta: Array = []    # puntos por donde lo lleva la tela (araña)
+var tela_ancla := Vector3.ZERO  # donde quedó pegado el hilo
+var veneno := 0              # turnos de veneno que le quedan
+var pegado := false          # en su próximo turno no camina ni salta
+var encandilado := false     # su próximo turno es más corto
+var resultado_habilidad := {}  # lo que hizo su última habilidad, para avisarlo
 var _altura_salida := 0.0  # desde dónde empezó a caer
 
 
@@ -44,6 +54,11 @@ func avanzar(delta: float, mapa: Mapa, direccion := Vector2.ZERO, saltar := fals
 	if not tunel.is_empty():
 		_excavar(delta, mapa)
 		return 0
+	if Nuevas.mover(self, delta, mapa):   # vuelo rasante o tela
+		return 0
+	if pegado:
+		direccion = Vector2.ZERO
+		saltar = false
 	if volando > 0.0:
 		# Al partir se eleva un poco sola.
 		if volando > Config.VUELO_SEGUNDOS - 0.3:
@@ -123,8 +138,11 @@ func usar_habilidad(mapa: Mapa, frente: Vector2, inclinacion: float) -> bool:
 				return false
 			tunel = _planear_tunel(mapa, frente, inclinacion < -0.45)
 			return not tunel.is_empty()
-		_:
+		Config.Tipo.ESCARABAJO:
 			caparazon = true
+		_:
+			# Los nuevos (el destello necesita a los demás: Partida se los pasa).
+			return Nuevas.usar(self, mapa, [], frente, inclinacion)
 	return true
 
 
@@ -148,10 +166,13 @@ func empujar(velocidad: Vector3, tope := 0.0) -> void:
 
 
 ## Quita vida y devuelve cuánta quitó de verdad.
+## Devuelve el daño del golpe completo (lo que se muestra), aunque la vida no baje de 0.
+## A un insecto que ya quedó fuera no se le hace más daño.
 func herir(cuanto: int) -> int:
+	if not vivo:
+		return 0
 	if caparazon:
 		cuanto = roundi(cuanto / 2.0)
-	cuanto = mini(cuanto, vida)
 	vida = maxi(vida - cuanto, 0)
 	if vida == 0 and vivo:
 		vivo = false

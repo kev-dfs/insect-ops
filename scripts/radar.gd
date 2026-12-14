@@ -73,15 +73,33 @@ func refrescar() -> void:
 
 
 func _pintar(x: int, z: int) -> void:
-	var h := mapa.altura(x, z)
-	var color := Color(0, 0, 0, 0)
-	if h > 0 and not mapa.inundada(x, z):
-		var t := mapa.tipo(Vector3i(x, h - 1, z))
-		var base: Color = COLORES[t - 1]
-		if t == Mapa.PASTO and mapa.estilo == Mapa.Estilo.NEVADO:
-			base = Color(0.95, 0.97, 1.0)
-		color = base.darkened(0.35).lightened(minf(h, 9) * 0.05)
-	_mapa_pintado.set_pixel(x, z, color)
+	_mapa_pintado.set_pixel(x, z, color_columna(mapa, x, z))
+
+
+## El color de una columna vista desde arriba: el bloque de encima, más claro si es más alto.
+## Transparente si no hay tierra o está bajo el agua.
+static func color_columna(m: Mapa, x: int, z: int) -> Color:
+	var h := m.altura(x, z)
+	if h <= 0 or m.inundada(x, z):
+		return Color(0, 0, 0, 0)
+	var t := m.tipo(Vector3i(x, h - 1, z))
+	var base: Color = COLORES[t - 1]
+	if t == Mapa.PASTO and m.estilo == Mapa.Estilo.NEVADO:
+		base = Color(0.95, 0.97, 1.0)
+	return base.darkened(0.35).lightened(minf(h, 9) * 0.05)
+
+
+## El mapa entero visto desde arriba, sobre el color del mar (para la vista previa del menú).
+static func imagen_de(m: Mapa) -> Image:
+	var lado: int = m.alturas.size()
+	lado = int(sqrt(lado))
+	var img := Image.create(lado, lado, false, Image.FORMAT_RGBA8)
+	var mar := Color(0.12, 0.38, 0.66)
+	for x in lado:
+		for z in lado:
+			var c := color_columna(m, x, z)
+			img.set_pixel(x, z, mar.blend(c))
+	return img
 
 
 func _draw() -> void:

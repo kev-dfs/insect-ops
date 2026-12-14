@@ -5,6 +5,7 @@ const Config = preload("res://scripts/config.gd")
 const Mapa = preload("res://scripts/mapa.gd")
 const Insecto = preload("res://scripts/insecto.gd")
 const Armas = preload("res://scripts/armas.gd")
+const Nuevas = preload("res://scripts/habilidades_nuevas.gd")
 const Seguimiento = preload("res://scripts/camara_seguimiento.gd")
 
 enum Paso { PENSAR, HABILIDAD, BUSCAR, CAMINAR, APUNTAR }
@@ -346,7 +347,71 @@ func planear_habilidad(yo: Insecto, mapa: Mapa, insectos: Array) -> Dictionary:
 		Config.Tipo.SALTAMONTES: return _planear_salto(yo, mapa, insectos)
 		Config.Tipo.LIBELULA: return _planear_vuelo(yo, mapa, insectos)
 		Config.Tipo.HORMIGA: return _planear_excavacion(yo, mapa)
+		Config.Tipo.TERMITA: return _planear_roer(yo, mapa)
+		Config.Tipo.ABEJA: return _planear_rasante(yo, mapa, insectos)
+		Config.Tipo.ARANA: return _planear_tela(yo, mapa, insectos)
+		Config.Tipo.LUCIERNAGA: return _planear_destello(yo, mapa, insectos)
 	return {}
+
+
+# Termita: roe si hay bloques blandos entre ella y su rival (o madera, si le falta vida).
+func _planear_roer(yo: Insecto, mapa: Mapa) -> Dictionary:
+	if not yo.en_suelo:
+		return {}
+	var hacia := Vector2(rival.pos.x - yo.pos.x, rival.pos.z - yo.pos.z).normalized()
+	var comidos := Nuevas.que_roeria(yo, mapa, hacia)
+	if comidos.is_empty():
+		return {}
+	var madera := comidos.filter(func(c: Vector3i) -> bool: return mapa.tipo(c) == Mapa.MADERA).size()
+	var cerca := absf(rival.pos.y - yo.pos.y) < 1.5 and yo.pos.distance_to(rival.pos) < 10.0
+	if not cerca and (madera == 0 or yo.vida >= Config.vida_de(yo.tipo)):
+		return {}
+	return {"frente": hacia, "llega": yo.pos}
+
+
+# Abeja: vuela recto hacia su rival si así queda más cerca y no termina en el agua.
+func _planear_rasante(yo: Insecto, mapa: Mapa, insectos: Array) -> Dictionary:
+	var hacia := Vector2(rival.pos.x - yo.pos.x, rival.pos.z - yo.pos.z).normalized()
+	var c := _copia(yo)
+	if not Nuevas.rasante(c, mapa, hacia):
+		return {}
+	for k in 400:
+		c.avanzar(_TIC, mapa)
+		if not c.vivo or (not Nuevas.moviendose(c) and c.en_suelo):
+			break
+	if not c.vivo or not c.en_suelo or c.al_agua:
+		return {}
+	if c.pos.distance_to(rival.pos) > yo.pos.distance_to(rival.pos) - 2.0 \
+			and _valor_lugar(c.pos, yo, mapa, insectos) <= 0.0:
+		return {}
+	return {"frente": hacia, "llega": c.pos}
+
+
+# Araña: si su rival está más arriba, trepa con la tela hacia él.
+func _planear_tela(yo: Insecto, mapa: Mapa, insectos: Array) -> Dictionary:
+	if rival.pos.y < yo.pos.y + 2.0:
+		return {}
+	var hacia := Vector2(rival.pos.x - yo.pos.x, rival.pos.z - yo.pos.z).normalized()
+	for alza in [0.3, 0.6, 0.9, 0.15]:
+		var c := _copia(yo)
+		if not Nuevas.tela(c, mapa, hacia, alza):
+			continue
+		for k in 400:
+			c.avanzar(_TIC, mapa)
+			if not c.vivo or (not Nuevas.moviendose(c) and c.en_suelo):
+				break
+		if c.vivo and c.en_suelo and c.pos.y > yo.pos.y + 1.0 \
+				and (c.pos.distance_to(rival.pos) < yo.pos.distance_to(rival.pos)
+				or _valor_lugar(c.pos, yo, mapa, insectos) > 0.0):
+			return {"frente": hacia, "alza": alza, "llega": c.pos}
+	return {}
+
+
+# Luciérnaga: destello si encandila a 2 o más rivales.
+func _planear_destello(yo: Insecto, mapa: Mapa, insectos: Array) -> Dictionary:
+	if Nuevas.a_encandilar(yo, mapa, insectos).size() < 2:
+		return {}
+	return {"llega": yo.pos}
 
 
 func _copia(yo: Insecto) -> Insecto:
@@ -480,6 +545,7 @@ func _usar_plan(delta: float, yo: Insecto, mapa: Mapa, insectos: Array, orden: D
 		orden.subir = t.subir
 	# Cuando termina de moverse, busca el tiro.
 	if _reloj > 0.5 and yo.en_suelo and yo.volando <= 0.0 and not yo.gran_salto and yo.tunel.is_empty() \
+			and not Nuevas.moviendose(yo) \
 			or _reloj > 6.0:
 		orden.erase("direccion")
 		orden.erase("subir")

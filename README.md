@@ -1,12 +1,12 @@
 # Insect Ops
 
-Juego 3D por turnos en el que **insectos de 2 a 8 jugadores** se enfrentan en una **isla de cubos destructible**. Cada jugador controla de 1 a 4 insectos (Libélula, Saltamontes, Hormiga y Escarabajo), cada uno con su habilidad, y usa un arsenal de 8 armas para sacar a los rivales del mapa o dejarlos sin vida. Gana el último jugador que conserve insectos.
+Juego 3D por turnos en el que **insectos de 2 a 8 jugadores** se enfrentan en una **isla de cubos destructible**. Cada jugador controla de 1 a 4 insectos (Libélula, Saltamontes, Hormiga, Escarabajo, Termita, Abeja, Araña y Luciérnaga), cada uno con su habilidad, y usa un arsenal de 8 armas para sacar a los rivales del mapa o dejarlos sin vida. Gana el último jugador que conserve insectos.
 
 - **Motor:** Godot 4.7.2 (GDScript, renderizador Forward+).
 - **Plataforma:** Windows (los atajos `.bat` asumen Windows; el código en sí es multiplataforma).
 - **Arte y sonido:** todo generado por código (texturas pixeladas, modelos de cubos y efectos de sonido). El proyecto no tiene archivos de imagen ni de audio.
 - **Nombre:** Insect Ops (hasta la 0.1.0 se llamó "Bichos", nombre provisorio del prototipo).
-- **Versión actual:** 0.2.0 beta (se ve abajo en el menú principal). Historial en [CHANGELOG.md](CHANGELOG.md).
+- **Versión actual:** 0.3.0 beta (se ve abajo en el menú principal). Historial en [CHANGELOG.md](CHANGELOG.md).
 
 > Este archivo es para quien va a **instalar, ejecutar o modificar** el proyecto. El reglamento completo para jugadores (tablas de daño, materiales, controles) está en [LEEME.md](LEEME.md).
 
@@ -142,7 +142,7 @@ Correr todas: doble clic en `PROBAR.bat`. Correr una sola:
 ## 5. Cómo se juega (resumen)
 
 1. **Menú:** *Partida rápida* (repite lo último), *Nueva partida*, *Ajustes* (volumen) y *Salir*.
-2. **Nueva partida** en tres pasos: jugadores (2 a 8, Persona o Bot con nivel fácil/normal/difícil, color, 1 a 4 insectos), reglas (armas activas, TNT enterrada, vida base, segundos por turno, mapa, agua que sube) y elección de insectos.
+2. **Nueva partida** en tres pasos: jugadores (2 a 8, Persona o Bot con nivel fácil/normal/difícil, color, 1 a 4 insectos), reglas (armas activas, TNT enterrada, vida base, segundos por turno, mapa, agua que sube) y la Sala, donde todos eligen sus insectos a la vez y se ven los equipos en "¡A la batalla!".
 3. **Turno** (30 s por defecto): moverte, usar tu habilidad (Q) y hacer **un** ataque. Tras disparar tienes 3 s para esconderte.
 4. **Quedar fuera:** sin vida, al agua o por caídas. Gana el último jugador con insectos.
 5. **Agua que sube:** desde el minuto 10 el mar sube un bloque por minuto (configurable o desactivable).
@@ -208,7 +208,7 @@ Los scripts no usan `class_name` ni *autoloads*: cada uno carga lo que necesita 
 | Archivo | Líneas | Responsabilidad |
 |---|---:|---|
 | `principal.gd` | 258 | Punto de entrada. Muestra el menú, arranca la partida con las opciones elegidas (las copia a `Config`), y atiende `--espectar`, `--ver-mapa`, `--captura*`. |
-| `menu.gd` | 655 | Menú de inicio, pantallas de jugadores, reglas y elección de insectos. De fondo muestra una isla del mapa elegido. Emite `comenzar(opciones)`. |
+| `menu.gd` | 655 | Menú de inicio, pantallas de jugadores, reglas, la Sala y "¡A la batalla!". De fondo muestra una isla del mapa elegido. Emite `comenzar(opciones)`. |
 | `juego.gd` | 1841 | El archivo más grande. Arma la escena de la partida, mueve la cámara, traduce teclado y mouse a acciones, conecta bot, armas, partida, HUD, pausa y pantalla final. Emite `salir_al_menu`. |
 | `config.gd` | 199 | Todos los valores ajustables: vidas, daños, alcances, tiempos, materiales, colores. Algunos son `static var` porque el menú los cambia por partida. |
 | `mapa.gd` | 717 | Mapa de cubos en arreglos de bytes (`bloques`, `golpes`, `alturas`, `mojado`). Genera las islas por estilo, rompe bloques, maneja TNT, minas, fuego y la subida del agua (relleno por caminos conectados). |
@@ -228,7 +228,8 @@ Los scripts no usan `class_name` ni *autoloads*: cada uno carga lo que necesita 
 | `radar.gd` · `marcador.gd` | 110 · 86 | Radar de proximidad y marcador de vida por jugador. |
 | `registro_vista.gd` | 352 | Avisos cortos con íconos y ventana del historial (H) con filtros y resumen. |
 | `selector_armas.gd` · `iconos.gd` | 254 · 138 | Ventana de armas (Tab) e íconos pixelados dibujados por código. |
-| `ajustes.gd` · `estilo.gd` | | Ventana de ajustes y estilo común de botones. |
+| `ficha_turno.gd` | 160 | Tarjeta del insecto que juega: retrato 3D, vida y habilidad. |
+| `ajustes.gd` · `estilo.gd` | | Ventana de ajustes y estilo "panel táctico" común: paneles, botones, pestañas, fichas y barras por tramos. |
 | `escenario.gd` | 28 | Cielo y luz del sol. |
 | `recorrido.gd` | 122 | Juega solo con entradas simuladas y saca capturas (para revisión visual). |
 | `vista_mapa.gd` | 198 | Visor de diseño del mapa más grande. |

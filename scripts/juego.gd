@@ -14,6 +14,8 @@ const InsectoVista = preload("res://scripts/insecto_vista.gd")
 const Seguimiento = preload("res://scripts/camara_seguimiento.gd")
 const Armas = preload("res://scripts/armas.gd")
 const Partida = preload("res://scripts/partida.gd")
+const Conquista = preload("res://scripts/conquista.gd")
+const AvisosNuevos = preload("res://scripts/avisos_nuevos.gd")
 const Radar = preload("res://scripts/radar.gd")
 const Recorrido = preload("res://scripts/recorrido.gd")
 const Bot = preload("res://scripts/bot.gd")
@@ -26,6 +28,7 @@ const Ajustes = preload("res://scripts/ajustes.gd")
 const Estilo = preload("res://scripts/estilo.gd")
 const Bitacora = preload("res://scripts/bitacora.gd")
 const SelectorArmas = preload("res://scripts/selector_armas.gd")
+const FichaTurno = preload("res://scripts/ficha_turno.gd")
 
 const SENSIBILIDAD := 0.003
 const COLORES := {
@@ -59,6 +62,11 @@ var equipo_inicial := -1      # -1: se sortea quién parte
 var _impacto := 0.0          # segundos que la cámara se queda mirando el golpe
 var _toma_impacto := {}
 var _mirada := Vector3.ZERO  # punto que mira la cámara cuando se mueve suave
+const ESPERA_FINAL := 3.2     # segundos de celebración antes del panel final (un clic lo adelanta)
+var conquista: Conquista      # la bandera del ganador, mientras se celebra
+var abanderado: Insecto       # el insecto que celebra junto a ella
+var espera_final := 0.0
+var _giro_conquista := 0.0
 var _objetivo_bot := Vector3.ZERO
 var _pausa: Control
 var _panel_final: Control
@@ -80,7 +88,7 @@ var _guia: Array[MeshInstance3D] = []
 var _barra := ProgressBar.new()
 var _azar := RandomNumberGenerator.new()
 var _mira := Label.new()
-var _ficha := Label.new()
+var ficha := FichaTurno.new()          # tarjeta del insecto que juega, abajo a la izquierda
 var _aviso := Label.new()
 var _ayuda := Label.new()
 var ver_controles := false            # F1: muestra u oculta la ayuda de controles
@@ -124,12 +132,12 @@ var _marca := Vector3.ZERO            # dónde va a caer
 var _rumbo_aereo := 0.0               # hacia dónde pasa el avión
 const GIRO_AEREO_RUEDA := PI / 12.0    # 15° por paso de la rueda
 var _marcas: Array[MeshInstance3D] = []
-var _flecha: Array[MeshInstance3D] = []   # pasada del avión sobre el terreno, con punta
+var _flecha: Array[Node3D] = []           # flechitas ">" que avanzan en el sentido del avión
 var _flecha_material := StandardMaterial3D.new()
+var _zonas: Array[MeshInstance3D] = []    # el área de daño real de cada bomba
 var _avion_fantasma: Node3D                # dónde entra el avión
-# La flecha: [avance, costado] en bloques desde la marca. El cuerpo y la punta.
-const FLECHA := [[-7, 0], [-6, 0], [-5, 0], [-4, 0], [-3, 0], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0],
-	[3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0], [7, -1], [7, 1], [6, -2], [6, 2], [5, -3], [5, 3]]
+const FLECHITAS := 6                       # cuántas flechitas hay a lo largo de la pasada
+const FLECHITA_PASO := 2.4                 # bloques entre una y otra
 var _segundo_tiro := -1.0             # el segundo escopetazo del bot
 var _minas_vista := {}                # celda -> nodo
 var selector := SelectorArmas.new()   # arma elegida abajo y ventana de armas (Tab)
@@ -170,6 +178,12 @@ func nueva_partida(semilla: int, tipos: Array = []) -> void:
 	for v in vistas:
 		v.queue_free()
 	vistas.clear()
+	Sonidos.musica("partida")
+	if conquista != null:
+		conquista.queue_free()
+	conquista = null
+	abanderado = null
+	espera_final = 0.0
 	insectos.clear()
 	_bajas.clear()
 	_dano_rafaga.clear()
@@ -229,6 +243,7 @@ func _seguir_turno() -> void:
 	_revisar_agua()
 	_avanzar_fuego()
 	registro.turno(reloj_partida, partida.actual())
+	AvisosNuevos.al_empezar_turno(self)   # veneno, pegado y encandilado
 	_turnos += 1
 	giro = vistas[activo].cuerpo.rotation.y
 	inclinacion = -0.15
@@ -265,6 +280,7 @@ func _revisar_agua() -> void:
 		subio = true
 	if subio:
 		Sonidos.tocar("agua")
+		Sonidos.musica("tension")
 		_avisar("¡Sube el agua!")
 		registro.anotar(reloj_partida, "El agua subió (nivel %d)" % mapa.nivel_agua, Registro.AGUA)
 	bot.agua_viene = reloj_partida + Config.TURNO_SEGUNDOS >= _hora_nivel(mapa.nivel_agua + 1)
@@ -359,8 +375,9 @@ func _physics_process(delta: float) -> void:
 		var es_activo := k == activo
 		if es_activo and _quiere_saltar and i.en_suelo:
 			Sonidos.tocar("salto")
+		var festeja := i == abanderado and conquista != null and conquista.tiempo > Conquista.SUBE
 		var dano := i.avanzar(delta, mapa, direccion if es_activo else Vector2.ZERO,
-			es_activo and _quiere_saltar, subir if es_activo else 0.0)
+			(es_activo and _quiere_saltar) or festeja, subir if es_activo else 0.0)
 		if dano > 0:
 			_mostrar_dano(i, dano)
 			registro.dano_solo(reloj_partida, i, dano, "caida", "%s perdió %d de vida al caer" % [registro.nombre(i), dano])
@@ -391,9 +408,11 @@ func _physics_process(delta: float) -> void:
 	if partida.fase == Partida.Fase.FIN and fase_antes != Partida.Fase.FIN:
 		registro.anotar(reloj_partida, "Empate" if partida.resultado == Partida.EMPATE
 			else "Gana %s" % registro.equipo(partida.resultado), Registro.OTRO, {"equipo": partida.resultado})
-		Sonidos.tocar("fin")
-		viendo_mapa = true
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		Sonidos.musica("")   # silencio para la fanfarria
+		if partida.resultado == Partida.EMPATE or not _celebrar():
+			Sonidos.tocar("fin")
+			viendo_mapa = true
 	_seguir_turno()
 
 
@@ -555,7 +574,8 @@ func _avanzar_muertes(delta: float) -> void:
 		m.paciencia -= delta
 	# El que terminó en el agua ya no explota.
 	_muertes = _muertes.filter(func(m: Dictionary) -> bool: return not m.insecto.al_agua)
-	if not mapa.detonadas.is_empty():
+	# Como en los juegos de gusanos: primero termina todo el ataque y después explotan.
+	if not mapa.detonadas.is_empty() or _atacando():
 		return
 	for m: Dictionary in _muertes:
 		var i: Insecto = m.insecto
@@ -572,6 +592,12 @@ func _avanzar_muertes(delta: float) -> void:
 		efectos.destello(centro, Config.MUERTE_ALCANCE)
 		_mostrar_explosion(res, i)
 		return
+
+
+## ¿Sigue en curso algún ataque (cohete, ráfaga, llamas, granada, bombas del avión)?
+func _atacando() -> bool:
+	return proyectil != null or rafaga != null or not chorro.is_empty() or granada != null \
+		or not aereo.is_empty() or _segundo_tiro >= 0.0 or _impacto > 0.0
 
 
 func _caer_tnt(delta: float) -> void:
@@ -672,7 +698,51 @@ func _process(delta: float) -> void:
 	_refrescar_pantalla(delta)
 
 
+## El ganador conquista la isla: bandera junto a su insecto con más vida, que salta de alegría.
+func _celebrar() -> bool:
+	var vivos := insectos.filter(func(i: Insecto) -> bool:
+		return i.equipo == partida.resultado and i.vivo and not i.por_explotar)
+	if vivos.is_empty():
+		return false
+	vivos.sort_custom(func(a: Insecto, b: Insecto) -> bool: return a.vida > b.vida)
+	abanderado = vivos[0]
+	# El costado con el suelo más parejo con sus pies.
+	var mejor := Vector3.ZERO
+	var diferencia := INF
+	for lado in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+		var p: Vector3 = abanderado.pos + lado * 1.0
+		var d := absf(mapa.altura(floori(p.x), floori(p.z)) - abanderado.pos.y)
+		if d < diferencia:
+			diferencia = d
+			mejor = Vector3(p.x, mapa.altura(floori(p.x), floori(p.z)), p.z)
+	conquista = Conquista.new(Config.COLORES_EQUIPO[partida.resultado])
+	conquista.position = mejor
+	add_child(conquista)
+	var desde := camara.position - mejor
+	_giro_conquista = atan2(desde.x, desde.z)
+	espera_final = ESPERA_FINAL
+	viendo_mapa = false
+	Sonidos.tocar("victoria")
+	return true
+
+
+# Gira despacio alrededor de la bandera, un poco desde arriba.
+func _camara_conquista(delta: float) -> void:
+	_giro_conquista += delta * 0.3
+	var centro := conquista.position + Vector3.UP * 1.6
+	var toma := centro + Vector3(sin(_giro_conquista) * 5.5, 2.4, cos(_giro_conquista) * 5.5)
+	if espera_final <= 0.0:   # con el panel a la derecha, la bandera queda a la izquierda
+		centro += camara.global_transform.basis.x * 1.8
+	var k := 1.0 - exp(-3.0 * delta)
+	camara.position = camara.position.lerp(toma, k)
+	_mirada = _mirada.lerp(centro, k)
+	camara.look_at(_mirada)
+
+
 func _mover_camara(delta: float) -> void:
+	if conquista != null and not viendo_mapa:
+		_camara_conquista(delta)
+		return
 	if viendo_mapa:
 		var centro := Vector3(Config.ANCHO / 2.0, 2.0, Config.ANCHO / 2.0)
 		var hacia := Vector3(sin(giro_mapa) * cos(inclinacion_mapa), sin(inclinacion_mapa),
@@ -742,6 +812,11 @@ func _quedarse_mirando(punto: Vector3, desde: Vector3, segundos: float) -> void:
 
 
 func _unhandled_input(evento: InputEvent) -> void:
+	# Durante la celebración, un clic o una tecla muestra el panel final.
+	if espera_final > 0.0 and evento.is_pressed() and (evento is InputEventKey or evento is InputEventMouseButton):
+		espera_final = 0.0
+		get_viewport().set_input_as_handled()
+		return
 	var capturado := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if _entrada_selector(evento):
 		return
@@ -750,6 +825,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 			_pausar(true)
 			return
 		if evento.physical_keycode == KEY_H:
+			historial.alternar_corto()   # el corto no pausa
+		if evento.physical_keycode == KEY_J:
 			abrir_historial()
 			return
 		if evento.physical_keycode == KEY_F1:
@@ -868,6 +945,7 @@ func _usar_habilidad() -> void:
 		_avisar("%s: %s" % [Config.NOMBRES[yo.tipo], Config.NOMBRES_HABILIDAD[yo.tipo].to_lower()])
 		registro.anotar(reloj_partida, "%s usó: %s" % [registro.nombre(yo), Config.NOMBRES_HABILIDAD[yo.tipo].to_lower()],
 			Registro.HABILIDAD, {"autor": yo})
+		AvisosNuevos.habilidad(self, yo)   # lo que hicieron roer y el destello
 	elif yo.tipo == Config.Tipo.HORMIGA and partida.puede_habilidad():
 		_avisar("No hay nada que excavar hacia ese lado")
 
@@ -1068,7 +1146,7 @@ func _golpear(victima: Insecto) -> void:
 	var yo := partida.actual()
 	var ataque: String = Config.NOMBRES_ATAQUE[yo.tipo]
 	vistas[activo].embestir(victima.pos)
-	var res := Armas.atacar_cuerpo(yo, victima)
+	var res := Armas.atacar_cuerpo(yo, victima, mapa)
 	Sonidos.tocar("golpe")
 	efectos.destello(victima.pos + Vector3.UP * 0.4, 0.7)
 	_avisar("¡%s!" % ataque)
@@ -1182,34 +1260,40 @@ func _mover_marca(cuanto: Vector2) -> void:
 	_marca.y = maxf(mapa.altura(floori(_marca.x), floori(_marca.z)), Config.NIVEL_AGUA)
 
 
-# Un anillo rojo donde caería cada bomba.
+# Donde cae cada bomba: un punto rojo al centro y, alrededor, todo lo que alcanza a dañar.
 func _dibujar_marcas() -> void:
 	var ver := apuntando_aereo()
 	var d := Vector3(-sin(_rumbo_aereo), 0, -cos(_rumbo_aereo))
 	_dibujar_flecha(ver, d)
 	for k in _marcas.size():
 		_marcas[k].visible = ver
+		_zonas[k].visible = ver
 		if ver:
-			_marcas[k].position = Armas.blanco_aereo(mapa, _marca, d, k) + Vector3.UP * 0.15
-			_marcas[k].scale = Vector3.ONE * (1.0 + 0.12 * sin(_reloj_parpadeo * 8.0 - k))
+			var p := Armas.blanco_aereo(mapa, _marca, d, k)
+			_marcas[k].position = p + Vector3.UP * 0.15
+			_marcas[k].scale = Vector3.ONE * (1.0 + 0.15 * sin(_reloj_parpadeo * 8.0 - k))
+			_zonas[k].position = p + Vector3.UP * 0.1
 
 
-# Flecha sobre el terreno en el sentido de la pasada y el avión por donde entra.
+# Flechitas blancas que avanzan por la línea de las bombas, en el sentido de la pasada,
+# y el avión chico por donde entra.
 func _dibujar_flecha(ver: bool, d: Vector3) -> void:
-	var costado := Vector3(-d.z, 0, d.x)
+	var largo := FLECHITAS * FLECHITA_PASO
+	var corre := fmod(_reloj_parpadeo * 2.5, FLECHITA_PASO)
 	for k in _flecha.size():
 		_flecha[k].visible = ver
 		if not ver:
 			continue
-		var p: Vector3 = _marca + d * FLECHA[k][0] + costado * FLECHA[k][1]
+		var avance := -largo / 2.0 + k * FLECHITA_PASO + corre
+		var p: Vector3 = _marca + d * avance
 		var alto := mapa.altura(floori(p.x), floori(p.z))
-		_flecha[k].position = Vector3(p.x, maxf(alto, Config.NIVEL_AGUA) + 0.08, p.z)
+		_flecha[k].position = Vector3(p.x, maxf(alto, Config.NIVEL_AGUA) + 0.14, p.z)
 		_flecha[k].rotation.y = _giro_hacia(d)
+		# Aparecen y se desvanecen en las puntas, para que se note que avanzan.
+		var borde := minf(avance + largo / 2.0, largo / 2.0 - avance) / FLECHITA_PASO
+		_flecha[k].scale = Vector3.ONE * clampf(borde, 0.05, 1.0)
 	if ver:
-		var color: Color = Config.COLORES_EQUIPO[partida.actual().equipo]
-		color = color.lerp(Color.WHITE, 0.15)
-		color.a = 0.8 + 0.15 * sin(_reloj_parpadeo * 5.0)
-		_flecha_material.albedo_color = color
+		_flecha_material.albedo_color = Color(1, 1, 1, 0.9)
 		if _avion_fantasma == null:
 			_avion_fantasma = _crear_avion(Config.COLORES_EQUIPO[partida.actual().equipo])
 			_avion_fantasma.scale = Vector3.ONE * 0.4
@@ -1529,8 +1613,8 @@ func _crear_proyectil() -> void:
 	_granada_nodo.visible = false
 	add_child(_granada_nodo)
 	var anillo := TorusMesh.new()
-	anillo.inner_radius = 0.75
-	anillo.outer_radius = 1.1
+	anillo.inner_radius = 0.18   # el punto donde cae la bomba
+	anillo.outer_radius = 0.34
 	var rojo_marca := StandardMaterial3D.new()
 	rojo_marca.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	rojo_marca.albedo_color = Color(1.0, 0.12, 0.08)
@@ -1545,15 +1629,50 @@ func _crear_proyectil() -> void:
 	_flecha_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flecha_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_flecha_material.no_depth_test = true
-	var baldosa := BoxMesh.new()
-	baldosa.size = Vector3(0.95, 0.08, 0.95)
-	baldosa.material = _flecha_material
-	for k in FLECHA.size():
-		var n := MeshInstance3D.new()
-		n.mesh = baldosa
+	# Cada flechita es una ">" de dos palitos, que apunta hacia -Z (adelante).
+	var palito := BoxMesh.new()
+	palito.size = Vector3(0.16, 0.05, 0.85)
+	palito.material = _flecha_material
+	for k in FLECHITAS:
+		var n := Node3D.new()
+		for lado in [-1.0, 1.0]:
+			var p := MeshInstance3D.new()
+			p.mesh = palito
+			p.position = Vector3(lado * 0.27, 0, 0.28)
+			p.rotation.y = lado * 0.75   # las puntas se juntan adelante
+			n.add_child(p)
 		n.visible = false
 		add_child(n)
 		_flecha.append(n)
+	# El área que daña cada bomba: un círculo rojo transparente con borde.
+	var area := CylinderMesh.new()
+	area.top_radius = Config.AEREO_ALCANCE_DANO
+	area.bottom_radius = Config.AEREO_ALCANCE_DANO
+	area.height = 0.02
+	area.radial_segments = 40
+	var rojo_suave := StandardMaterial3D.new()
+	rojo_suave.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rojo_suave.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rojo_suave.albedo_color = Color(1.0, 0.15, 0.1, 0.16)
+	rojo_suave.no_depth_test = true
+	rojo_suave.render_priority = -1
+	area.material = rojo_suave
+	var borde := TorusMesh.new()
+	borde.inner_radius = Config.AEREO_ALCANCE_DANO - 0.08
+	borde.outer_radius = Config.AEREO_ALCANCE_DANO
+	borde.rings = 40
+	var rojo_borde := rojo_suave.duplicate()
+	rojo_borde.albedo_color = Color(1.0, 0.25, 0.2, 0.55)
+	borde.material = rojo_borde
+	for k in Config.AEREO_BOMBAS:
+		var z := MeshInstance3D.new()
+		z.mesh = area
+		var b := MeshInstance3D.new()
+		b.mesh = borde
+		z.add_child(b)
+		z.visible = false
+		add_child(z)
+		_zonas.append(z)
 	_fuego_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_fuego_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_fuego_material.albedo_color = COLOR_FUEGO
@@ -1595,15 +1714,15 @@ func _dibujar_guia() -> void:
 func _crear_pantalla() -> void:
 	var capa := CanvasLayer.new()
 	add_child(capa)
-	for texto: Label in [_ayuda, _ficha, _turno, _reloj, _aviso, _mira]:
+	for texto: Label in [_ayuda, _turno, _reloj, _aviso, _mira]:
 		texto.add_theme_color_override("font_outline_color", Color.BLACK)
 		texto.add_theme_constant_override("outline_size", 6)
 		capa.add_child(texto)
 	_ayuda.position = Vector2(16, 12)
 	_ayuda.add_theme_font_size_override("font_size", 15)
-	_ficha.add_theme_font_size_override("font_size", 24)
-	_ficha.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 20)
-	_ficha.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	capa.add_child(ficha)
+	ficha.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
+	ficha.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_arriba_al_centro(_turno, 8, 24)
 	_arriba_al_centro(_reloj, 36, 44)
 	_arriba_al_centro(_aviso, 150, 30)
@@ -1624,8 +1743,6 @@ func _crear_pantalla() -> void:
 	capa.add_child(_barra)
 	_barra.size = _barra.custom_minimum_size
 	_barra.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_KEEP_SIZE, 92)
-	_ficha.offset_top -= 80.0
-	_ficha.offset_bottom -= 80.0
 	var capa_armas := CanvasLayer.new()
 	capa_armas.layer = 2
 	add_child(capa_armas)
@@ -1638,12 +1755,13 @@ func _crear_paneles() -> void:
 	_final.add_theme_constant_override("outline_size", 6)
 	_final.add_theme_color_override("font_outline_color", Color.BLACK)
 	_panel_final = _panel(_final, [["otra", "Jugar otra vez", _jugar_otra_vez],
+		["estadisticas_final", "Estadísticas", abrir_historial.bind("estadisticas")],
 		["historial_final", "Historial", abrir_historial],
 		["menu", "Volver al menú", func() -> void: salir_al_menu.emit()]])
 	_panel_final.visible = false
 	var titulo := Label.new()
 	titulo.text = "Pausa"
-	titulo.add_theme_font_size_override("font_size", 44)
+	titulo.add_theme_font_size_override("font_size", 38)
 	_pausa = _panel(titulo, [["seguir", "Seguir jugando", _pausar.bind(false)],
 		["historial", "Historial", abrir_historial],
 		["ajustes", "Ajustes", _ver_ajustes.bind(true)],
@@ -1673,13 +1791,13 @@ func _ver_ajustes(si: bool) -> void:
 
 
 ## La partida se detiene mientras se lee el historial.
-func abrir_historial() -> void:
+func abrir_historial(pestana := "lista") -> void:
 	_pausado_antes = get_tree().paused
 	_mouse_antes = Input.mouse_mode
 	get_tree().paused = true
 	carga = -1.0
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	historial.abrir()
+	historial.abrir(pestana)
 
 
 func _historial_cerrado() -> void:
@@ -1697,21 +1815,19 @@ func _panel(titulo: Label, opciones: Array) -> Control:
 	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	centro.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var fondo := PanelContainer.new()
-	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color(0.05, 0.07, 0.1, 0.82)
-	estilo.set_corner_radius_all(16)
-	estilo.set_content_margin_all(28)
-	fondo.add_theme_stylebox_override("panel", estilo)
+	fondo.add_theme_stylebox_override("panel", Estilo.panel(28))
+	fondo.custom_minimum_size.x = 380
 	centro.add_child(fondo)
 	var columna := VBoxContainer.new()
-	columna.add_theme_constant_override("separation", 16)
+	columna.add_theme_constant_override("separation", 12)
 	fondo.add_child(columna)
+	columna.add_child(Estilo.encabezado("Insect Ops"))
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	columna.add_child(titulo)
 	for opcion in opciones:
 		var b := Button.new()
 		b.text = opcion[1]
-		b.add_theme_font_size_override("font_size", 28)
+		b.add_theme_font_size_override("font_size", 24)
 		b.pressed.connect(Sonidos.tocar.bind("clic"))
 		b.pressed.connect(opcion[2])
 		Estilo.boton(b, opcion[0])
@@ -1778,7 +1894,7 @@ func _refrescar_pantalla(delta: float) -> void:
 	_reloj_aviso -= delta
 	_aviso.visible = _reloj_aviso > 0.0
 	var fin := partida.fase == Partida.Fase.FIN
-	_mira.visible = not viendo_mapa and not es_turno_bot() and not apuntando_aereo() and aereo.is_empty()
+	_mira.visible = not fin and not viendo_mapa and not es_turno_bot() and not apuntando_aereo() and aereo.is_empty()
 	_dibujar_barra_armas(fin)
 	# La mira se apaga cuando la metralleta no alcanza.
 	var lejos: bool = _mira.visible and arma == Armas.Arma.METRALLETA \
@@ -1803,17 +1919,16 @@ func _refrescar_pantalla(delta: float) -> void:
 	var estado := "usada" if partida.habilidad_usada else "disponible"
 	if i.volando > 0.0:
 		estado = "quedan %.1f s" % i.volando
-	_ficha.text = "%s · vida %d\nQ: %s — %s" % [Config.NOMBRES[i.tipo], i.vida,
-		Config.NOMBRES_HABILIDAD[i.tipo], estado]
-	if es_turno_bot():
-		_ficha.text = "%s · vida %d\nJuega el computador" % [Config.NOMBRES[i.tipo], i.vida]
-	_ficha.add_theme_color_override("font_color", color)
-	_ficha.visible = not fin
+	ficha.mostrar(i, estado, es_turno_bot())
+	ficha.visible = not fin
 
-	_panel_final.visible = fin
+	espera_final = maxf(espera_final - delta, 0.0)
+	_panel_final.visible = fin and espera_final <= 0.0
+	# Con bandera, el panel va a la derecha para no taparla.
+	_panel_final.anchor_left = 0.5 if conquista != null else 0.0
 	if fin:
 		var empate := partida.resultado == Partida.EMPATE
-		_final.text = "¡Empate!" if empate else "¡Gana %s!" % Config.NOMBRES_EQUIPO[partida.resultado]
+		_final.text = "¡Empate!" if empate else "¡%s conquistó\nla isla!" % Config.NOMBRES_EQUIPO[partida.resultado]
 		_final.add_theme_color_override("font_color",
 			Color.WHITE if empate else Config.COLORES_EQUIPO[partida.resultado])
 
@@ -1823,12 +1938,12 @@ func _refrescar_pantalla(delta: float) -> void:
 	elif ver_controles or _turnos <= TURNOS_CON_AYUDA:
 		_ayuda.text = "Clic en la ventana: usar el mouse\nWASD: caminar   Espacio: saltar\n" \
 			+ "Tab: elegir arma   1-8 o rueda: cambiar   F: sin arma\nQ: habilidad   M: mapa\n" \
-			+ "Enter: pasar turno   H: historial\nEsc: pausa / menú   F1: %s ayuda" % ("ocultar" if ver_controles else "fijar")
+			+ "Enter: pasar turno   H: últimas jugadas   J: historial\nEsc: pausa / menú   F1: %s ayuda" % ("ocultar" if ver_controles else "fijar")
 	else:
-		_ayuda.text = "F1: controles   H: historial"
+		_ayuda.text = "F1: controles   H: últimas jugadas   J: historial"
 	if apuntando_aereo():
 		_ayuda.text = "ATAQUE AÉREO\nMouse o WASD: mover la marca\nRueda: girar 15°   Clic derecho: girar 45°\n" \
-			+ "La flecha muestra hacia dónde pasa el avión\nClic izquierdo: ¡bombardear!\nTab, 1-7 o F: otra arma"
+			+ "Las flechitas: hacia dónde pasa el avión\nClic izquierdo: ¡bombardear!\nTab, 1-7 o F: otra arma"
 	# Los avisos del historial van justo debajo de la ayuda.
 	historial.arriba = (_ayuda.position.y + _ayuda.get_combined_minimum_size().y + 8.0) if _ayuda.visible else 12.0
 	_marcador.activo = activo

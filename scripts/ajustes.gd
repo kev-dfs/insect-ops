@@ -1,5 +1,5 @@
 extends CenterContainer
-## Ajustes generales del juego (por ahora, el sonido). La misma ventana se usa
+## Ajustes generales del juego: el volumen de todo y el de la música. La misma ventana se usa
 ## en el menú principal y en la pausa.
 
 signal cerrar
@@ -10,24 +10,22 @@ const Bitacora = preload("res://scripts/bitacora.gd")
 
 var botones := {}
 var _volumen := Label.new()
+var _musica := Label.new()
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var fondo := PanelContainer.new()
-	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color(0.05, 0.07, 0.1, 0.9)
-	estilo.set_corner_radius_all(16)
-	estilo.set_content_margin_all(28)
-	fondo.add_theme_stylebox_override("panel", estilo)
+	fondo.add_theme_stylebox_override("panel", Estilo.panel(28))
 	add_child(fondo)
 	var columna := VBoxContainer.new()
 	columna.add_theme_constant_override("separation", 16)
 	fondo.add_child(columna)
+	columna.add_child(Estilo.encabezado("Insect Ops"))
 	var titulo := Label.new()
-	titulo.text = "AJUSTES"
+	titulo.text = "Ajustes"
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	titulo.add_theme_font_size_override("font_size", 40)
+	titulo.add_theme_font_size_override("font_size", 36)
 	columna.add_child(titulo)
 	_volumen.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_volumen.add_theme_font_size_override("font_size", 22)
@@ -40,6 +38,17 @@ func _ready() -> void:
 	barra.custom_minimum_size = Vector2(320, 24)
 	barra.value_changed.connect(_cambiar)
 	columna.add_child(barra)
+	_musica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_musica.add_theme_font_size_override("font_size", 22)
+	_musica.text = "Música %d %%" % Sonidos.volumen_musica
+	columna.add_child(_musica)
+	var barra_musica := HSlider.new()
+	barra_musica.max_value = 100
+	barra_musica.step = 10
+	barra_musica.value = Sonidos.volumen_musica
+	barra_musica.custom_minimum_size = Vector2(320, 24)
+	barra_musica.value_changed.connect(_cambiar_musica)
+	columna.add_child(barra_musica)
 	var registros := Button.new()
 	registros.text = "Abrir carpeta de registros"
 	registros.tooltip_text = "Ahí quedan godot.log e insect-ops.log, para revisar si algo falla"
@@ -70,6 +79,11 @@ func _cambiar(v: float) -> void:
 	Sonidos.cambiar_volumen(int(v))
 	_volumen.text = "Sonido %d %%" % Sonidos.volumen
 	Sonidos.tocar("clic")
+
+
+func _cambiar_musica(v: float) -> void:
+	Sonidos.cambiar_musica(int(v))
+	_musica.text = "Música %d %%" % Sonidos.volumen_musica
 
 
 func _input(evento: InputEvent) -> void:

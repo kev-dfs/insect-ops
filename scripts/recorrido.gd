@@ -102,7 +102,11 @@ func correr(j, donde: String) -> void:
 		if i.equipo == 1:
 			i.herir(999)
 	juego.partida.tiempo = 0.1
-	await _segundos(3.0)
+	while juego.partida.fase != juego.Partida.Fase.FIN:
+		await _segundos(0.1)
+	await _foto("6c_conquista", 2.6)
+	print("bandera: ", juego.conquista != null and juego.conquista.izada(), "  panel esperando: ", juego.espera_final > 0.0)
+	await _segundos(1.0)
 	print("resultado: ", juego.partida.resultado, "  (0 = gana rojo)")
 	_clic(true)
 	await _segundos(0.3)
@@ -110,6 +114,12 @@ func correr(j, donde: String) -> void:
 	print("después del final no se puede disparar: ",
 		juego.proyectil == null and juego.rafaga == null and juego.carga < 0.0)
 	await _foto("7_final")
+	juego.abrir_historial("estadisticas")
+	await _segundos(0.2)
+	var vida = juego.historial.estadisticas._vida
+	vida._guia = vida._puntos() / 2   # como si el mouse estuviera encima
+	vida.queue_redraw()
+	await _foto("7b_estadisticas", 0.3)
 	get_tree().quit()
 
 

@@ -3,6 +3,7 @@ extends Node3D
 
 const Config = preload("res://scripts/config.gd")
 const Insecto = preload("res://scripts/insecto.gd")
+const Nuevas = preload("res://scripts/habilidades_nuevas.gd")
 
 const OSCURO := Color(0.13, 0.11, 0.12)
 const BLANCO := Color(0.97, 0.97, 0.97)
@@ -10,6 +11,8 @@ const BLANCO := Color(0.97, 0.97, 0.97)
 var insecto: Insecto
 var cuerpo := Node3D.new()
 var etiqueta := Label3D.new()
+var efectos := Label3D.new()   # "Envenenado (2) · Pegado", bajo el número
+var _hilo: MeshInstance3D       # la tela de la araña mientras la tira
 var armas := Node3D.new()   # el arma que lleva en la mano (solo el activo)
 var _tubos: Array[Node3D] = []
 var _caparazon: MeshInstance3D
@@ -29,6 +32,10 @@ func _init(i: Insecto) -> void:
 		Config.Tipo.LIBELULA: _libelula(color)
 		Config.Tipo.SALTAMONTES: _saltamontes(color)
 		Config.Tipo.HORMIGA: _hormiga(color)
+		Config.Tipo.TERMITA: _termita(color)
+		Config.Tipo.ABEJA: _abeja(color)
+		Config.Tipo.ARANA: _arana(color)
+		Config.Tipo.LUCIERNAGA: _luciernaga(color)
 		_: _escarabajo(color)
 	_crear_armas()
 	_caparazon = _caja(Vector3(0, 0.48, 0.05), Vector3(0.86, 0.72, 0.96), Color(0.8, 0.95, 1.0, 0.3))
@@ -41,6 +48,17 @@ func _init(i: Insecto) -> void:
 	etiqueta.modulate = color
 	etiqueta.position = Vector3(0, 1.15, 0)
 	add_child(etiqueta)
+	efectos.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	efectos.font_size = 30
+	efectos.fixed_size = true
+	efectos.pixel_size = 0.00075
+	efectos.outline_size = 10
+	efectos.modulate = Color(0.75, 1.0, 0.55)
+	efectos.position = Vector3(0, 1.0, 0)
+	add_child(efectos)
+	if i.tipo == Config.Tipo.ARANA:
+		_hilo = _caja(Vector3.ZERO, Vector3(0.03, 0.03, 1.0), Color(0.95, 0.95, 0.95), self)
+		_hilo.visible = false
 	position = i.pos
 
 
@@ -54,6 +72,11 @@ func actualizar(delta: float, camina: bool, en_mapa := false, es_activo := false
 	if insecto.caparazon:
 		etiqueta.text += " ◆"
 	_caparazon.visible = insecto.caparazon
+	efectos.no_depth_test = en_mapa
+	efectos.text = " · ".join(Nuevas.efectos(insecto))
+	efectos.visible = efectos.text != "" and insecto.vivo
+	if _hilo != null:
+		_dibujar_hilo()
 	_tiempo += delta
 	for k in _patas.size():
 		var vaiven := sin(_tiempo * 16.0 + k * PI) * 0.45 if camina else 0.0
@@ -62,6 +85,22 @@ func actualizar(delta: float, camina: bool, en_mapa := false, es_activo := false
 		var lado := -1.0 if _alas[k].position.x < 0 else 1.0
 		var aleteo := 0.35 if not insecto.en_suelo else 0.08
 		_alas[k].rotation.z = lado * (0.18 + sin(_tiempo * (40.0 if not insecto.en_suelo else 9.0)) * aleteo)
+
+
+# Un hilo blanco desde la araña hasta donde se pegó la tela.
+func _dibujar_hilo() -> void:
+	_hilo.visible = not insecto.tela_ruta.is_empty()
+	if not _hilo.visible:
+		return
+	var desde := Vector3.UP * 0.45
+	var hasta := insecto.tela_ancla - insecto.pos
+	var largo := desde.distance_to(hasta)
+	if largo < 0.05:
+		_hilo.visible = false
+		return
+	var arriba := Vector3.RIGHT if absf((hasta - desde).normalized().y) > 0.95 else Vector3.UP
+	_hilo.transform = Transform3D(Basis.looking_at(hasta - desde, arriba) * Basis.from_scale(Vector3(1, 1, largo)),
+		(desde + hasta) / 2.0)
 
 
 func mostrar_arma(cual: int, inclinacion: float) -> void:
@@ -197,6 +236,75 @@ func _hormiga(color: Color) -> void:
 		_caja(Vector3(lado * 0.13, 0.72, -0.34), Vector3(0.03, 0.22, 0.03), OSCURO)
 		_caja(Vector3(lado * 0.13, 0.82, -0.44), Vector3(0.03, 0.03, 0.2), OSCURO)
 	_seis_patas(0.11, 0.3, [-0.14, 0.0, 0.12])
+
+
+func _termita(color: Color) -> void:
+	# Cuerpo blando y claro, cabeza grande del color del equipo y mandíbulas.
+	_caja(Vector3(0, 0.34, 0.2), Vector3(0.36, 0.28, 0.5), color.lightened(0.35))
+	_caja(Vector3(0, 0.36, -0.08), Vector3(0.24, 0.2, 0.16), color.lightened(0.15))
+	_caja(Vector3(0, 0.42, -0.3), Vector3(0.36, 0.3, 0.3), color)
+	_ojos(0.5, -0.46, 0.1, 0.09)
+	for lado in [-1.0, 1.0]:
+		var mandibula := _caja(Vector3(lado * 0.09, 0.32, -0.52), Vector3(0.08, 0.07, 0.2), OSCURO)
+		mandibula.rotation.y = lado * 0.4
+		_caja(Vector3(lado * 0.12, 0.6, -0.4), Vector3(0.03, 0.2, 0.03), OSCURO).rotation.x = -0.4
+	_seis_patas(0.14, 0.26, [-0.12, 0.06, 0.22])
+
+
+func _abeja(color: Color) -> void:
+	# Cuerpo a rayas (color del equipo y oscuro), aguijón y alas.
+	_caja(Vector3(0, 0.48, -0.06), Vector3(0.32, 0.28, 0.26), color.darkened(0.15))
+	_caja(Vector3(0, 0.5, -0.3), Vector3(0.26, 0.24, 0.2), OSCURO)
+	_ojos(0.56, -0.41, 0.1, 0.11)
+	for k in 3:
+		_caja(Vector3(0, 0.46, 0.14 + k * 0.13), Vector3(0.38 - k * 0.06, 0.32 - k * 0.04, 0.13),
+			color if k % 2 == 0 else OSCURO)
+	_caja(Vector3(0, 0.44, 0.55), Vector3(0.05, 0.05, 0.14), OSCURO)   # aguijón
+	for lado in [-1.0, 1.0]:
+		var ala := _nodo(Vector3(lado * 0.12, 0.66, -0.02), _alas)
+		_caja(Vector3(lado * 0.2, 0, 0.04), Vector3(0.38, 0.02, 0.24), Color(0.85, 0.95, 1.0, 0.6), ala)
+		_caja(Vector3(lado * 0.07, 0.72, -0.34), Vector3(0.03, 0.2, 0.03), OSCURO).rotation.x = -0.5
+	_seis_patas(0.12, 0.34, [-0.14, 0.0, 0.12])
+
+
+func _arana(color: Color) -> void:
+	# Dos partes redondeadas y ocho patas largas.
+	_caja(Vector3(0, 0.44, 0.24), Vector3(0.5, 0.42, 0.5), color)
+	_caja(Vector3(0, 0.66, 0.24), Vector3(0.22, 0.04, 0.3), color.lightened(0.3))   # dibujo en el lomo
+	_caja(Vector3(0, 0.36, -0.16), Vector3(0.32, 0.24, 0.3), color.darkened(0.3))
+	for x in [-0.1, -0.035, 0.035, 0.1]:
+		_caja(Vector3(x, 0.44, -0.32), Vector3(0.05, 0.05, 0.03), BLANCO)
+	for z in [-0.24, -0.12, 0.0, 0.12]:
+		for lado in [-1.0, 1.0]:
+			var pata := _nodo(Vector3(lado * 0.14, 0.38, z), _patas)
+			_caja(Vector3(lado * 0.17, 0.08, 0), Vector3(0.34, 0.05, 0.05), OSCURO, pata).rotation.z = lado * 0.5
+			_caja(Vector3(lado * 0.36, -0.12, 0), Vector3(0.05, 0.42, 0.05), OSCURO, pata)
+
+
+func _luciernaga(color: Color) -> void:
+	# Alas duras del color del equipo y la cola que brilla.
+	_caja(Vector3(0, 0.4, -0.04), Vector3(0.3, 0.22, 0.34), color)
+	_caja(Vector3(0, 0.44, -0.28), Vector3(0.24, 0.2, 0.18), OSCURO)
+	_caja(Vector3(0, 0.5, -0.24), Vector3(0.28, 0.06, 0.16), Color(1.0, 0.45, 0.45))
+	_ojos(0.5, -0.38, 0.09, 0.1)
+	var cola := _caja(Vector3(0, 0.38, 0.26), Vector3(0.26, 0.2, 0.26), Color(1.0, 0.95, 0.35))
+	var brillo := StandardMaterial3D.new()
+	brillo.albedo_color = Color(1.0, 0.95, 0.35)
+	brillo.emission_enabled = true
+	brillo.emission = Color(1.0, 0.9, 0.2)
+	brillo.emission_energy_multiplier = 2.5
+	cola.material_override = brillo
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(1.0, 0.9, 0.4)
+	luz.light_energy = 0.8
+	luz.omni_range = 2.5
+	luz.position = Vector3(0, 0.4, 0.4)
+	cuerpo.add_child(luz)
+	for lado in [-1.0, 1.0]:
+		var ala := _nodo(Vector3(lado * 0.08, 0.53, -0.02), _alas)
+		_caja(Vector3(lado * 0.08, 0, 0.08), Vector3(0.15, 0.04, 0.4), color.darkened(0.2), ala)
+		_caja(Vector3(lado * 0.07, 0.62, -0.36), Vector3(0.03, 0.22, 0.03), OSCURO).rotation.x = -0.6
+	_seis_patas(0.12, 0.28, [-0.14, 0.0, 0.14])
 
 
 func _escarabajo(color: Color) -> void:

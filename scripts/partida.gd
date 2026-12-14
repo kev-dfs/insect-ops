@@ -4,6 +4,7 @@ extends RefCounted
 const Config = preload("res://scripts/config.gd")
 const Mapa = preload("res://scripts/mapa.gd")
 const Insecto = preload("res://scripts/insecto.gd")
+const Nuevas = preload("res://scripts/habilidades_nuevas.gd")
 
 enum Fase { APUNTAR, DISPARO, RETIRADA, RESOLVER, CAMBIO, FIN }
 const SIN_RESULTADO := -1
@@ -22,6 +23,7 @@ var jugadores := 2
 var _ultimo := {}                # jugador -> último insecto suyo que jugó
 var _pausa := 0.0
 var _espera := 0.0
+var al_empezar := {}              # lo que le pasó al insecto del turno al empezar: veneno, pegado, encandilado
 
 
 func _init(lista: Array) -> void:
@@ -67,7 +69,12 @@ func gastar(arma: int) -> void:
 
 
 func usar_habilidad(mapa: Mapa, frente: Vector2, inclinacion: float) -> bool:
-	if not puede_habilidad() or not actual().usar_habilidad(mapa, frente, inclinacion):
+	if not puede_habilidad():
+		return false
+	var yo := actual()
+	var pudo := Nuevas.usar(yo, mapa, insectos, frente, inclinacion) if Nuevas.es_nuevo(yo.tipo) \
+		else yo.usar_habilidad(mapa, frente, inclinacion)
+	if not pudo:
 		return false
 	habilidad_usada = true
 	return true
@@ -133,7 +140,7 @@ func _cerrar() -> void:
 
 func _todos_quietos() -> bool:
 	return insectos.all(func(i: Insecto) -> bool:
-		return not i.vivo or (i.en_suelo and i.volando <= 0.0 and i.tunel.is_empty()
+		return not i.vivo or (i.en_suelo and i.volando <= 0.0 and i.tunel.is_empty() and not Nuevas.moviendose(i)
 			and Vector2(i.vel.x, i.vel.z).length() < 0.2))
 
 
@@ -168,11 +175,16 @@ func _siguiente_de(equipo: int) -> int:
 
 
 func _tomar(indice: int) -> void:
+	if activo < insectos.size():
+		Nuevas.terminar_turno(actual())   # se le pasan el pegado y el encandilado
 	activo = indice
 	_ultimo[actual().equipo] = indice
 	actual().caparazon = false   # dura hasta su próximo turno
 	habilidad_usada = false
 	escopetazos = 0
 	tiempo = Config.TURNO_SEGUNDOS
+	al_empezar = Nuevas.empezar_turno(actual())   # veneno
+	if actual().encandilado:
+		tiempo = maxf(Config.TURNO_SEGUNDOS - Config.DESTELLO_MENOS, Config.TURNO_MINIMO)
 	fase = Fase.CAMBIO
 	_pausa = Config.PAUSA_ENTRE_TURNOS

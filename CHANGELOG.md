@@ -4,6 +4,33 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+## [0.3.0] - 2026-12-14
+
+### Agregado
+
+- Cuatro insectos nuevos: Termita (roe madera y tierra), Abeja (vuelo rasante y aguijón con veneno), Araña (sube con su tela y atrapa) y Luciérnaga (destello que encandila y marca TNT y minas).
+- La Sala: todos eligen sus insectos en una sola pantalla, una columna por jugador, en cualquier orden, y marcan "¡Listo!". Los bots aparecen con su equipo. Después, "¡A la batalla!" muestra los equipos frente a frente. Queda lista para jugar en línea más adelante (cada columna tiene dueño, el anfitrión fija las reglas y el mapa se puede votar).
+- Conquista al ganar: junto al insecto con más vida sube un mástil y se iza una bandera del color del ganador, que flamea. Caen papelitos, el insecto salta de alegría, suena una fanfarria y la cámara gira alrededor. El panel final aparece después, a la derecha ("¡Rojo conquistó la isla!"), o antes con un clic.
+- Música hecha por código: un tema para el menú, uno para la partida y uno de tensión cuando sube el agua, con olas del mar de fondo. Ajustes tiene una barra aparte para la música.
+- Estadísticas en el historial (pestaña nueva y botón en la pantalla final): tabla por jugador, daño a rivales, daño por arma y vida de cada jugador turno a turno.
+- Vista previa del mapa desde arriba en la pestaña "Mapa y agua".
+- Historial corto con H: las últimas 5 jugadas quedan fijas arriba a la izquierda, medio transparentes, sin pausar el juego. El historial completo pasa a la tecla J.
+
+### Cambiado
+
+- Nuevo estilo "panel táctico" en menús, pausa, pantalla final, ajustes e historial: paneles oscuros con franja amarilla, un botón principal amarillo y los pasos "PASO 1 DE 3", "PASO 2 DE 3"…
+- "La partida" se ordena en tres pestañas (Armas, Reglas, Mapa y agua). Las armas son fichas con ícono que se encienden y apagan, y los números se eligen con barras por tramos: cada tramo vale lo mismo y la barra cuenta desde cero (los tramos bajo el mínimo se ven fijos). El tiempo del agua va solo con flechas.
+- Los tres pasos de "Nueva partida" usan un panel del mismo tamaño y en el mismo lugar, con títulos iguales. Con 8 jugadores ya no se sale de la pantalla.
+- Los insectos en la elección y en la ficha del turno se ven sobre un fondo más claro, con luz de contorno y un pedestal, así que los del equipo Negro se distinguen.
+- Ataque aéreo: en vez de la flecha grande, cada bomba muestra su zona de daño real (círculo rojo) y unas flechitas chicas que avanzan marcan el sentido.
+- El número de daño muestra el golpe completo, aunque la vida no baje de 0.
+- Un insecto que queda fuera explota al terminar el ataque, no en medio de una ráfaga.
+- La ficha del turno (abajo a la izquierda) pasa a ser una tarjeta compacta con una imagen fija del insecto, barra de vida y la habilidad con su tecla.
+
+- Al armar la partida basta con dejar cualquier arma marcada (antes había que dejar la bazuca o la metralleta). "Dejar TNT" sola no basta, y un aviso lo explica.
+- 12 colores para elegir (se suman Verde, Azul, Café y Gris): con 8 jugadores siempre quedan libres, y cambiar el color de uno ya no le cambia el color a otro.
+- La TNT escondida pasa al bloque "Mapa y agua", y los insectos por jugador pasan a la pantalla "La partida".
+
 ## [0.2.0] - 2026-12-14
 
 Primera beta: el prototipo pasa a llamarse Insect Ops.
@@ -42,6 +69,7 @@ Primera versión numerada del prototipo, todavía con el nombre provisorio "Bich
 - Radar, marcador, historial de la partida (H), sonido con volumen y pausa.
 - Versión visible en el menú principal.
 
-[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.2.0...HEAD
+[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/kev-dfs/insect-ops/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/kev-dfs/insect-ops/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/kev-dfs/insect-ops/releases/tag/v0.1.0

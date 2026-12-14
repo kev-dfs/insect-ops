@@ -69,6 +69,12 @@ func _opciones() -> void:
 	_ok(arregladas.armas.has(true), "sin ninguna arma, vuelven las de por defecto")
 	_ok(arregladas.jugadores.size() == 2, "con un solo jugador, vuelven los de por defecto")
 	_ok(arregladas.segundos == bien.segundos, "lo que venía bien se mantiene")
+	var solo_tnt := bien.duplicate(true)
+	solo_tnt.armas = [false, false, true, false, false, false, false, false]
+	_ok(Principal.validar(solo_tnt).armas == bien.armas, "solo «Dejar TNT» no basta: vuelven las de por defecto")
+	var solo_escopeta := bien.duplicate(true)
+	solo_escopeta.armas = [false, false, false, false, true, false, false, false]
+	_ok(Principal.validar(solo_escopeta).armas == solo_escopeta.armas, "con una sola arma (escopeta) se puede jugar")
 
 
 func _limpiar() -> void:
