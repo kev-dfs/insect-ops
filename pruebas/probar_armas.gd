@@ -16,6 +16,7 @@ func _init() -> void:
 	_tiro()
 	_metralleta()
 	_alcances()
+	_muerte()
 	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
 	quit(1 if fallas > 0 else 0)
 
@@ -24,6 +25,31 @@ func revisar(condicion: bool, que: String) -> void:
 	print(("  ok    " if condicion else "  FALLA ") + que)
 	if not condicion:
 		fallas += 1
+
+
+# Al morir, el insecto explota y deja un hueco que se ve en la tierra.
+func _muerte() -> void:
+	print("Explosión al morir")
+	var m := Mapa.new()
+	for x in range(4, 18):
+		for z in range(4, 18):
+			for y in 3:
+				m.poner(Vector3i(x, y, z), Mapa.TIERRA)
+	var antes := _solidos(m)
+	var res := Armas.explosion_muerte(m, [], Vector3(10.5, 3.2, 10.5))
+	var rotos := antes - _solidos(m)
+	revisar(rotos >= 8 and not m.solido(Vector3i(10, 2, 10)), "rompe la tierra bajo el insecto (%d bloques)" % rotos)
+	revisar(not res.escombros.is_empty(), "y salen escombros")
+
+
+func _solidos(m: Mapa) -> int:
+	var n := 0
+	for x in range(4, 18):
+		for z in range(4, 18):
+			for y in 3:
+				if m.solido(Vector3i(x, y, z)):
+					n += 1
+	return n
 
 
 func _llano() -> Mapa:

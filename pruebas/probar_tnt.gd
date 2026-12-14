@@ -29,6 +29,7 @@ func _correr_todo() -> void:
 	await _dejar()
 	await _muerte()
 	await _camara_muertes()
+	_camara_libre()
 	await _cadena()
 	await _colores()
 	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
@@ -163,6 +164,24 @@ func _plana() -> Juego:
 		i.en_suelo = true
 	_avanzar(juego, 2.0)
 	return juego
+
+
+# Un cerro entre la explosión y la toma de siempre: la cámara busca otro lado desde donde se vea.
+func _camara_libre() -> void:
+	print("Cámara sin cerros delante")
+	var juego := _plana()
+	var punto := Vector3(24.5, 1.0, 24.5)
+	revisar(juego.vista_libre(punto, punto + Vector3(5, 6, 5)).is_equal_approx(punto + Vector3(5, 6, 5)),
+		"sin nada delante, usa la toma pedida")
+	for x in range(26, 31):
+		for z in range(26, 31):
+			for y in range(1, 12):
+				juego.mapa.poner(Vector3i(x, y, z), Mapa.TIERRA)
+	var p := juego.vista_libre(punto, punto + Vector3(5, 6, 5))
+	var ojo := punto + Vector3.UP * 0.5
+	revisar(juego.mapa.rayo(ojo, p - ojo, (p - ojo).length()).is_empty() and not juego.mapa.solido(Vector3i(p.floor())),
+		"con un cerro delante, la cámara se va a otro lado y la explosión se ve (%s)" % str(p))
+	juego.queue_free()
 
 
 func _avanzar(juego: Juego, segundos: float) -> void:

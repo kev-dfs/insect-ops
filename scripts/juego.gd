@@ -663,7 +663,7 @@ func _avanzar_muertes(delta: float) -> void:
 			return
 		_muertes.erase(m)
 		i.por_explotar = false
-		var centro := i.pos + Vector3.UP * 0.4
+		var centro := i.pos + Vector3.UP * 0.2   # a la altura de las patas: el hueco se nota en el suelo
 		var res := Armas.explosion_muerte(mapa, insectos, centro)
 		Sonidos.tocar("explosion")
 		efectos.destello(centro, Config.MUERTE_ALCANCE)
@@ -854,7 +854,7 @@ func _elegir_toma() -> Dictionary:
 		if _impacto > 0.0:
 			return _toma_impacto
 		if granada != null:
-			return {"posicion": _despejar(granada.pos + Vector3(4.0, 5.0, 4.0)), "mirar": granada.pos}
+			return {"posicion": vista_libre(granada.pos, granada.pos + Vector3(4.0, 5.0, 4.0)), "mirar": granada.pos}
 		if proyectil != null:
 			var rumbo := Vector3(proyectil.vel.x, 0, proyectil.vel.z).normalized()
 			return {"posicion": _despejar(proyectil.pos - rumbo * 6.0 + Vector3.UP * 3.5), "mirar": proyectil.pos}
@@ -881,15 +881,40 @@ func _despejar(p: Vector3) -> Vector3:
 	return p
 
 
+## Dónde poner la cámara para ver `punto` sin que un cerro lo tape. Prueba primero `desde`; si algo
+## tapa, da la vuelta alrededor del punto (8 lados, a la misma distancia) y, si no, sube más.
+func vista_libre(punto: Vector3, desde: Vector3) -> Vector3:
+	var ojo := punto + Vector3.UP * 0.5   # se mira al insecto o a la explosión, no al suelo
+	var lejos := Vector2(desde.x - punto.x, desde.z - punto.z)
+	var alto := desde.y - punto.y
+	var radio := maxf(lejos.length(), 3.0)
+	var angulo := lejos.angle()
+	var mejor := _despejar(desde)
+	var mejor_libre := -1.0
+	for subir in [0.0, 4.0, 9.0]:
+		for k in 8:
+			# 0, +45°, -45°, +90°, -90°…: lo más parecido a la toma pedida primero.
+			var giro := angulo + (ceili(k / 2.0) * (1 if k % 2 == 1 else -1)) * PI / 4.0
+			var p := _despejar(punto + Vector3(cos(giro) * radio, alto + subir, sin(giro) * radio))
+			var hacia := p - ojo
+			var golpe := mapa.rayo(ojo, hacia, hacia.length())
+			if golpe.is_empty():
+				return p
+			if golpe.distancia > mejor_libre:   # si todo tapa, la que deja ver más
+				mejor_libre = golpe.distancia
+				mejor = p
+	return mejor
+
+
 ## La cámara muestra algo que pasa solo, a cualquiera que juegue. Si ya mostraba algo, sigue con lo nuevo
 ## y alarga la espera; el turno no cambia hasta que termine.
 func _mirar_suceso(punto: Vector3, desde: Vector3, segundos: float) -> void:
-	_toma_suceso = {"posicion": _despejar(desde), "mirar": punto}
+	_toma_suceso = {"posicion": vista_libre(punto, desde), "mirar": punto}
 	_suceso = maxf(_suceso, segundos)
 
 
 func _quedarse_mirando(punto: Vector3, desde: Vector3, segundos: float) -> void:
-	_toma_impacto = {"posicion": _despejar(desde), "mirar": punto}
+	_toma_impacto = {"posicion": vista_libre(punto, desde), "mirar": punto}
 	_impacto = segundos
 
 

@@ -15,6 +15,10 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 - El túnel de la hormiga mide 2 bloques de alto, así que la cámara cabe detrás de ella. Si el cerro es ancho, sigue hasta salir por el otro lado (hasta 10 bloques); si ni así sale, queda de 5 como antes.
 
+### Arreglado
+
+- La explosión de un insecto al morir ahora rompe el terreno de verdad: el hueco pasa de 1 a 1,8 bloques de radio, a la altura de las patas.
+- Las tomas de explosiones buscan un ángulo libre: si un cerro tapa la vista, la cámara da la vuelta alrededor del punto o sube.
 
 ## [0.8.0] - 2026-12-14
 
