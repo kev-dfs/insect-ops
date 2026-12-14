@@ -84,7 +84,8 @@ La primera vez, Godot crea la carpeta `.godot/` (caché de importación, ignorad
 | Archivo | Qué hace |
 |---|---|
 | `JUGAR.bat` | Abre el juego en el menú principal. |
-| `PROBAR.bat` | Corre las 9 pruebas automáticas sin ventana (demora unos minutos). |
+| `PROBAR.bat` | Corre todas las pruebas automáticas sin ventana (cada `pruebas/probar_*.gd`; demora unos minutos). |
+| `JUGAR_RED.bat` | Prueba del juego en red: abre dos ventanas, el anfitrión y un invitado conectado a él. Con `JUGAR_RED.bat anfitrion` abre solo el anfitrión; con `JUGAR_RED.bat 100.64.1.2` se une a esa dirección. |
 | `VER_BOTS.bat` | Parte de inmediato una partida de 4 bots (2 insectos c/u, mapa al azar, el agua sube pronto). Para mirar y escuchar. |
 | `VER_MAPA.bat` | Visor del mapa más grande (8 jugadores × 4 insectos). Herramienta de diseño, no es parte del juego. |
 
@@ -109,6 +110,8 @@ Opciones propias del juego (van después de `--`, separadas de las de Godot):
 | `-- --ver-mapa` | Visor del mapa grande (lo mismo que `VER_MAPA.bat`). |
 | `-- --captura=carpeta` | Juega solo con teclas y clics simulados y guarda capturas en `carpeta` (ver `scripts/recorrido.gd`). |
 | `-- --captura-menu=carpeta` | Recorre el menú con clics simulados, arma una partida y guarda capturas. |
+| `-- --anfitrion` | Juego en red: espera a un invitado (puerto 24680) y parte una partida de prueba con él y un bot. |
+| `-- --unirse=dirección` | Juego en red: se une al anfitrión de esa dirección. |
 
 Ejemplo: `& $G --path . -- --espectar`
 
@@ -132,6 +135,11 @@ Las pruebas están en `pruebas/` y corren las reglas del juego sin ventana (`--h
 | `probar_tnt.gd` | TNT enterrada y explosiones en cadena. |
 | `probar_registro.gd` | El historial: líneas con tipo, avisos con íconos, filtros, resumen y ayuda F1. |
 | `probar_bitacora.gd` | El registro de errores en archivo y la revisión de las opciones de partida. |
+| `probar_insectos_nuevos.gd` | Termita, Abeja, Araña y Luciérnaga: habilidades, ataques y avisos. |
+| `probar_musica.gd` | La música hecha por código y su volumen. |
+| `probar_sala.gd` | La Sala: elegir en paralelo, permisos, "¡Listo!" y votación de mapa. |
+| `probar_principal.gd` | Del menú a la partida (reglas, colores, insectos alternados), opciones raras, horario del agua, volumen guardado, marcador e historial. |
+| `probar_red.gd` | Juego en red: dos partidas conectadas por ENet en el mismo programa calculan exactamente lo mismo. |
 
 Correr todas: doble clic en `PROBAR.bat`. Correr una sola:
 

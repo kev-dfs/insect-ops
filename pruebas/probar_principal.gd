@@ -1,0 +1,170 @@
+extends SceneTree
+## Pruebas de lo que une el menú con la partida y de piezas chicas que no tenían prueba:
+## opciones de partida, equipos alternados, horario del agua, volumen guardado, marcador e historial.
+
+const Config = preload("res://scripts/config.gd")
+const Principal = preload("res://scripts/principal.gd")
+const Menu = preload("res://scripts/menu.gd")
+const Juego = preload("res://scripts/juego.gd")
+const Insecto = preload("res://scripts/insecto.gd")
+const Registro = preload("res://scripts/registro.gd")
+const Marcador = preload("res://scripts/marcador.gd")
+const Sonidos = preload("res://scripts/sonidos.gd")
+
+var fallas := 0
+
+
+func _initialize() -> void:
+	_correr()
+
+
+func _correr() -> void:
+	await process_frame   # para que la pantalla ya exista
+	_opciones_raras()
+	_jugar()
+	_agua()
+	_volumen()
+	_marcador()
+	_historial()
+	await process_frame   # que se borre lo que quedó en la pantalla
+	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
+	quit(1 if fallas > 0 else 0)
+
+
+func revisar(condicion: bool, que: String) -> void:
+	print(("  ok    " if condicion else "  FALLA ") + que)
+	if not condicion:
+		fallas += 1
+
+
+func _opciones_raras() -> void:
+	print("Opciones de partida que llegan mal (del menú guardado o de la red)")
+	var o := Menu.por_defecto()
+	o.jugadores[0].nivel = 7
+	o.jugadores[1].color = 99
+	var bien := Principal.validar(o)
+	revisar(bien.jugadores[0].nivel == 1, "un nivel de bot que no existe vuelve a Normal")
+	revisar(bien.jugadores[1].color == 1, "un color que no existe vuelve al de su lugar")
+	o = Menu.por_defecto()
+	o.equipos = [[0, 1, 2], [3, 4]]
+	revisar(not Principal.validar(o).has("equipos"), "si a un jugador le faltan insectos, los equipos se arman al azar")
+	o.equipos = [[0, 1, 2], [3, 4, 8]]
+	revisar(not Principal.validar(o).has("equipos"), "un insecto que no existe (el 9.º) no pasa")
+	o.equipos = [[0, 1, 2], [5, 6, 7]]
+	revisar(Principal.validar(o).equipos == o.equipos, "equipos bien elegidos se mantienen")
+
+
+func _jugar() -> void:
+	print("Del menú a la partida")
+	var p := Principal.new()
+	var o := Menu.por_defecto()
+	o.jugadores = [{"bot": false, "nivel": 1, "color": 4}, {"bot": true, "nivel": 2, "color": 0},
+		{"bot": true, "nivel": 0, "color": 7}]
+	o.insectos = 2
+	o.vida = 150
+	o.segundos = 45
+	o.agua = 300
+	o.cada = 40
+	o.equipos = [[0, 1], [2, 3], [4, 5]]
+	o.semilla = 1234
+	p.jugar(o)
+	var j: Juego = p.juego
+	revisar(Config.POR_EQUIPO == 2 and Config.VIDA_BASE == 150 and Config.TURNO_SEGUNDOS == 45.0,
+		"las reglas elegidas pasan a la partida")
+	revisar(Config.AGUA_DESDE == 300.0 and Config.AGUA_CADA == 40.0, "el agua sube cuando se eligió")
+	revisar(Config.COLORES_EQUIPO[0] == Config.PALETA_COLORES[4] and Config.COLORES_EQUIPO[2] == Config.PALETA_COLORES[7],
+		"cada jugador tiene el color que eligió")
+	revisar(j.equipos_bot == [false, true, true] and j.niveles_bot == [1, 2, 0], "quién es bot y su nivel")
+	revisar(j.tipos_elegidos == [0, 2, 4, 1, 3, 5], "los insectos van alternados: uno de cada jugador, y de nuevo")
+	revisar(j.semilla == 1234 and j.red == null, "la semilla elegida pasa a la partida (sin red)")
+	p.free()   # se lleva la partida, que es su hija
+
+
+func _agua() -> void:
+	print("Horario del agua")
+	var j := Juego.new()
+	Config.AGUA_DESDE = 300.0
+	Config.AGUA_CADA = 40.0
+	revisar(j._hora_nivel(1) == 300.0 and j._hora_nivel(2) == 340.0 and j._hora_nivel(4) == 420.0,
+		"nivel 1 a los 5:00 y después uno cada 40 s")
+	j.free()
+
+
+func _volumen() -> void:
+	print("Volumen guardado")
+	var antes := FileAccess.get_file_as_string(Sonidos.AJUSTES) if FileAccess.file_exists(Sonidos.AJUSTES) else ""
+	var vol := Sonidos.volumen
+	var mus := Sonidos.volumen_musica
+	Sonidos.cambiar_volumen(130)
+	revisar(Sonidos.volumen == 100, "el volumen no pasa de 100")
+	Sonidos.cambiar_volumen(35)
+	Sonidos.cambiar_musica(-5)
+	revisar(Sonidos.volumen_musica == 0, "la música no baja de 0")
+	var cfg := ConfigFile.new()
+	cfg.load(Sonidos.AJUSTES)
+	revisar(cfg.get_value("sonido", "volumen") == 35 and cfg.get_value("sonido", "musica") == 0,
+		"queda guardado para la próxima vez")
+	var s := Sonidos.new()
+	revisar(s._leer(cfg, "volumen", 80) == 35, "al abrir el juego se lee lo guardado")
+	cfg.set_value("sonido", "volumen", "fuerte")
+	revisar(s._leer(cfg, "volumen", 80) == 80, "si lo guardado está roto, se usa el de antes")
+	s.free()
+	Sonidos.pedidos.clear()
+	Sonidos.tocar("explosion")
+	Sonidos.tocar("explosion")
+	revisar(Sonidos.pedidos.get("explosion", 0) == 2, "se cuenta cada sonido pedido")
+	# Deja todo como estaba.
+	Sonidos.volumen = vol
+	Sonidos.volumen_musica = mus
+	if antes == "":
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Sonidos.AJUSTES))
+	else:
+		var f := FileAccess.open(Sonidos.AJUSTES, FileAccess.WRITE)
+		f.store_string(antes)
+		f.close()
+
+
+func _equipo_de_prueba() -> Array:
+	var lista := []
+	for e in 3:
+		for t in 2:
+			var i := Insecto.new(t + e, e, Vector3(e * 4, 10, t * 4))
+			i.vida = 100
+			lista.append(i)
+	return lista
+
+
+func _marcador() -> void:
+	print("Marcador")
+	var lista := _equipo_de_prueba()
+	var m := Marcador.new()
+	root.add_child(m)   # se ubica en la pantalla
+	m.preparar(lista)
+	lista[0].vida = 40
+	lista[1].vivo = false
+	lista[3].vida = 0
+	var filas := m.resumen()
+	revisar(filas.size() == 3, "una fila por jugador")
+	revisar(filas[0].total == 40 and filas[0].vivos == 1, "el jugador 1 tiene 40 de vida y un insecto en juego")
+	revisar(filas[0].insectos == [[40, 100], [0, 100]], "cada tramo es [vida, máximo]; el que quedó fuera cuenta 0")
+	revisar(filas[2].total == 200 and filas[2].vivos == 2, "el jugador 3 está entero")
+	m.queue_free()
+
+
+func _historial() -> void:
+	print("Historial")
+	var lista := _equipo_de_prueba()
+	var r := Registro.new()
+	r.preparar(lista)
+	lista[2].vida = 30
+	lista[5].por_explotar = true
+	revisar(r.vidas() == [200, 130, 100], "vida por jugador; quien está por explotar ya no cuenta")
+	r.dano(12.0, lista[0], lista[2], 70, "bazuca")
+	var linea: Dictionary = r.lineas.back()
+	revisar(Registro.de_jugador(linea, 0) and Registro.de_jugador(linea, 1) and not Registro.de_jugador(linea, 2),
+		"el daño tiene que ver con quien pega y con quien lo recibe, no con el tercero")
+	revisar(Registro.hora(0) == "0:00" and Registro.hora(75) == "1:15" and Registro.hora(600) == "10:00", "la hora de la partida")
+	Config.usar_colores([6, 1, 2])
+	revisar(Registro.color_de(0).get_luminance() > 0.25, "el negro se cambia por gris para que se lea")
+	revisar(Registro.color_de(1) == Config.PALETA_COLORES[1], "los demás colores quedan iguales")
+	Config.usar_colores([0, 1, 2])
