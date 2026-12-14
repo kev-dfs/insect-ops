@@ -192,6 +192,7 @@ static func crear_todos() -> Dictionary:
 		"habilidad": _crear(azar, 0.28, 0.35, 420.0, 1100.0, 0.05, 0.5),
 		"turno": _notas([523.0, 784.0], 0.11, 0.30),
 		"fin": _notas([523.0, 659.0, 784.0, 1047.0], 0.17, 0.35),
+		"logro": _notas([784.0, 1175.0], 0.09, 0.32),   # una tarea cumplida (tutorial)
 		"clic": _crear(azar, 0.05, 0.30, 880.0, 660.0, 0.0, 1.0),
 	}
 

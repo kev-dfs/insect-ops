@@ -30,6 +30,8 @@ var _tipos := {}               # insectos que ya jugaste
 var _lista := VBoxContainer.new()
 var _filas: Array[Label] = []
 var _selector_visto := false   # abrió la ventana de armas en este paso
+var final: PanelContainer      # "¡Terminaste el tutorial!", con Seguir practicando y Volver al menú
+var botones := {}              # nombre -> Button (pruebas)
 
 
 ## Las opciones de una partida de práctica: tú con los 8 insectos contra 8 muñecos.
@@ -91,8 +93,8 @@ func _process(_delta: float) -> void:
 		_inicio.pos = yo.pos
 		_inicio.giro = juego.giro
 	if _cumplido(PASOS[paso][1]):
-		Sonidos.tocar("clic")
 		paso += 1
+		Sonidos.tocar("fin" if terminado() else "logro")
 		_empezar_paso()
 
 
@@ -107,7 +109,46 @@ func _empezar_paso() -> void:
 		_filas[k].add_theme_color_override("font_color",
 			Estilo.APAGADO if hecho else (Estilo.AMARILLO if k == paso else Color.WHITE))
 	if terminado():
-		juego._avisar("¡Listo! Ya sabes lo básico. Sigue practicando o vuelve al menú con Esc")
+		_mostrar_final()
+
+
+# El cierre: un panel al centro. Se puede seguir practicando (el panel se va) o volver al menú.
+func _mostrar_final() -> void:
+	(_lista.get_child(0) as Label).text = "TUTORIAL TERMINADO ✔"
+	final = PanelContainer.new()
+	final.add_theme_stylebox_override("panel", Estilo.panel(26))
+	final.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	final.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	final.grow_vertical = Control.GROW_DIRECTION_BOTH
+	add_child(final)
+	var columna := VBoxContainer.new()
+	columna.add_theme_constant_override("separation", 14)
+	final.add_child(columna)
+	for linea in [["¡Terminaste el tutorial!", 34, Estilo.AMARILLO],
+			["Ya sabes moverte, apuntar, cambiar de arma y usar las habilidades.", 17, Color.WHITE],
+			["Ahora prueba una partida contra bots, la Historia o juega en línea con amigos.", 15, Estilo.GRIS]]:
+		var t := Label.new()
+		t.text = linea[0]
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t.add_theme_font_size_override("font_size", linea[1])
+		t.add_theme_color_override("font_color", linea[2])
+		columna.add_child(t)
+	var fila := HBoxContainer.new()
+	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila.add_theme_constant_override("separation", 16)
+	columna.add_child(fila)
+	for b in [["seguir", "Seguir practicando", func() -> void:
+				final.visible = false],
+			["menu", "Volver al menú", func() -> void: juego.salir_al_menu.emit()]]:
+		var boton := Button.new()
+		boton.text = b[1]
+		boton.add_theme_font_size_override("font_size", 20)
+		Estilo.boton(boton, "seguir" if b[0] == "seguir" else "volver_menu")   # Seguir, amarillo
+		boton.pressed.connect(Sonidos.tocar.bind("clic"))
+		boton.pressed.connect(b[2])
+		fila.add_child(boton)
+		botones[b[0]] = boton
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _nuevos(sonido: String) -> int:

@@ -83,6 +83,11 @@ func _correr() -> void:
 		_tecla(KEY_ENTER)
 		await _pasos(j, 5)
 	revisar(t.terminado(), "con 4 insectos distintos probados, termina")
+	revisar(t.final != null and t.final.visible, "al terminar sale el panel «¡Terminaste el tutorial!»")
+	revisar(Sonidos.pedidos.get("logro", 0) >= 5 and Sonidos.pedidos.get("fin", 0) >= 1,
+		"cada tarea cumplida suena (%d) y el final también" % Sonidos.pedidos.get("logro", 0))
+	t.botones["seguir"].pressed.emit()
+	revisar(not t.final.visible, "«Seguir practicando» cierra el panel y la partida sigue")
 	p.queue_free()
 	await process_frame
 	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
