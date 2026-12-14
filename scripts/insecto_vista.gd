@@ -29,6 +29,11 @@ var _materiales := {}
 var _tiempo := 0.0
 var _embestida := Vector3.ZERO   # hacia dónde se lanza al atacar sin arma
 var _impulso := 0.0              # lo que queda de esa embestida
+# El salto: se estira al despegar, recoge o abre las patas en el aire y se aplasta al caer.
+var _estiron := 0.0              # 1 al despegar, baja a 0
+var _aplaste := 0.0              # 1 al aterrizar fuerte, baja a 0
+var _en_aire := 0.0              # segundos en el aire
+var _caida := 0.0                # lo más rápido que iba bajando (para saber cuánto aplastarse)
 
 
 func _init(i: Insecto) -> void:
@@ -103,9 +108,20 @@ func actualizar(delta: float, camina: bool, en_mapa := false, es_activo := false
 	if _hilo != null:
 		_dibujar_hilo()
 	_tiempo += delta
+	_animar_salto(delta)
 	for k in _patas.size():
-		var vaiven := sin(_tiempo * 16.0 + k * PI) * 0.45 if camina else 0.0
-		_patas[k].rotation.x = vaiven
+		var lado := -1.0 if _patas[k].position.x < 0 else 1.0
+		var vaiven := sin(_tiempo * 16.0 + k * PI) * 0.45 if camina and insecto.en_suelo else 0.0
+		var abrir := 0.0    # + abre las patas hacia afuera (rodillas dobladas); - las junta bajo el cuerpo
+		var atras := 0.0
+		if not insecto.en_suelo and _en_aire > 0.05:
+			var subiendo := clampf(insecto.vel.y / 6.0, -1.0, 1.0)
+			abrir = -0.25 * maxf(subiendo, 0.0) + 0.4 * maxf(-subiendo, 0.0)   # sube recogido, baja abierto (y adelante)
+			atras = 0.5 * maxf(subiendo, 0.0) - 0.45 * maxf(-subiendo, 0.0)   # al bajar, las estira adelante buscando el suelo
+		abrir += 0.55 * _aplaste - 0.3 * _estiron
+		atras += 0.35 * _estiron
+		_patas[k].rotation.x = vaiven - atras   # rotation.x positivo lleva el pie hacia adelante
+		_patas[k].rotation.z = lado * abrir
 	for k in _alas.size():
 		var lado := -1.0 if _alas[k].position.x < 0 else 1.0
 		var aleteo := 0.35 if not insecto.en_suelo else 0.08
@@ -209,6 +225,26 @@ func _caja(donde: Vector3, tam: Vector3, color: Color, padre: Node3D = cuerpo) -
 	n.position = donde
 	padre.add_child(n)
 	return n
+
+
+# Estirarse al despegar y aplastarse al caer, en el cuerpo entero (las patas, en actualizar).
+func _animar_salto(delta: float) -> void:
+	if insecto.en_suelo:
+		if _en_aire > 0.15:   # aterrizó (no cuenta un escalón)
+			_aplaste = clampf(_caida / 9.0, 0.35, 1.0)
+		_en_aire = 0.0
+		_caida = 0.0
+	else:
+		if _en_aire == 0.0 and insecto.vel.y > 1.0:   # despegó
+			_estiron = clampf(insecto.vel.y / 8.0, 0.5, 1.0)
+		_en_aire += delta
+		_caida = maxf(_caida, -insecto.vel.y)
+	_estiron = maxf(_estiron - delta * 3.5, 0.0)
+	_aplaste = maxf(_aplaste - delta * 4.0, 0.0)
+	var a := sin(_aplaste * PI * 0.5)   # sale rápido y vuelve suave
+	var e := sin(_estiron * PI * 0.5)
+	cuerpo.scale = Vector3(1.0 + 0.16 * a - 0.08 * e, 1.0 - 0.24 * a + 0.16 * e, 1.0 + 0.16 * a - 0.08 * e)
+	cuerpo.position.y = -0.1 * a
 
 
 func _nodo(donde: Vector3, lista: Array[Node3D]) -> Node3D:

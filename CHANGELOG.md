@@ -6,6 +6,7 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ### Cambiado
 
+- Los insectos ya no saltan tiesos: se estiran al despegar, recogen y estiran las patas en el aire y se aplastan un momento al caer.
 - La vida sobre cada insecto ya no es un número grande: ahora es un número más chico con una barra del color del equipo debajo, que se vacía a medida que pierde vida.
 - Pantalla de inicio más compacta: la frase va bajo el nombre, Historia, Nueva partida y Tutorial quedan en una fila con ícono, y Ajustes y Salir pasan a íconos (engranaje y apagar) abajo a la derecha.
 - En la Sala, cada insecto muestra su vida (con una barrita para comparar) y su habilidad sin pasar el mouse. El botón "¡Listo!" se pone amarillo cuando el equipo está completo y, mientras falta, dice cuántos quedan por elegir.
