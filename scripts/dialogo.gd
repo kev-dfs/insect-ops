@@ -25,7 +25,7 @@ var _cigarra := Label.new()
 var _colores := {}         # quién -> [tipo, equipo] del retrato
 
 
-## `lineas`: [quién, texto]. Quién es "cigarra", "colonia" o el nombre de un insecto (tuyo).
+## `lineas`: [quién, texto]. Quién es "cigarra", "colonia", "reina", "langosta" o el nombre de un insecto (tuyo).
 func _init(las_lineas: Array) -> void:
 	lineas = las_lineas
 	layer = 6
@@ -96,10 +96,12 @@ func _mostrar() -> void:
 		return
 	var tipo := Config.NOMBRES.find(quien)
 	var equipo := 0
-	if quien == "colonia":
-		tipo = Config.NOMBRES.find("Hormiga")
+	var rivales := {"colonia": ["Hormiga", "Gran Colonia"], "reina": ["Hormiga", "La Reina"],
+		"langosta": ["Saltamontes", "La Langosta"]}
+	if rivales.has(quien):
+		tipo = Config.NOMBRES.find(rivales[quien][0])
 		equipo = 1
-		_nombre.text = "Gran Colonia"
+		_nombre.text = rivales[quien][1]
 	else:
 		_nombre.text = quien
 	_nombre.add_theme_color_override("font_color", Estilo.legible(Config.COLORES_EQUIPO[equipo]))

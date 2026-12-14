@@ -5,7 +5,7 @@ Insectos de 2 a 8 jugadores se enfrentan por turnos en una isla de cubos que se 
 Necesita **Godot 4.7.2** en Windows. Se instala una vez, desde una terminal: `winget install GodotEngine.GodotEngine --version 4.7.2`.
 
 - **Jugar:** doble clic en `JUGAR.bat`.
-- **Modo historia:** en el menú, **Historia**. "La Gran Colonia": misiones con objetivos y hasta 3 estrellas cada una. Por ahora está el capítulo 1 (Llanura, 3 misiones); el progreso queda guardado.
+- **Modo historia:** en el menú, **Historia**. "La Gran Colonia": misiones con objetivos y hasta 3 estrellas cada una. Son 6 capítulos (uno por mapa) con 18 misiones y dos jefes; cada 3 estrellas ganas una muda (+10 de vida para un insecto, solo en la historia). El progreso queda guardado.
 - **Aprender a jugar:** en el menú, **Tutorial**. Practicas con tus 8 insectos contra muñecos que no atacan; a la izquierda hay una lista de cosas por probar que se marcan solas.
 - **Correr las pruebas automáticas:** doble clic en `PROBAR.bat` (demora unos minutos).
 - **Mirar el mapa grande:** doble clic en `VER_MAPA.bat`.

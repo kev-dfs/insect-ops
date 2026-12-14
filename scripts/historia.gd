@@ -1,5 +1,5 @@
 extends RefCounted
-## El progreso del modo historia: qué misiones ganaste y con cuántas estrellas.
+## El progreso del modo historia: qué misiones ganaste, con cuántas estrellas y las mudas.
 ## Se guarda en user://guardado/historia.json (la carpeta que Steam Cloud copiará).
 ## También arma las opciones de partida de una misión.
 
@@ -11,13 +11,16 @@ const COLOR_TUYO := 8       # Verde
 const COLOR_COLONIA := 10   # Café
 const NOMBRE_TUYO := "Isla"
 const NOMBRE_COLONIA := "Colonia"   # corto: cabe en el marcador
+const ESTRELLAS_POR_MUDA := 3
+const MUDAS_POR_INSECTO := 3
+const VIDA_POR_MUDA := 10
 
 static var ruta := "user://guardado/historia.json"   # las pruebas usan otra
 
 
-## { misiones: { id: { estrellas } } }. Si el archivo no está o viene roto, progreso vacío.
+## { misiones: { id: { estrellas } }, mudas: { "tipo": cuantas } }. Si el archivo no está o viene roto, progreso vacío.
 static func cargar() -> Dictionary:
-	var vacio := {"misiones": {}}
+	var vacio := {"misiones": {}, "mudas": {}}
 	if not FileAccess.file_exists(ruta):
 		return vacio
 	var json := JSON.new()   # con un objeto JSON, un archivo roto no deja un ERROR en el registro
@@ -26,6 +29,8 @@ static func cargar() -> Dictionary:
 	if not bien or not datos is Dictionary or not datos.get("misiones") is Dictionary:
 		Bitacora.anotar("AVISO el progreso de la historia venía roto; se parte de cero")
 		return vacio
+	if not datos.get("mudas") is Dictionary:
+		datos["mudas"] = {}
 	return datos
 
 
@@ -61,6 +66,57 @@ static func registrar(id: String, cuantas: int) -> Dictionary:
 	guardar(datos)
 	Bitacora.anotar("Historia: misión %s ganada con %d estrellas (antes %d)" % [id, cuantas, antes])
 	return datos
+
+
+static func total_estrellas(datos: Dictionary) -> int:
+	var total := 0
+	for id in datos.misiones:
+		total += estrellas(datos, id)
+	return total
+
+
+## Mudas: cada 3 estrellas se gana una para darle a un insecto (hasta 3 por insecto).
+## Cada muda le da +10 de vida, solo en el modo historia.
+static func mudas(datos: Dictionary, tipo: int) -> int:
+	return int(datos.get("mudas", {}).get(str(tipo), 0))
+
+
+static func mudas_ganadas(datos: Dictionary) -> int:
+	return total_estrellas(datos) / ESTRELLAS_POR_MUDA
+
+
+static func mudas_libres(datos: Dictionary) -> int:
+	var dadas := 0
+	for k in datos.get("mudas", {}):
+		dadas += int(datos.mudas[k])
+	return maxi(mudas_ganadas(datos) - dadas, 0)
+
+
+static func vida_extra(datos: Dictionary, tipo: int) -> int:
+	return mudas(datos, tipo) * VIDA_POR_MUDA
+
+
+## Le da una muda a un insecto si hay libres y no tiene las 3. Devuelve si se pudo.
+static func dar_muda(tipo: int) -> bool:
+	var datos := cargar()
+	if mudas_libres(datos) <= 0 or mudas(datos, tipo) >= MUDAS_POR_INSECTO:
+		return false
+	datos.mudas[str(tipo)] = mudas(datos, tipo) + 1
+	guardar(datos)
+	Bitacora.anotar("Historia: muda para %s (ahora %d)" % [Config.NOMBRES[tipo], mudas(datos, tipo)])
+	return true
+
+
+## Los insectos que ya se sumaron al equipo: los de las misiones que ganaste.
+static func insectos_ganados(datos: Dictionary) -> Array:
+	var lista := []
+	for id in Misiones.orden():
+		if ganada(datos, id):
+			for t in Misiones.mision(id).tuyos:
+				if not t in lista:
+					lista.append(t)
+	lista.sort()
+	return lista
 
 
 ## Las opciones de partida de una misión (las lee principal.gd, como las del tutorial).

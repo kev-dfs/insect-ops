@@ -4,6 +4,11 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Agregado
+
+- Modo historia completo: 6 capítulos, uno por mapa, con 3 misiones cada uno (18 en total). Cada capítulo suma un insecto y armas nuevas. Además de eliminar, botar al agua y proteger el hormiguero, hay misiones de aguantar una emboscada, llegar a la cima o al otro lado de la isla, rescatar a la Abeja, sacar a la Libélula de una jaula de hielo, cruzar un campo minado, proteger un refugio, destruir depósitos y aguantar un incendio. Dos jefes: la Langosta (un saltamontes gigante que llama refuerzos) y la Reina, escondida en una casa de metal.
+- Mudas en el modo historia: cada 3 estrellas ganas una para darle +10 de vida a un insecto (hasta 3 por insecto), en la ventana **Mudas** de la pantalla Historia. Solo valen en la historia.
+
 ## [0.5.0] - 2026-12-14
 
 ### Cambiado

@@ -1,7 +1,9 @@
 extends CanvasLayer
 ## Una misión del modo historia en curso. Se cuelga de la partida (como el tutorial) y:
-## - prepara lo propio de la misión (vida de los rivales, hormiguero que proteger);
-## - muestra el objetivo arriba a la izquierda y lo va contando;
+## - prepara lo propio de la misión: vida de cada bando, mudas, bloques que proteger o romper,
+##   la meta, minas, jefes;
+## - muestra el objetivo bajo el reloj y lo va contando;
+## - hace pasar lo que la misión trae por turno (refuerzos, fuego);
 ## - decide si se ganó o se perdió (y le pide a la partida que termine);
 ## - cuenta las estrellas, guarda el progreso y muestra los diálogos y el resultado.
 
@@ -12,6 +14,8 @@ const Config = preload("res://scripts/config.gd")
 const Mapa = preload("res://scripts/mapa.gd")
 const Partida = preload("res://scripts/partida.gd")
 const Insecto = preload("res://scripts/insecto.gd")
+const InsectoVista = preload("res://scripts/insecto_vista.gd")
+const Armas = preload("res://scripts/armas.gd")
 const Estilo = preload("res://scripts/estilo.gd")
 const Sonidos = preload("res://scripts/sonidos.gd")
 const Misiones = preload("res://scripts/misiones.gd")
@@ -20,14 +24,18 @@ const Dialogo = preload("res://scripts/dialogo.gd")
 
 const TUYO := 0
 const COLONIA := 1
-const ALTO_HORMIGUERO := 2
+const EN_LA_META := 1.8        # bloques: a esta distancia (en el suelo) ya llegaste
+const COLOR_META := Color(0.35, 0.95, 1.0)
 
 var juego: Node
 var id := ""
 var datos := {}                 # la misión, de misiones.gd
 var turnos := 0                 # turnos tuyos que han empezado
 var ahogados := 0               # rivales que cayeron al agua
-var hormiguero: Array[Vector3i] = []
+var bloques: Array[Vector3i] = []   # los que hay que proteger o romper (hormiguero, depósitos, jaula)
+var meta := Vector3.INF         # adonde hay que llegar (llegar y rescatar)
+var jefe: Insecto               # el rival que hay que vencer en las misiones de jefe
+var refuerzos := 0              # insectos que han llegado a mitad de partida
 var ganada := false
 var motivo := ""                # por qué se perdió
 var estrellas: Array[bool] = [] # una por estrella: ganar y los dos desafíos
@@ -46,8 +54,10 @@ var _detalle := VBoxContainer.new()
 var _objetivo := Label.new()
 var _desafios: Array[Label] = []
 var _panel: Control
-var _marcas: Array[MeshInstance3D] = []
-var _rotulo: Label3D
+var _marcas: Array[MeshInstance3D] = []   # una por bloque de `bloques`
+var _decorado: Array[Node3D] = []         # meta, insecto atrapado, rótulos
+var _atrapado: Node3D                     # el insecto que hay que rescatar (solo se ve)
+var _azar := RandomNumberGenerator.new()
 
 
 func _init(el_juego: Node, la_mision: String) -> void:
@@ -56,15 +66,20 @@ func _init(el_juego: Node, la_mision: String) -> void:
 	datos = Misiones.mision(id)
 	name = "Mision"
 	layer = 5
+	_azar.seed = datos.semilla
 
 
 func _ready() -> void:
 	juego.mision = self
-	_preparar_rivales()
+	_preparar_equipos()
 	if datos.has("rivales_orilla"):
 		_rivales_a_la_orilla(datos.rivales_orilla)
-	if datos.objetivo.tipo == "proteger":
-		_armar_hormiguero()
+	if datos.has("jefe"):
+		_preparar_jefe(datos.jefe)
+	_preparar_objetivo(datos.objetivo)
+	for e: Dictionary in datos.get("eventos", []):
+		if e.get("turno", 0) == 0:
+			_evento(e)
 	_crear_cuadro()
 	_crear_panel()
 	_refrescar_cuadro()
@@ -92,13 +107,25 @@ func hablando() -> bool:
 	return _dialogo != null and is_instance_valid(_dialogo) and _dialogo.is_inside_tree()
 
 
+func tuyos() -> Array:
+	return juego.insectos.filter(func(i) -> bool: return i.equipo == TUYO)
+
+
+func rivales() -> Array:
+	return juego.insectos.filter(func(i) -> bool: return i.equipo == COLONIA)
+
+
 # --- Preparación ---
 
-func _preparar_rivales() -> void:
+# Vida de los rivales (% de la normal) y de los tuyos (con las mudas que les diste).
+func _preparar_equipos() -> void:
 	var porcentaje: int = datos.get("vida_rivales", 100)
+	var progreso := Historia.cargar()
 	for i in juego.insectos:
 		if i.equipo == COLONIA:
 			i.vida = maxi(1, roundi(i.vida * porcentaje / 100.0))
+		else:
+			i.vida += Historia.vida_extra(progreso, i.tipo)
 	juego._marcador.preparar(juego.insectos)   # las barras, con la vida nueva como máximo
 
 
@@ -107,109 +134,269 @@ func _preparar_rivales() -> void:
 func _rivales_a_la_orilla(distancia: int) -> void:
 	var mapa: Mapa = juego.mapa
 	var orilla := Insecto.distancia_al_agua(mapa)
-	var tuyos: Array = juego.insectos.filter(func(i) -> bool: return i.equipo == TUYO)
 	var puestos: Array[Vector2] = []
-	var azar := RandomNumberGenerator.new()
-	azar.seed = datos.semilla
 	var lugares: Array[Vector2i] = []
 	for x in range(2, Config.ANCHO - 2):
 		for z in range(2, Config.ANCHO - 2):
-			if orilla[x + z * Config.ANCHO] == distancia and not mapa.inundada(x, z) and mapa.altura(x, z) > mapa.superficie():
+			if orilla[x + z * Config.ANCHO] == distancia and _seca(x, z):
 				lugares.append(Vector2i(x, z))
-	for k in range(lugares.size() - 1, 0, -1):   # en un orden al azar, pero siempre el mismo
-		var otro := azar.randi_range(0, k)
-		var aux := lugares[k]
-		lugares[k] = lugares[otro]
-		lugares[otro] = aux
-	for i in juego.insectos:
-		if i.equipo != COLONIA:
-			continue
+	_barajar(lugares)
+	for i in rivales():
 		for c: Vector2i in lugares:
 			var p := Vector2(c.x + 0.5, c.y + 0.5)
 			if puestos.any(func(q: Vector2) -> bool: return q.distance_to(p) < 8.0) \
-					or tuyos.any(func(t) -> bool: return Vector2(t.pos.x, t.pos.z).distance_to(p) < 8.0):
+					or tuyos().any(func(t) -> bool: return Vector2(t.pos.x, t.pos.z).distance_to(p) < 8.0):
 				continue
 			puestos.append(p)
-			i.pos = Vector3(p.x, mapa.altura(c.x, c.y) + 0.001, p.y)
-			i.vel = Vector3.ZERO
+			_mover(i, c)
 			break
 
 
-# Un hormiguero de 2 × 2 columnas y 2 de alto, cerca de tus insectos y sin pisar a nadie.
-func _armar_hormiguero() -> void:
-	var mapa: Mapa = juego.mapa
-	var centro := Vector2.ZERO
-	var tuyos: Array = juego.insectos.filter(func(i) -> bool: return i.equipo == TUYO)
-	for i in tuyos:
-		centro += Vector2(i.pos.x, i.pos.z)
-	centro /= maxf(tuyos.size(), 1.0)
-	var mejor := Vector2i(-1, -1)
-	var mejor_distancia := INF
-	for x in range(2, Config.ANCHO - 3):
-		for z in range(2, Config.ANCHO - 3):
-			var d := Vector2(x + 1, z + 1).distance_to(centro)
-			if d >= mejor_distancia or not _sirve_hormiguero(mapa, x, z):
-				continue
-			mejor = Vector2i(x, z)
-			mejor_distancia = d
-	if mejor.x < 0:
-		push_warning("No hubo dónde poner el hormiguero")
+# El jefe es el primer rival: más vida, más grande y su nombre encima.
+func _preparar_jefe(d: Dictionary) -> void:
+	jefe = rivales()[0]
+	jefe.vida = d.vida
+	var k: int = juego.insectos.find(jefe)
+	juego._marcador.preparar(juego.insectos)
+	var vista: Node3D = juego.vistas[k]
+	vista.scale = Vector3.ONE * d.get("escala", 1.5)
+	var rotulo := _rotulo(d.nombre.to_upper(), Color(1.0, 0.55, 0.3))
+	rotulo.font_size = 72
+	rotulo.position = Vector3(0, 1.9, 0)   # dentro de la vista agrandada: sube con ella
+	vista.add_child(rotulo)
+	if d.get("casa_metal", false):
+		_casa_de_metal()
+
+
+# La Reina se esconde en una casa de metal de 3 × 3 en la otra punta de la isla.
+func _casa_de_metal() -> void:
+	var c := _buscar_lugar("lejos", 3, 4.0)
+	if c.x < 0:
 		return
-	for dx in 2:
-		for dz in 2:
-			var h := mapa.altura(mejor.x + dx, mejor.y + dz)
-			for dy in ALTO_HORMIGUERO:
-				var celda := Vector3i(mejor.x + dx, h + dy, mejor.y + dz)
-				mapa.poner(celda, Mapa.TIERRA)
-				hormiguero.append(celda)
-	_dibujar_hormiguero(mejor)
+	var mapa: Mapa = juego.mapa
+	var h := mapa.altura(c.x, c.y)
+	_mover(jefe, c + Vector2i(1, 1))
+	for dx in 3:
+		for dz in 3:
+			var borde := dx != 1 or dz != 1
+			for dy in 3:
+				if borde or dy == 2:
+					mapa.poner(Vector3i(c.x + dx, h + dy, c.y + dz), Mapa.METAL)
 
 
-# Suelo parejo, seco, en la isla y a más de 2 bloques de cualquier insecto.
-func _sirve_hormiguero(mapa: Mapa, x: int, z: int) -> bool:
-	var h := mapa.altura(x, z)
-	if h <= mapa.superficie() + 1:
-		return false
-	for dx in 2:
-		for dz in 2:
-			if mapa.altura(x + dx, z + dz) != h or mapa.inundada(x + dx, z + dz):
-				return false
-	for i in juego.insectos:
-		if Vector2(i.pos.x, i.pos.z).distance_to(Vector2(x + 1, z + 1)) < 3.0:
-			return false
-	return true
+func _preparar_objetivo(o: Dictionary) -> void:
+	var mapa: Mapa = juego.mapa
+	match o.tipo:
+		"proteger":
+			var c := _buscar_lugar("cerca_tuyos", 2, 3.0)
+			if c.x >= 0:
+				_construir(c, 2, 2, o.get("material", Mapa.TIERRA))
+				_marcar(o.get("nombre", "hormiguero").to_upper(), Estilo.AMARILLO, Vector3(c.x + 1, mapa.altura(c.x, c.y) + 2.4, c.y + 1))
+		"destruir":
+			var cuantos: int = o.get("cuantos", 3)
+			for k in cuantos:
+				var c := _buscar_lugar("cerca_rivales", 1, 2.5, k)
+				if c.x < 0:
+					continue
+				_construir(c, 1, 2, o.get("material", Mapa.MADERA))
+				var r := _rotulo("DEPÓSITO", Color(1.0, 0.45, 0.35))
+				r.position = Vector3(c.x + 0.5, mapa.altura(c.x, c.y) + 1.6, c.y + 0.5)
+				juego.add_child(r)
+				_decorado.append(r)
+		"llegar":
+			var c := _buscar_lugar(o.get("lugar", "lejos"), 1, 4.0)
+			if c.x >= 0:
+				meta = Vector3(c.x + 0.5, mapa.altura(c.x, c.y), c.y + 0.5)
+				_poner_meta("META")
+		"rescatar":
+			var jaula: bool = o.get("jaula", false)
+			var c := _buscar_lugar(o.get("lugar", "lejos"), 3 if jaula else 1, 4.0)
+			if c.x < 0:
+				return
+			var h := mapa.altura(c.x, c.y)
+			if jaula:   # una jaula de hielo de 3 × 3 × 3, hueca, con el insecto adentro
+				for dx in 3:
+					for dz in 3:
+						for dy in 3:
+							if dx != 1 or dz != 1 or dy == 2:
+								var celda := Vector3i(c.x + dx, h + dy, c.y + dz)
+								mapa.poner(celda, Mapa.HIELO)
+								bloques.append(celda)
+				_marcar_bloques(COLOR_META)
+				c += Vector2i(1, 1)
+			meta = Vector3(c.x + 0.5, h, c.y + 0.5)
+			_atrapado = InsectoVista.new(Insecto.new(o.insecto, TUYO, meta))
+			_atrapado.position = meta
+			juego.add_child(_atrapado)
+			_decorado.append(_atrapado)
+			_marcar("¡AUXILIO!", COLOR_META, meta + Vector3(0, 4.0 if jaula else 2.2, 0))
+			if not jaula:
+				_poner_meta("")
 
 
-func _dibujar_hormiguero(esquina: Vector2i) -> void:
+# --- Lugares en la isla ---
+
+func _seca(x: int, z: int) -> bool:
+	var mapa: Mapa = juego.mapa
+	return x >= 1 and z >= 1 and x < Config.ANCHO - 1 and z < Config.ANCHO - 1 \
+		and not mapa.inundada(x, z) and mapa.altura(x, z) > mapa.superficie() + 1
+
+
+func _barajar(lista: Array) -> void:
+	for k in range(lista.size() - 1, 0, -1):   # en un orden al azar, pero siempre el mismo
+		var otro := _azar.randi_range(0, k)
+		var aux = lista[k]
+		lista[k] = lista[otro]
+		lista[otro] = aux
+
+
+func _centro(lista: Array) -> Vector2:
+	var c := Vector2.ZERO
+	for i in lista:
+		c += Vector2(i.pos.x, i.pos.z)
+	return c / maxf(lista.size(), 1.0)
+
+
+## Un cuadrado de `tam` × `tam` columnas parejas y secas, a más de `lejos` bloques de todo insecto.
+## regla: "cerca_tuyos", "cerca_rivales" (de su rival número `cual`), "lejos" (de tus insectos),
+## "cima" (lo más alto) o "bajo" (lo más bajo, lejos de ti).
+func _buscar_lugar(regla: String, tam: int, lejos: float, cual := 0) -> Vector2i:
+	var mapa: Mapa = juego.mapa
+	var mios := _centro(tuyos())
+	var otros: Array = rivales()
+	var suyo := Vector2(otros[cual % otros.size()].pos.x, otros[cual % otros.size()].pos.z) if not otros.is_empty() else mios
+	var mejor := Vector2i(-1, -1)
+	var mejor_nota := INF
+	for x in range(2, Config.ANCHO - 2 - tam):
+		for z in range(2, Config.ANCHO - 2 - tam):
+			var h := mapa.altura(x, z)
+			var pareja := true
+			for dx in tam:
+				for dz in tam:
+					if mapa.altura(x + dx, z + dz) != h or not _seca(x + dx, z + dz):
+						pareja = false
+			if not pareja:
+				continue
+			var p := Vector2(x + tam / 2.0, z + tam / 2.0)
+			if juego.insectos.any(func(i) -> bool: return Vector2(i.pos.x, i.pos.z).distance_to(p) < lejos + tam / 2.0):
+				continue
+			if bloques.any(func(b: Vector3i) -> bool: return Vector2(b.x + 0.5, b.z + 0.5).distance_to(p) < 3.0):
+				continue
+			var nota := 0.0
+			match regla:
+				"cerca_tuyos": nota = p.distance_to(mios)
+				"cerca_rivales": nota = p.distance_to(suyo)
+				"lejos": nota = -p.distance_to(mios)
+				"cima": nota = -h * 100.0 + p.distance_to(mios) * 0.01
+				"bajo":
+					if p.distance_to(mios) < 15.0:
+						continue
+					nota = h * 100.0 - p.distance_to(mios) * 0.01
+			if nota < mejor_nota:
+				mejor_nota = nota
+				mejor = Vector2i(x, z)
+	if mejor.x < 0:
+		push_warning("Misión %s: no hubo lugar para «%s»" % [id, regla])
+	return mejor
+
+
+func _mover(i: Insecto, c: Vector2i) -> void:
+	i.pos = Vector3(c.x + 0.5, juego.mapa.altura(c.x, c.y) + 0.001, c.y + 0.5)
+	i.vel = Vector3.ZERO
+
+
+func _construir(esquina: Vector2i, tam: int, alto: int, material: int) -> void:
+	var mapa: Mapa = juego.mapa
+	var desde := bloques.size()
+	for dx in tam:
+		for dz in tam:
+			var h := mapa.altura(esquina.x + dx, esquina.y + dz)
+			for dy in alto:
+				var celda := Vector3i(esquina.x + dx, h + dy, esquina.y + dz)
+				mapa.poner(celda, material)
+				bloques.append(celda)
+	_marcar_bloques(Estilo.AMARILLO if datos.objetivo.tipo == "proteger" else Color(1.0, 0.45, 0.35), desde)
+
+
+func _marcar_bloques(color: Color, desde := 0) -> void:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(Estilo.AMARILLO, 0.28)
+	material.albedo_color = Color(color, 0.28)
 	var caja := BoxMesh.new()
 	caja.size = Vector3.ONE * 1.06
 	caja.material = material
-	for celda in hormiguero:
+	for k in range(desde, bloques.size()):
 		var m := MeshInstance3D.new()
 		m.mesh = caja
-		m.position = Vector3(celda) + Vector3.ONE * 0.5
+		m.position = Vector3(bloques[k]) + Vector3.ONE * 0.5
 		juego.add_child(m)
 		_marcas.append(m)
-	_rotulo = Label3D.new()
-	_rotulo.text = "HORMIGUERO"
-	_rotulo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_rotulo.no_depth_test = true
-	_rotulo.font_size = 48
-	_rotulo.outline_size = 10
-	_rotulo.modulate = Estilo.AMARILLO
-	var alto := 0
-	for celda in hormiguero:
-		alto = maxi(alto, celda.y)
-	_rotulo.position = Vector3(esquina.x + 1, alto + 2.4, esquina.y + 1)
-	juego.add_child(_rotulo)
+
+
+func _marcar(texto: String, color: Color, donde: Vector3) -> void:
+	var r := _rotulo(texto, color)
+	r.position = donde
+	juego.add_child(r)
+	_decorado.append(r)
+
+
+func _rotulo(texto: String, color: Color) -> Label3D:
+	var r := Label3D.new()
+	r.text = texto
+	r.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	r.no_depth_test = true
+	r.font_size = 48
+	r.outline_size = 10
+	r.modulate = color
+	return r
+
+
+# Un poste alto con un rótulo, para verlo desde lejos.
+func _poner_meta(texto: String) -> void:
+	var poste := MeshInstance3D.new()
+	var malla := CylinderMesh.new()
+	malla.top_radius = 0.08
+	malla.bottom_radius = 0.08
+	malla.height = 4.0
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = COLOR_META
+	malla.material = material
+	poste.mesh = malla
+	poste.position = meta + Vector3(0, 2.0, 0)
+	juego.add_child(poste)
+	_decorado.append(poste)
+	var anillo := MeshInstance3D.new()
+	var disco := CylinderMesh.new()
+	disco.top_radius = EN_LA_META
+	disco.bottom_radius = EN_LA_META
+	disco.height = 0.05
+	var transparente := material.duplicate()
+	transparente.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	transparente.albedo_color = Color(COLOR_META, 0.25)
+	disco.material = transparente
+	anillo.mesh = disco
+	anillo.position = meta + Vector3(0, 0.05, 0)
+	juego.add_child(anillo)
+	_decorado.append(anillo)
+	if texto != "":
+		_marcar(texto, COLOR_META, meta + Vector3(0, 4.6, 0))
 
 
 func en_pie() -> int:
-	return hormiguero.filter(func(c: Vector3i) -> bool: return juego.mapa.solido(c)).size()
+	return bloques.filter(func(c: Vector3i) -> bool: return juego.mapa.solido(c)).size()
+
+
+func en_la_meta() -> int:
+	if meta == Vector3.INF:
+		return 0
+	return tuyos().filter(func(i) -> bool: return llego(i)).size()
+
+
+func llego(i: Insecto) -> bool:
+	return i.vivo and Vector2(i.pos.x - meta.x, i.pos.z - meta.z).length() <= EN_LA_META \
+		and absf(i.pos.y - meta.y) <= 2.5
 
 
 # --- Durante la partida ---
@@ -220,8 +407,8 @@ func _process(delta: float) -> void:
 		return
 	var partida: Partida = juego.partida
 	for k in _marcas.size():
-		_marcas[k].visible = juego.mapa.solido(hormiguero[k])
-	ahogados = juego.insectos.filter(func(i) -> bool: return i.equipo == COLONIA and not i.vivo and i.al_agua).size()
+		_marcas[k].visible = juego.mapa.solido(bloques[k])
+	ahogados = rivales().filter(func(i) -> bool: return not i.vivo and i.al_agua).size()
 	if partida.fase == Partida.Fase.FIN:
 		_al_terminar()
 	else:
@@ -229,6 +416,10 @@ func _process(delta: float) -> void:
 			_activo = juego.activo
 			if juego.insectos[_activo].equipo == TUYO:
 				_empieza_tu_turno()
+		# La Reina no sale de su casa: se queda quieta y manda a las demás.
+		if jefe != null and datos.jefe.get("quieto", false) and partida.actual() == jefe \
+				and partida.fase == Partida.Fase.APUNTAR:
+			partida.pasar()
 		_revisar_objetivo()
 	_refrescar_cuadro()
 
@@ -236,25 +427,130 @@ func _process(delta: float) -> void:
 func _empieza_tu_turno() -> void:
 	turnos += 1
 	var objetivo: Dictionary = datos.objetivo
-	if objetivo.tipo == "proteger" and turnos > objetivo.turnos:
+	if objetivo.tipo in ["proteger", "sobrevivir"] and turnos > objetivo.turnos:
 		turnos = objetivo.turnos   # aguantó todos: no cuenta el que ya no se juega
 		_forzar(TUYO)
 		return
+	for e: Dictionary in datos.get("eventos", []):
+		var cada: int = e.get("cada", 0)
+		var empieza: int = e.get("turno", 0)
+		if empieza <= 0:
+			continue
+		if turnos == empieza or (cada > 0 and turnos > empieza and (turnos - empieza) % cada == 0
+				and (turnos - empieza) / cada < e.get("veces", 99)):
+			_evento(e)
 	var durante: Dictionary = datos.get("durante", {})
 	if durante.has(turnos):
 		hablar(durante[turnos])
 
 
+func _evento(e: Dictionary) -> void:
+	match e.tipo:
+		"refuerzos":
+			var llegaron := 0
+			for t: int in e.tipos:
+				if _sumar_rival(t):
+					llegaron += 1
+			if llegaron > 0:
+				Sonidos.tocar("turno")
+				juego._avisar("¡Llegan %d refuerzos de la Colonia!" % llegaron)
+		"minas":
+			_sembrar_minas(e.cuantas)
+		"fuego":
+			_prender_fuego(e.get("focos", 4))
+
+
+## Un rival nuevo a mitad de partida, cerca del jefe o de los otros rivales y lejos de los tuyos.
+func _sumar_rival(tipo: int) -> bool:
+	var c := _buscar_lugar("cerca_rivales", 1, 3.0, refuerzos)
+	if c.x < 0:
+		return false
+	var i := Insecto.new(tipo, COLONIA, Vector3(c.x + 0.5, juego.mapa.altura(c.x, c.y) + 0.001, c.y + 0.5))
+	i.vida = maxi(1, roundi(i.vida * datos.get("vida_rivales", 100) / 100.0))
+	i.mirada = juego.insectos[0].mirada
+	juego.insectos.append(i)
+	var vista := InsectoVista.new(i)
+	juego.add_child(vista)
+	juego.vistas.append(vista)
+	juego._marcador._maximos.append(i.vida)
+	refuerzos += 1
+	return true
+
+
+# Minas de la Colonia, ya armadas, entre tus insectos y la meta.
+func _sembrar_minas(cuantas: int) -> void:
+	var mapa: Mapa = juego.mapa
+	if meta == Vector3.INF or rivales().is_empty():
+		return
+	var desde := _centro(tuyos())
+	var hasta := Vector2(meta.x, meta.z)
+	var dueno: Insecto = rivales()[0]
+	var puestas := 0
+	for intento in cuantas * 20:
+		if puestas >= cuantas:
+			break
+		var t := _azar.randf_range(0.2, 0.9)
+		var p := desde.lerp(hasta, t) + Vector2(_azar.randf_range(-4.0, 4.0), _azar.randf_range(-4.0, 4.0))
+		var x := floori(p.x)
+		var z := floori(p.y)
+		if not _seca(x, z):
+			continue
+		var celda := Vector3i(x, mapa.altura(x, z), z)
+		if mapa.minas.has(celda) or juego.insectos.any(func(i) -> bool: return Vector2(i.pos.x, i.pos.z).distance_to(p) < 2.5):
+			continue
+		Armas.poner_mina(mapa, celda, dueno)
+		mapa.minas[celda].armada = true
+		puestas += 1
+
+
+# Prende madera a media distancia de tus insectos: el fuego viene hacia ti.
+func _prender_fuego(focos: int) -> void:
+	var mapa: Mapa = juego.mapa
+	var mios := _centro(tuyos())
+	var maderas: Array[Vector3i] = []
+	for x in Config.ANCHO:
+		for z in Config.ANCHO:
+			var h := mapa.altura(x, z)
+			var celda := Vector3i(x, h - 1, z)
+			if h > 0 and mapa.tipo(celda) == Mapa.MADERA:
+				var d := Vector2(x, z).distance_to(mios)
+				if d >= 7.0 and d <= 16.0:
+					maderas.append(celda)
+	maderas.sort_custom(func(a: Vector3i, b: Vector3i) -> bool:
+		return absf(Vector2(a.x, a.z).distance_to(mios) - 10.0) < absf(Vector2(b.x, b.z).distance_to(mios) - 10.0))
+	for k in mini(focos, maderas.size()):
+		mapa.incendiar(maderas[k])
+
+
 func _revisar_objetivo() -> void:
-	var objetivo: Dictionary = datos.objetivo
-	match objetivo.tipo:
+	var o: Dictionary = datos.objetivo
+	match o.tipo:
 		"ahogar":
-			if ahogados >= objetivo.cuantos:
+			if ahogados >= o.cuantos:
 				_forzar(TUYO)
 		"proteger":
-			if not hormiguero.is_empty() and en_pie() == 0:
-				motivo = "Rompieron el hormiguero entero"
+			if not bloques.is_empty() and en_pie() == 0:
+				motivo = "Rompieron %s entero" % _el(o.get("nombre", "hormiguero"))
 				_forzar(COLONIA)
+		"destruir":
+			if not bloques.is_empty() and en_pie() == 0:
+				_forzar(TUYO)
+		"llegar":
+			if en_la_meta() >= o.get("cuantos", 1):
+				_forzar(TUYO)
+		"rescatar":
+			var libre := en_pie() == 0 if o.get("jaula", false) else en_la_meta() >= 1
+			if libre and meta != Vector3.INF:
+				if _atrapado != null:
+					_atrapado.visible = false
+				_forzar(TUYO)
+		"jefe":
+			if jefe != null and not jefe.vivo:
+				_forzar(TUYO)
+
+
+static func _el(nombre: String) -> String:
+	return ("la " if nombre.ends_with("a") else "el ") + nombre
 
 
 # La partida termina en el próximo cambio de turno (no a mitad de un disparo).
@@ -297,33 +593,50 @@ func _decidir() -> void:
 func cumple(desafio: Dictionary) -> bool:
 	match desafio.tipo:
 		"sin_bajas":
-			return juego.insectos.all(func(i) -> bool: return i.equipo != TUYO or i.vivo)
+			return tuyos().all(func(i) -> bool: return i.vivo)
 		"turnos":
 			return turnos <= desafio.max
 		"intacto":
-			return en_pie() == hormiguero.size()
+			return en_pie() == bloques.size()
+		"derribar":
+			return rivales().filter(func(i) -> bool: return not i.vivo).size() >= desafio.cuantos
 	return false
 
 
-static func texto_desafio(desafio: Dictionary) -> String:
+func texto_desafio(desafio: Dictionary) -> String:
 	match desafio.tipo:
 		"sin_bajas":
 			return "Sin perder insectos"
 		"turnos":
 			return "En %d turnos tuyos o menos" % desafio.max
 		"intacto":
-			return "El hormiguero sin un rasguño"
+			var el := _el(datos.objetivo.get("nombre", "hormiguero"))
+			return "%s sin un rasguño" % (el.left(1).to_upper() + el.substr(1))
+		"derribar":
+			return "Elimina a %d rivales" % desafio.cuantos
 	return ""
 
 
-static func texto_objetivo(objetivo: Dictionary) -> String:
-	match objetivo.tipo:
+static func texto_objetivo(o: Dictionary, el_jefe := "") -> String:
+	match o.tipo:
 		"eliminar":
 			return "Elimina a la Gran Colonia"
 		"ahogar":
-			return "Bota a %d rivales al agua" % objetivo.cuantos
+			return "Bota a %d rivales al agua" % o.cuantos
 		"proteger":
-			return "Protege el hormiguero %d turnos" % objetivo.turnos
+			return "Protege %s %d turnos" % [_el(o.get("nombre", "hormiguero")), o.turnos]
+		"sobrevivir":
+			return "Aguanta %d turnos" % o.turnos
+		"destruir":
+			return "Destruye los %d depósitos" % o.get("cuantos", 3)
+		"llegar":
+			var cuantos: int = o.get("cuantos", 1)
+			return "Llega a la meta" if cuantos == 1 else "Lleva %d insectos a la meta" % cuantos
+		"rescatar":
+			var nombre: String = Config.NOMBRES[o.insecto]
+			return "Rompe el hielo y libera a la %s" % nombre if o.get("jaula", false) else "Rescata a la %s" % nombre
+		"jefe":
+			return "Vence a %s" % (el_jefe if el_jefe != "" else "al jefe")
 	return ""
 
 
@@ -386,18 +699,27 @@ func detalle_visible() -> bool:
 
 
 func _refrescar_cuadro() -> void:
-	var objetivo: Dictionary = datos.objetivo
+	var o: Dictionary = datos.objetivo
 	var progreso := ""
-	match objetivo.tipo:
+	match o.tipo:
 		"eliminar":
-			var quedan: int = juego.insectos.filter(func(i) -> bool: return i.equipo == COLONIA and i.vivo).size()
-			progreso = "quedan %d" % quedan
+			progreso = "quedan %d" % rivales().filter(func(i) -> bool: return i.vivo).size()
 		"ahogar":
-			progreso = "%d de %d" % [mini(ahogados, objetivo.cuantos), objetivo.cuantos]
+			progreso = "%d de %d" % [mini(ahogados, o.cuantos), o.cuantos]
 		"proteger":
-			progreso = "turno %d de %d · bloques %d de %d" % [mini(turnos, objetivo.turnos), objetivo.turnos,
-				en_pie(), hormiguero.size()]
-	_objetivo.text = "▶ %s (%s)" % [texto_objetivo(objetivo), progreso]
+			progreso = "turno %d de %d · bloques %d de %d" % [mini(turnos, o.turnos), o.turnos, en_pie(), bloques.size()]
+		"sobrevivir":
+			progreso = "turno %d de %d" % [mini(turnos, o.turnos), o.turnos]
+		"destruir":
+			progreso = "quedan %d bloques" % en_pie()
+		"llegar":
+			progreso = "%d de %d" % [mini(en_la_meta(), o.get("cuantos", 1)), o.get("cuantos", 1)]
+		"rescatar":
+			progreso = "hielo: %d bloques" % en_pie() if o.get("jaula", false) else "sigue el poste celeste"
+		"jefe":
+			progreso = "le queda %d de vida" % (jefe.vida if jefe != null else 0)
+	var nombre_jefe: String = datos.jefe.nombre if datos.has("jefe") else ""
+	_objetivo.text = "▶ %s (%s)" % [texto_objetivo(o, nombre_jefe), progreso]
 	if progreso != _progreso_antes:
 		if _progreso_antes != "":
 			_reloj_detalle = 4.0
@@ -405,7 +727,11 @@ func _refrescar_cuadro() -> void:
 	_detalle_cuadro.visible = detalle_visible()
 	for k in _desafios.size():
 		var d: Dictionary = datos.estrellas[k]
-		var extra := " (vas %d)" % turnos if d.tipo == "turnos" else ""
+		var extra := ""
+		if d.tipo == "turnos":
+			extra = " (vas %d)" % turnos
+		elif d.tipo == "derribar":
+			extra = " (vas %d)" % rivales().filter(func(i) -> bool: return not i.vivo).size()
 		var va_bien := cumple(d)
 		_desafios[k].text = "%s %s%s" % ["★" if va_bien else "☆", texto_desafio(d), extra]
 		_desafios[k].add_theme_color_override("font_color", Estilo.AMARILLO if va_bien else Estilo.GRIS)
@@ -461,9 +787,12 @@ func _mostrar_panel() -> void:
 		lineas.append("✔  Misión ganada")
 		for k in datos.estrellas.size():
 			lineas.append(("✔  " if estrellas[k + 1] else "✖  ") + texto_desafio(datos.estrellas[k]))
-		var mejor := Historia.estrellas(Historia.cargar(), id)
+		var progreso := Historia.cargar()
+		var mejor := Historia.estrellas(progreso, id)
 		if mejor > estrellas.count(true):
 			lineas.append("Tu mejor resultado: %d estrellas" % mejor)
+		if Historia.mudas_libres(progreso) > 0:
+			lineas.append("Tienes mudas para dar en la pantalla Historia")
 	else:
 		lineas.append(motivo)
 	for texto in lineas:

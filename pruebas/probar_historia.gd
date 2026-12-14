@@ -1,6 +1,7 @@
 extends SceneTree
-## Pruebas del modo historia (parte 1): progreso guardado, misiones con sus reglas, objetivos,
-## estrellas, diálogos, panel de resultado y la pantalla del menú.
+## Pruebas del modo historia: progreso guardado, misiones con sus reglas, objetivos (eliminar, botar al
+## agua, proteger, sobrevivir, destruir, llegar, rescatar, jefe), eventos por turno, estrellas,
+## mudas, diálogos, panel de resultado y la pantalla del menú.
 
 const Config = preload("res://scripts/config.gd")
 const Mapa = preload("res://scripts/mapa.gd")
@@ -41,6 +42,10 @@ func _correr() -> void:
 	await _reintentar()
 	await _mision_1_2()
 	await _mision_1_3()
+	await _con_mudas()
+	await _todas_arman()
+	await _objetivos_nuevos()
+	await _eventos()
 	await _menu()
 	p.queue_free()
 	await process_frame
@@ -68,7 +73,25 @@ func _progreso() -> void:
 	roto.close()
 	revisar(Historia.cargar().misiones.is_empty(), "un archivo roto no traba el juego: se parte de cero")
 	_borrar_progreso()
-	revisar(Misiones.siguiente("1-1") == "1-2" and Misiones.siguiente("1-3") == "", "el orden de las misiones")
+	revisar(Misiones.siguiente("1-1") == "1-2" and Misiones.siguiente("1-3") == "2-1"
+		and Misiones.siguiente("6-3") == "" and Misiones.orden().size() == 18, "el orden de las 18 misiones")
+	var bien := true
+	for id: String in Misiones.orden():
+		var m := Misiones.mision(id)
+		if m.tuyos.size() != m.rivales.size() or m.estrellas.size() != 2 or m.antes.is_empty() or m.despues.is_empty():
+			bien = false
+			print("    mal armada: ", id)
+	revisar(bien, "todas las misiones tienen equipos parejos, 2 desafíos y diálogos")
+	print("Mudas")
+	revisar(Historia.mudas_libres(Historia.cargar()) == 0 and not Historia.dar_muda(2), "sin estrellas no hay mudas")
+	Historia.registrar("1-1", 3)
+	Historia.registrar("1-2", 3)
+	revisar(Historia.mudas_libres(Historia.cargar()) == 2, "6 estrellas dan 2 mudas")
+	revisar(Historia.dar_muda(2) and Historia.dar_muda(2) and not Historia.dar_muda(2), "se dan de a una, mientras queden")
+	revisar(Historia.vida_extra(Historia.cargar(), 2) == 20 and Historia.estrellas(Historia.cargar(), "1-1") == 3,
+		"la hormiga queda con +20 de vida y el progreso no se pierde")
+	revisar(Historia.insectos_ganados(Historia.cargar()) == [1, 2], "los insectos ganados: los de las misiones ganadas")
+	_borrar_progreso()
 
 
 func _empezar(id: String) -> Mision:
@@ -189,10 +212,10 @@ func _mision_1_3() -> void:
 	var m := await _empezar("1-3")
 	var j = p.juego
 	m._dialogo.cerrar()
-	revisar(m.hormiguero.size() == 8 and m.en_pie() == 8, "hay un hormiguero de 8 bloques")
+	revisar(m.bloques.size() == 8 and m.en_pie() == 8, "hay un hormiguero de 8 bloques")
 	var lejos := true
 	for i in j.insectos:
-		for c: Vector3i in m.hormiguero:
+		for c: Vector3i in m.bloques:
 			if Vector2(i.pos.x, i.pos.z).distance_to(Vector2(c.x + 0.5, c.z + 0.5)) < 1.0:
 				lejos = false
 	revisar(lejos, "el hormiguero no queda encima de ningún insecto")
@@ -205,7 +228,7 @@ func _mision_1_3() -> void:
 	m = await _empezar("1-3")
 	j = p.juego
 	m._dialogo.cerrar()
-	for c: Vector3i in m.hormiguero:
+	for c: Vector3i in m.bloques:
 		j.mapa.poner(c, Mapa.AIRE)
 	await _pasos(3)
 	j.partida.pasar()
@@ -213,6 +236,173 @@ func _mision_1_3() -> void:
 	revisar(not m.ganada and m.motivo == "Rompieron el hormiguero entero", "si rompen el hormiguero, se pierde")
 	await _hasta_panel(m)
 	revisar(not m.botones.siguiente_mision.visible and m.botones.reintentar.visible, "al perder: reintentar, sin siguiente")
+
+
+func _con_mudas() -> void:
+	print("Mudas en la partida")
+	_borrar_progreso()
+	Historia.registrar("1-1", 3)
+	Historia.dar_muda(2)
+	var m := await _empezar("1-1")
+	m._dialogo.cerrar()
+	var hormiga = p.juego.insectos.filter(func(i) -> bool: return i.equipo == 0 and i.tipo == 2)[0]
+	revisar(hormiga.vida == Config.VIDA[2] + 10, "la hormiga con una muda parte con +10 de vida")
+	_borrar_progreso()
+
+
+# Cada misión se arma con lo que pide, sin avisos de "no hubo lugar".
+func _todas_arman() -> void:
+	print("Las 18 misiones se arman")
+	for id: String in Misiones.orden():
+		var datos := Misiones.mision(id)
+		var m := await _empezar(id)
+		m._dialogo.cerrar()
+		var j = p.juego
+		var o: Dictionary = datos.objetivo
+		var bien: bool = j.insectos.filter(func(i) -> bool: return i.equipo == 0).size() == datos.tuyos.size()
+		var que := ""
+		match o.tipo:
+			"proteger", "destruir":
+				bien = bien and m.bloques.size() >= (8 if o.tipo == "proteger" else o.cuantos * 2) and m.en_pie() == m.bloques.size()
+				que = "%d bloques" % m.bloques.size()
+			"llegar", "rescatar":
+				bien = bien and m.meta != Vector3.INF and not m.llego(j.insectos[0])
+				if o.get("jaula", false):
+					bien = bien and m.bloques.size() == 25
+				que = "meta a %.0f bloques" % Vector2(m.meta.x, m.meta.z).distance_to(m._centro(m.tuyos()))
+			"jefe":
+				bien = bien and m.jefe != null and m.jefe.vida == datos.jefe.vida
+				que = "jefe con %d de vida" % m.jefe.vida
+		for e: Dictionary in datos.get("eventos", []):
+			if e.turno == 0 and e.tipo == "refuerzos":
+				bien = bien and m.rivales().size() == datos.rivales.size() + e.tipos.size()
+				que += " · %d rivales" % m.rivales().size()
+			if e.turno == 0 and e.tipo == "minas":
+				bien = bien and j.mapa.minas.size() >= e.cuantas / 2
+				que += " · %d minas" % j.mapa.minas.size()
+		revisar(bien, "%s %s (%s) %s" % [id, datos.titulo, o.tipo, que])
+
+
+func _objetivos_nuevos() -> void:
+	print("Objetivos nuevos")
+	# Llegar: un insecto en la meta gana.
+	var m := await _empezar("2-1")
+	var j = p.juego
+	m._dialogo.cerrar()
+	var tuyo = m.tuyos()[0]
+	tuyo.pos = m.meta + Vector3(0.3, 0.001, 0.0)
+	await _pasos(3)
+	revisar(m.en_la_meta() == 1 and j.partida.forzar == 0, "llegar: pisar la meta gana")
+	await _hasta_fin(m)
+	revisar(m.ganada, "y la misión queda ganada")
+	# Llegar con 2: uno solo no basta.
+	m = await _empezar("3-2")
+	j = p.juego
+	m._dialogo.cerrar()
+	m.tuyos()[0].pos = m.meta + Vector3(0.0, 0.001, 0.3)
+	await _pasos(3)
+	revisar(j.partida.forzar == Partida.SIN_RESULTADO, "si piden 2 en la meta, con 1 no basta")
+	m.tuyos()[1].pos = m.meta + Vector3(0.3, 0.001, 0.0)
+	await _pasos(3)
+	revisar(j.partida.forzar == 0, "con 2 sí")
+	# Destruir: sin depósitos, ganas.
+	m = await _empezar("4-3")
+	j = p.juego
+	m._dialogo.cerrar()
+	revisar(m.bloques.size() == 6, "sabotaje: 3 depósitos de 2 bloques")
+	for c: Vector3i in m.bloques:
+		j.mapa.poner(c, Mapa.AIRE)
+	await _pasos(3)
+	revisar(j.partida.forzar == 0, "destruir los depósitos gana")
+	# Rescatar en jaula: romper el hielo.
+	m = await _empezar("5-1")
+	j = p.juego
+	m._dialogo.cerrar()
+	revisar(j.mapa.tipo(m.bloques[0]) == Mapa.HIELO, "la libélula está en una jaula de hielo")
+	for k in m.bloques.size() - 1:
+		j.mapa.poner(m.bloques[k], Mapa.AIRE)
+	await _pasos(3)
+	revisar(j.partida.forzar == Partida.SIN_RESULTADO, "con un bloque de hielo en pie, sigue atrapada")
+	j.mapa.poner(m.bloques[-1], Mapa.AIRE)
+	await _pasos(3)
+	revisar(j.partida.forzar == 0, "sin hielo, queda libre y se gana")
+	# Rescatar sin jaula: llegar hasta ella.
+	m = await _empezar("3-1")
+	j = p.juego
+	m._dialogo.cerrar()
+	m.tuyos()[0].pos = m.meta + Vector3(0.4, 0.001, 0.0)
+	await _pasos(3)
+	revisar(j.partida.forzar == 0, "rescatar: llegar hasta la abeja gana")
+	# Jefe: vencerlo gana, aunque queden otros.
+	m = await _empezar("5-3")
+	j = p.juego
+	m._dialogo.cerrar()
+	revisar(m.jefe.tipo == 1 and j.vistas[j.insectos.find(m.jefe)].scale.x > 1.5, "la Langosta es un saltamontes grande")
+	revisar(m._objetivo.text.contains("Vence a la Langosta"), "el objetivo nombra al jefe")
+	m.jefe.vida = 0
+	m.jefe.vivo = false
+	await _pasos(3)
+	revisar(j.partida.forzar == 0, "vencer al jefe gana")
+	# La Reina: en su casa de metal y quieta.
+	m = await _empezar("6-3")
+	j = p.juego
+	m._dialogo.cerrar()
+	var casa := 0
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			for dy in 3:
+				var c := Vector3i(floori(m.jefe.pos.x) + dx, floori(m.jefe.pos.y) + dy, floori(m.jefe.pos.z) + dz)
+				if j.mapa.tipo(c) == Mapa.METAL:
+					casa += 1
+	revisar(casa >= 20, "la Reina está encerrada en metal (%d bloques)" % casa)
+	# Sobrevivir: aguantar 5 turnos gana; derribar pide eliminar rivales.
+	m = await _empezar("2-3")
+	j = p.juego
+	m._dialogo.cerrar()
+	j.bots_quietos = true
+	await _hasta_fin(m, true)
+	revisar(m.ganada and m.turnos == 5, "emboscada: aguantar 5 turnos gana")
+	revisar(m.estrellas == [true, true, false], "sin eliminar a nadie, falta la 3.ª estrella")
+
+
+func _eventos() -> void:
+	print("Eventos por turno")
+	var m := await _empezar("5-3")
+	var j = p.juego
+	m._dialogo.cerrar()
+	var antes: int = j.insectos.size()
+	m._evento({"tipo": "refuerzos", "tipos": [1]})
+	revisar(j.insectos.size() == antes + 1 and j.vistas.size() == antes + 1 and j.partida.insectos.size() == antes + 1,
+		"llega un refuerzo a la partida, con su vista")
+	var nuevo = j.insectos[-1]
+	revisar(nuevo.equipo == 1 and nuevo.vivo and not j.mapa.solido(Vector3i(floori(nuevo.pos.x), floori(nuevo.pos.y), floori(nuevo.pos.z))),
+		"de la Colonia, parado sobre el suelo")
+	j.bots_quietos = true
+	var le_toco := false
+	for k in 6000:
+		if j.activo == antes:
+			le_toco = true
+			break
+		if m.hablando():
+			m._dialogo.cerrar()
+		if j.partida.fase == Partida.Fase.APUNTAR:
+			j.partida.pasar()
+		await _pasos(1)
+	revisar(le_toco, "el refuerzo también juega su turno")
+	# Que los refuerzos lleguen en el turno que dice la misión.
+	m = await _empezar("5-3")
+	j = p.juego
+	m._dialogo.cerrar()
+	antes = j.insectos.size()
+	for t in 6:
+		m._empieza_tu_turno()
+	revisar(j.insectos.size() == antes + 2, "la Langosta llama refuerzos en los turnos 3 y 6")
+	# Fuego.
+	m = await _empezar("6-2")
+	j = p.juego
+	m._dialogo.cerrar()
+	m._empieza_tu_turno()
+	revisar(not j.mapa.fuego.is_empty(), "incendio: en el turno 1 se prende fuego la madera")
 
 
 func _menu() -> void:
@@ -224,6 +414,23 @@ func _menu() -> void:
 	var menu: Menu = p.menu
 	revisar(menu.botones.has("mision_1-1") and not menu.botones["mision_1-1"].disabled, "la pantalla Historia muestra la 1-1 abierta")
 	revisar(menu.botones["mision_1-2"].disabled, "y la 1-2 cerrada")
+	revisar(menu.botones.has("mision_6-3") and menu.botones["mision_6-3"].disabled, "están los 6 capítulos, cerrados")
+	Historia.registrar("1-1", 3)
+	menu.abrir_historia()
+	await process_frame
+	var vista = menu._pantalla   # la pantalla Historia arma de nuevo sus botones al cambiar de vista
+	vista.botones["mudas"].pressed.emit()
+	await process_frame
+	revisar(vista.botones.has("muda_2") and not vista.botones["muda_2"].disabled, "la ventana de mudas deja darle una a la hormiga")
+	vista.botones["muda_2"].pressed.emit()
+	await process_frame
+	revisar(Historia.mudas(Historia.cargar(), 2) == 1 and vista.botones["muda_2"].disabled, "se da y no quedan más")
+	vista.botones["volver_historia"].pressed.emit()
+	await process_frame
+	revisar(vista.botones.has("mision_1-1") and vista.is_inside_tree(), "Volver deja la ventana de mudas y muestra los capítulos")
+	_borrar_progreso()
+	menu.abrir_historia()
+	await process_frame
 	menu.botones["volver_historia"].pressed.emit()
 	await process_frame
 	revisar(menu.botones.has("historia") and menu.botones.has("nueva"), "Volver lleva al inicio, que tiene el botón Historia")
