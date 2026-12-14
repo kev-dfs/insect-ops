@@ -4,6 +4,8 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+## [0.5.0] - 2026-12-14
+
 ### Cambiado
 
 - Los insectos ya no saltan tiesos: se estiran al despegar, recogen y estiran las patas en el aire y se aplastan un momento al caer.
@@ -102,7 +104,8 @@ Primera versión numerada del prototipo, todavía con el nombre provisorio "Bich
 - Radar, marcador, historial de la partida (H), sonido con volumen y pausa.
 - Versión visible en el menú principal.
 
-[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.4.0...HEAD
+[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/kev-dfs/insect-ops/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/kev-dfs/insect-ops/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/kev-dfs/insect-ops/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/kev-dfs/insect-ops/compare/v0.1.0...v0.2.0
