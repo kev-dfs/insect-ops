@@ -143,11 +143,15 @@ func _jugadores(sala: Dictionary) -> Control:
 		var dentro := VBoxContainer.new()
 		dentro.add_theme_constant_override("separation", 4)
 		panel.add_child(dentro)
-		var quien := "%s (%s)" % [red.nombres[id], Config.PALETA_NOMBRES[k]] if es_persona \
-			else "Bot (%s)" % Config.PALETA_NOMBRES[k]
-		var nombre := _texto(quien + (" · tú" if id == red.mi_id() else ""), 15, color)
+		# El nombre en una línea y el color abajo: con 8 personas las columnas son angostas.
+		var nombre := _texto(str(red.nombres[id]) if es_persona else "Bot", 15, color)
 		nombre.clip_text = true
+		nombre.tooltip_text = nombre.text
+		nombre.mouse_filter = Control.MOUSE_FILTER_PASS
 		dentro.add_child(nombre)
+		var detalle := _texto(Config.PALETA_NOMBRES[k] + (" · tú" if es_persona and id == red.mi_id() else ""), 12, color)
+		detalle.clip_text = true
+		dentro.add_child(detalle)
 		var fotos := HBoxContainer.new()
 		fotos.alignment = BoxContainer.ALIGNMENT_CENTER
 		fotos.add_theme_constant_override("separation", 3)

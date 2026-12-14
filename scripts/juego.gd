@@ -1921,6 +1921,9 @@ func _crear_pantalla() -> void:
 func _crear_paneles() -> void:
 	_final.add_theme_font_size_override("font_size", 48)
 	_final.add_theme_constant_override("outline_size", 6)
+	# Con nombres en línea ("Maximiliano (Turquesa)") el título no cabe en una línea: se parte y se achica.
+	_final.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_final.custom_minimum_size.x = 440
 	_final.add_theme_color_override("font_outline_color", Color.BLACK)
 	_panel_final = _panel(_final, [["otra", "Jugar otra vez", _jugar_otra_vez],
 		["estadisticas_final", "Estadísticas", abrir_historial.bind("estadisticas")],
@@ -2084,6 +2087,8 @@ func _refrescar_pantalla(delta: float) -> void:
 	_turno.text = "Turno de %s · %s%s" % [Config.NOMBRES_EQUIPO[i.equipo], Config.NOMBRES[i.tipo],
 		" (bot %s)" % Config.NIVELES[_nivel_de(i.equipo)].to_lower() if es_turno_bot() else ""]
 	_turno.add_theme_color_override("font_color", color)
+	# Con nombres largos en línea no choca con el marcador de la derecha.
+	_turno.add_theme_font_size_override("font_size", 24 if _turno.text.length() <= 40 else 19)
 	match partida.fase:
 		Partida.Fase.APUNTAR: _reloj.text = str(ceili(partida.tiempo))
 		Partida.Fase.RETIRADA: _reloj.text = "" if es_turno_bot() else "¡Escóndete! %d  (Enter: listo)" % ceili(partida.retirada)
@@ -2103,7 +2108,9 @@ func _refrescar_pantalla(delta: float) -> void:
 	_panel_final.anchor_left = 0.5 if conquista != null else 0.0
 	if fin:
 		var empate := partida.resultado == Partida.EMPATE
-		_final.text = "¡Empate!" if empate else "¡%s conquistó\nla isla!" % Config.NOMBRES_EQUIPO[partida.resultado]
+		var ganador: String = "" if empate else Config.NOMBRES_EQUIPO[partida.resultado]
+		_final.text = "¡Empate!" if empate else "¡%s\nconquistó la isla!" % ganador
+		_final.add_theme_font_size_override("font_size", 48 if ganador.length() <= 12 else 36)
 		_final.add_theme_color_override("font_color",
 			Color.WHITE if empate else Config.COLORES_EQUIPO[partida.resultado])
 

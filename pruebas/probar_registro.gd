@@ -425,7 +425,7 @@ func _conquista() -> void:
 	juego._unhandled_input(clic)
 	juego._process(PASO)
 	revisar(juego.espera_final == 0.0 and juego._panel_final.visible, "un clic muestra el panel")
-	revisar(juego._final.text.begins_with("¡%s conquistó" % Config.NOMBRES_EQUIPO[0]), "título: %s" % juego._final.text.replace("\n", " "))
+	revisar(juego._final.text.begins_with("¡%s\nconquistó" % Config.NOMBRES_EQUIPO[0]), "título: %s" % juego._final.text.replace("\n", " "))
 	juego.nueva_partida(4, juego.tipos_elegidos.duplicate())
 	revisar(juego.conquista == null and juego.abanderado == null, "la partida nueva quita la bandera")
 	juego.queue_free()

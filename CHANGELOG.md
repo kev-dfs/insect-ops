@@ -4,6 +4,11 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Arreglado
+
+- El título del final ("¡Felipe (Amarillo) conquistó la isla!") ya no queda cortado: se parte en dos líneas y se achica con nombres largos.
+- El turno de arriba se achica con nombres largos para no chocar con el marcador, y en la Sala en línea el nombre va en una línea y el color abajo.
+
 ## [0.10.0] - 2026-12-14
 
 ### Agregado
