@@ -1,0 +1,7 @@
+schema: spec-driven
+
+context: |
+  Escribir todos los artefactos en español de Chile (tuteo, sin voseo).
+  El dueño del proyecto no es programador: usar lenguaje simple.
+  Motor: Godot 4.7.2 con GDScript. Plataforma: Windows.
+  Arte, sonidos y nombre propios; nada copiado de otros juegos.

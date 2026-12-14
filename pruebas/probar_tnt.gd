@@ -1,0 +1,287 @@
+extends SceneTree
+## Pruebas de dejar TNT, la TNT que cae, la explosión del que queda fuera,
+## los colores a elección y los bazucazos hasta el agua.
+
+const Config = preload("res://scripts/config.gd")
+const Mapa = preload("res://scripts/mapa.gd")
+const Insecto = preload("res://scripts/insecto.gd")
+const Armas = preload("res://scripts/armas.gd")
+const Bot = preload("res://scripts/bot.gd")
+const Juego = preload("res://scripts/juego.gd")
+const Menu = preload("res://scripts/menu.gd")
+const Partida = preload("res://scripts/partida.gd")
+
+const PASO := 1.0 / 60.0
+
+var fallas := 0
+
+
+func _initialize() -> void:
+	_correr_todo()
+
+
+func _correr_todo() -> void:
+	await process_frame
+	_hasta_el_agua()
+	_gravedad()
+	_lugar()
+	_bot()
+	await _dejar()
+	await _muerte()
+	await _cadena()
+	await _colores()
+	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
+	quit(1 if fallas > 0 else 0)
+
+
+func revisar(condicion: bool, que: String) -> void:
+	print(("  ok    " if condicion else "  FALLA ") + que)
+	if not condicion:
+		fallas += 1
+
+
+func _piso() -> Mapa:
+	Config.ANCHO = 48
+	var m := Mapa.new()
+	for x in range(4, 44):
+		for z in range(4, 44):
+			m.poner(Vector3i(x, 0, z), Mapa.PIEDRA)
+	return m
+
+
+func _en(x: float, z: float, equipo := 0) -> Insecto:
+	var i := Insecto.new(Config.Tipo.HORMIGA, equipo, Vector3(x, 1.001, z))
+	i.en_suelo = true
+	return i
+
+
+func _nadie(_c: Vector3i) -> bool:
+	return false
+
+
+func _hasta_el_agua() -> void:
+	print("La base no es indestructible")
+	Config.ANCHO = 56
+	for estilo in Mapa.Estilo.AL_AZAR:
+		Config.ESTILO_MAPA = estilo
+		var m := Mapa.new()
+		m.generar(5)
+		var alto := m.altura(28, 28)
+		var tiros := 0
+		while m.altura(28, 28) > 0 and tiros < 20:
+			Armas.explotar(m, [], Vector3(28.5, m.altura(28, 28), 28.5))
+			tiros += 1
+		var i := _en(28.5, 28.5)
+		i.pos.y = alto + 0.01
+		for k in 600:
+			i.avanzar(PASO, m)
+		revisar(i.al_agua and tiros <= 8, "%s: %d bazucazos en el centro y el que está ahí cae al agua" % [
+			Config.NOMBRES_MAPA[estilo], tiros])
+	Config.ESTILO_MAPA = Mapa.Estilo.COLINAS
+
+
+func _gravedad() -> void:
+	print("La TNT no flota")
+	var m := _piso()
+	var arriba := Vector3i(10, 5, 10)
+	m.poner(arriba, Mapa.TNT)
+	m.poner(arriba + Vector3i.UP, Mapa.TNT)
+	for k in 10:
+		m.caer_tnt(_nadie)
+	revisar(m.tipo(Vector3i(10, 1, 10)) == Mapa.TNT and m.tipo(Vector3i(10, 2, 10)) == Mapa.TNT
+		and m.tnts.size() == 2, "baja hasta el suelo, y una queda sobre la otra")
+	m.poner(Vector3i(10, 0, 10), Mapa.AIRE)
+	var al_agua := 0
+	for k in 10:
+		al_agua += m.caer_tnt(_nadie).al_agua.size()
+	revisar(al_agua == 2 and m.tnts.is_empty(), "si le sacan el piso, cae al agua")
+
+	var yo := _en(20.5, 20.5)
+	m.poner(Vector3i(20, 4, 20), Mapa.TNT)
+	for k in 10:
+		m.caer_tnt(func(c: Vector3i) -> bool: return Armas.hay_insecto([yo], c))
+	revisar(m.tipo(Vector3i(20, 2, 20)) == Mapa.TNT, "sobre un insecto se queda encima, sin atraparlo")
+
+
+func _lugar() -> void:
+	print("Dónde se puede dejar")
+	var m := _piso()
+	var yo := _en(10.5, 10.5)
+	var boca := yo.pos + Vector3.UP * Armas.BOCA
+	var cerca: Variant = Armas.lugar_tnt(m, [yo], boca, Vector3(12.5, 1.0, 10.5) - boca)
+	revisar(cerca == Vector3i(12, 1, 10), "apoyada en el suelo que se apunta (%s)" % str(cerca))
+	var aire: Variant = Armas.lugar_tnt(m, [yo], boca, Vector3(1, 1, 0))
+	revisar(aire != null and (aire as Vector3i).y >= 3, "o en el aire, para que caiga (%s)" % str(aire))
+	revisar(Armas.lugar_tnt(m, [yo], boca, Vector3.DOWN) == null, "no sobre uno mismo")
+
+
+func _bot() -> void:
+	print("El bot y la TNT")
+	var m := _piso()
+	var yo := _en(10.5, 10.5)
+	var rival := _en(20.5, 10.5, 1)
+	var solo := Bot.valorar(Vector3(22.0, 1.2, 10.5), yo, [yo, rival], m, Vector3(22.0, 1.3, 10.5))
+	m.poner(Vector3i(21, 1, 10), Mapa.TNT)
+	var con := Bot.valorar(Vector3(22.0, 1.2, 10.5), yo, [yo, rival], m, Vector3(22.0, 1.3, 10.5))
+	revisar(con > solo, "sabe que puede detonar la que está a la vista (%.0f contra %.0f)" % [con, solo])
+
+	Config.ARMAS_ACTIVAS = [false, false, true]
+	m = _piso()
+	rival = _en(13.5, 10.5, 1)
+	var bot := Bot.new()
+	bot.nuevo_turno()
+	var orden := {}
+	for k in 900:
+		orden = bot.actualizar(PASO, yo, m, [yo, rival])
+		if orden.has("tnt") or orden.get("pasar", false):
+			break
+		yo.avanzar(PASO, m, orden.get("direccion", Vector2.ZERO))
+	revisar(orden.has("tnt"), "con el rival a mano y sin otra arma, le deja una")
+	Config.ARMAS_ACTIVAS = [true, true, true]
+
+
+# Partida de 2 personas sobre un piso plano.
+func _plana() -> Juego:
+	Config.ANCHO = 48
+	Config.POR_EQUIPO = 2
+	var juego := Juego.new()
+	juego.equipos_bot = [false, false]
+	juego.tipos_elegidos = [2, 2, 2, 2]
+	juego.equipo_inicial = 0
+	root.add_child(juego)
+	juego.set_physics_process(false)
+	juego.set_process(false)
+	juego.nueva_partida(3, juego.tipos_elegidos.duplicate())
+	for x in Config.ANCHO:
+		for z in Config.ANCHO:
+			for y in Config.ALTO:
+				juego.mapa.poner(Vector3i(x, y, z), Mapa.PIEDRA if y == 0 else Mapa.AIRE)
+	for k in juego.insectos.size():
+		var i: Insecto = juego.insectos[k]
+		i.pos = Vector3(10.5 + 8 * k, 1.001, 10.5)
+		i.en_suelo = true
+	_avanzar(juego, 2.0)
+	return juego
+
+
+func _avanzar(juego: Juego, segundos: float) -> void:
+	for k in int(segundos / PASO):
+		juego._physics_process(PASO)
+
+
+func _historial(juego: Juego) -> String:
+	var sin := RegEx.create_from_string("\\[/?color[^\\]]*\\]")
+	return "\n".join(juego.registro.lineas.map(
+		func(l: Dictionary) -> String: return sin.sub(l.texto, "", true)))
+
+
+func _dejar() -> void:
+	print("Dejar la TNT en una partida")
+	var juego := _plana()
+	juego._elegir_arma(Armas.Arma.TNT)
+	revisar(juego.arma == Armas.Arma.TNT, "es la tercera arma (tecla 3)")
+	var yo := juego.partida.actual()
+	var celda := Vector3i(floori(yo.pos.x) + 2, 4, floori(yo.pos.z))
+	juego.partida.atacar()
+	juego._dejar_tnt(celda)
+	revisar(juego.partida.fase == Partida.Fase.RETIRADA, "cuenta como el ataque del turno")
+	_avanzar(juego, 1.0)
+	revisar(juego.mapa.tipo(Vector3i(celda.x, 1, celda.z)) == Mapa.TNT, "dejada en el aire, cae al suelo")
+	revisar("dejó una TNT" in _historial(juego), "queda en el historial")
+	juego.queue_free()
+	await process_frame
+
+
+func _muerte() -> void:
+	print("El que queda fuera en tierra explota")
+	var juego := _plana()
+	var cae: Insecto = juego.insectos[1]
+	var vecino: Insecto = juego.insectos[2]
+	vecino.pos = cae.pos + Vector3(1.2, 0, 0)
+	var antes := vecino.vida
+	cae.herir(9999)
+	_avanzar(juego, 2.0)
+	revisar(vecino.vida < antes, "le quita vida al de al lado (%d)" % (antes - vecino.vida))
+	revisar("con su explosión" in _historial(juego), "y queda en el historial")
+
+	var ahogado: Insecto = juego.insectos[3]
+	var otro: Insecto = juego.insectos[0]
+	ahogado.pos = Vector3(30.5, 0.6, 30.5)
+	otro.pos = Vector3(31.7, 1.001, 30.5)
+	juego.mapa.poner(Vector3i(30, 0, 30), Mapa.AIRE)
+	antes = otro.vida
+	_avanzar(juego, 2.0)
+	revisar(ahogado.al_agua and otro.vida == antes, "el que se ahoga no explota")
+	juego.queue_free()
+	await process_frame
+
+
+# Cinco TNT en fila con insectos encima: lo que el dueño vio raro.
+func _cadena() -> void:
+	print("Varias TNT juntas")
+	var juego := _plana()
+	for k in 5:
+		juego.mapa.poner(Vector3i(20 + k, 1, 20), Mapa.TNT)
+	for k in 4:
+		var i: Insecto = juego.insectos[k]
+		i.pos = Vector3(20.5 + k, 2.001, 20.5)
+		if k < 2:
+			i.vida = 20
+	_avanzar(juego, 0.3)
+	Armas.explotar(juego.mapa, juego.insectos, Vector3(19.8, 1.5, 20.5))
+	var momentos: Array[float] = []
+	var quedaban := juego.mapa.tnts.size()
+	var salto := 0.0      # lo más alto que llegó alguno
+	var lejos := 0.0      # lo más que se desplazó de lado
+	var antes: Array = juego.insectos.map(func(i: Insecto) -> Vector3: return i.pos)
+	for n in 600:
+		juego._physics_process(PASO)
+		if juego.mapa.tnts.size() < quedaban:
+			momentos.append(n * PASO)
+			quedaban = juego.mapa.tnts.size()
+		for k in 4:
+			var i: Insecto = juego.insectos[k]
+			salto = maxf(salto, i.pos.y)
+			lejos = maxf(lejos, Vector2(i.pos.x - antes[k].x, i.pos.z - antes[k].z).length())
+	revisar(momentos.size() == 5 and momentos[4] - momentos[0] > 0.8,
+		"explotan de a una (%d, en %.1f s)" % [momentos.size(), momentos[-1] - momentos[0]])
+	revisar(salto > 3.0 and lejos > 1.5, "los insectos salen volando (suben a %.1f, se corren %.1f)" % [salto, lejos])
+	var flotando := juego.insectos.filter(func(i: Insecto) -> bool:
+		return i.por_explotar or (i.vivo and not i.en_suelo))
+	revisar(flotando.is_empty(), "nadie queda flotando ni sin explotar")
+	revisar("5 TNT en cadena" in _historial(juego), "la cadena queda en el historial")
+	juego.queue_free()
+	await process_frame
+
+	var danos: Array = []
+	for eslabon in [0, 2, 9]:
+		var m := _piso()
+		var yo := _en(10.5, 11.5)
+		m.encender(Vector3i(10, 1, 9))
+		m.poner(Vector3i(10, 1, 9), Mapa.TNT)
+		Armas.estallar_tnt(m, [yo], eslabon)
+		danos.append(Config.vida_de(yo.tipo) - yo.vida)
+	revisar(danos[1] > danos[0] and danos[2] > danos[1] and danos[2] <= danos[0] * 3,
+		"cada una de la cadena pega más, con tope: %s" % str(danos))
+
+
+func _colores() -> void:
+	print("Colores a elección")
+	var menu := Menu.new()
+	Menu.ultima = {}
+	root.add_child(menu)
+	menu._jugadores()
+	menu._elegir_color(0, 7)
+	menu._elegir_color(1, 7)   # se lo quita al primero
+	revisar(menu.partida.jugadores[1].color == 7 and menu.partida.jugadores[0].color == 1,
+		"si eliges uno ocupado, se intercambian")
+	revisar(Config.NOMBRES_EQUIPO[1] == "Turquesa" and Config.NOMBRES_EQUIPO[0] == "Amarillo",
+		"y la partida usa esos nombres")
+	menu._agregar_jugador()
+	revisar(menu.partida.jugadores[2].color == 0, "el jugador nuevo toma uno libre")
+	menu._cambiar_color(1, 2)   # del rojo, la flecha salta el amarillo (ocupado)
+	revisar(menu.partida.jugadores[2].color == 2 and menu.partida.jugadores[0].color == 1,
+		"las flechas saltan los colores ocupados")
+	Config.usar_colores([])
+	menu.queue_free()
+	await process_frame

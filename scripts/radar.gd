@@ -1,0 +1,110 @@
+extends Control
+## Radar: el insecto activo al centro y "arriba" es hacia donde mira la cámara.
+
+const Config = preload("res://scripts/config.gd")
+const Mapa = preload("res://scripts/mapa.gd")
+const Insecto = preload("res://scripts/insecto.gd")
+
+const LADO := 210.0
+const ESCALA := LADO / 46.0   # píxeles por bloque
+const COLORES := [Color(0.42, 0.74, 0.3), Color(0.58, 0.42, 0.26), Color(0.62, 0.63, 0.66),
+	Color(0.93, 0.83, 0.55), Color(0.85, 0.86, 0.85), Color(1.0, 0.15, 0.1), Color(0.62, 0.86, 1.0),
+	Color(0.76, 0.52, 0.26), Color(0.55, 0.80, 0.15), Color(0.40, 0.47, 0.62)]
+
+var mapa: Mapa
+var insectos: Array = []
+var activo := 0
+var giro := 0.0
+var _imagen: ImageTexture
+var _version := -1
+var _generacion := -1
+var _mapa_pintado: Image
+
+
+func _init(m: Mapa) -> void:
+	mapa = m
+	custom_minimum_size = Vector2(LADO, LADO)
+	size = custom_minimum_size
+	clip_contents = true
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## Dónde cae en el radar algo que está a `delta` (x, z) del insecto activo.
+static func punto(delta: Vector2, giro_camara: float) -> Vector2:
+	return delta.rotated(giro_camara) * ESCALA
+
+
+## 1: está más arriba (triángulo), -1: más abajo (triángulo al revés), 0: círculo.
+static func altura_relativa(diferencia: float) -> int:
+	if diferencia > 1.5:
+		return 1
+	return -1 if diferencia < -1.5 else 0
+
+
+func _icono(p: Vector2, forma: int, radio: float, color: Color) -> void:
+	if forma == 0:
+		draw_circle(p, radio * 0.85, color)
+		return
+	# Triángulo con la punta hacia arriba (1) o hacia abajo (-1).
+	var r := radio * 1.25
+	draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r * forma),
+		p + Vector2(r * 0.95, r * 0.65 * forma), p + Vector2(-r * 0.95, r * 0.65 * forma)]), color)
+
+
+func refrescar() -> void:
+	if _version != mapa.version:
+		_version = mapa.version
+		if _generacion != mapa.generaciones or _mapa_pintado == null \
+				or _mapa_pintado.get_width() != Config.ANCHO:
+			_generacion = mapa.generaciones
+			_mapa_pintado = Image.create(Config.ANCHO, Config.ANCHO, false, Image.FORMAT_RGBA8)
+			for x in Config.ANCHO:
+				for z in Config.ANCHO:
+					_pintar(x, z)
+			_imagen = ImageTexture.create_from_image(_mapa_pintado)
+		elif not mapa.columnas_cambiadas.is_empty():
+			# Solo lo que cambió: repintar el mapa entero daría tirones.
+			for c: Vector2i in mapa.columnas_cambiadas:
+				_pintar(c.x, c.y)
+			_imagen.update(_mapa_pintado)
+		mapa.columnas_cambiadas.clear()
+	queue_redraw()
+
+
+func _pintar(x: int, z: int) -> void:
+	var h := mapa.altura(x, z)
+	var color := Color(0, 0, 0, 0)
+	if h > 0 and not mapa.inundada(x, z):
+		var t := mapa.tipo(Vector3i(x, h - 1, z))
+		var base: Color = COLORES[t - 1]
+		if t == Mapa.PASTO and mapa.estilo == Mapa.Estilo.NEVADO:
+			base = Color(0.95, 0.97, 1.0)
+		color = base.darkened(0.35).lightened(minf(h, 9) * 0.05)
+	_mapa_pintado.set_pixel(x, z, color)
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.08, 0.25, 0.45, 0.85))
+	if insectos.is_empty() or _imagen == null:
+		return
+	var centro := size / 2.0
+	var yo: Insecto = insectos[activo]
+	var mio := Vector2(yo.pos.x, yo.pos.z)
+	draw_set_transform(centro + punto(-mio, giro), giro, Vector2.ONE * ESCALA)
+	draw_texture(_imagen, Vector2.ZERO)
+	draw_set_transform(Vector2.ZERO)
+	for i: Insecto in insectos:
+		if not i.vivo:
+			continue
+		var p := centro + punto(Vector2(i.pos.x, i.pos.z) - mio, giro)
+		# Solo los cercanos: lo que se ve aquí está más o menos a tiro.
+		if not Rect2(Vector2.ONE * 6, size - Vector2.ONE * 12).has_point(p):
+			continue
+		# Un solo ícono por insecto: su forma dice si está más arriba o más abajo.
+		var nivel_relativo := 0 if i == yo else altura_relativa(i.pos.y - yo.pos.y)
+		_icono(p, nivel_relativo, 8.0, Color.BLACK)
+		_icono(p, nivel_relativo, 6.0, Config.COLORES_EQUIPO[i.equipo])
+		if i == yo:
+			draw_arc(p, 10.0, 0, TAU, 20, Color.WHITE, 2.0)
+	draw_rect(Rect2(Vector2.ZERO, size), Color.WHITE, false, 2.0)

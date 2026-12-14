@@ -1,0 +1,439 @@
+extends SceneTree
+## Pruebas del bot, sus niveles y partidas completas.
+
+const Config = preload("res://scripts/config.gd")
+const Mapa = preload("res://scripts/mapa.gd")
+const Insecto = preload("res://scripts/insecto.gd")
+const Armas = preload("res://scripts/armas.gd")
+const Partida = preload("res://scripts/partida.gd")
+const Bot = preload("res://scripts/bot.gd")
+const Juego = preload("res://scripts/juego.gd")
+const Radar = preload("res://scripts/radar.gd")
+
+const PASO := 1.0 / 60.0
+var fallas := 0
+
+
+func _initialize() -> void:
+	_correr_todo()
+
+
+func _correr_todo() -> void:
+	await process_frame
+	# Las pruebas del bot miran bazuca, metralleta y TNT; las armas nuevas se prueban en probar_arsenal.gd.
+	Config.ARMAS_ACTIVAS = [true, true, true]
+	_decisiones()
+	_niveles()
+	_habilidades()
+	_caminata()
+	_radar()
+	await _sorteo()
+	await _partidas()
+	await _dos_jugadores()
+	await _grandes()
+	await _tecla_pasar()
+	await _con_agua()
+	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
+	quit(1 if fallas > 0 else 0)
+
+
+func revisar(condicion: bool, que: String) -> void:
+	print(("  ok    " if condicion else "  FALLA ") + que)
+	if not condicion:
+		fallas += 1
+
+
+func _llano() -> Mapa:
+	var m := Mapa.new()
+	for x in range(2, 30):
+		for z in range(2, 30):
+			m.poner(Vector3i(x, 0, z), Mapa.PIEDRA)
+	return m
+
+
+func _muro(m: Mapa, x: int, alto: int, z0 := 2, z1 := 30, ancho := 1) -> void:
+	for dx in ancho:
+		for y in range(1, alto + 1):
+			for z in range(z0, z1):
+				m.poner(Vector3i(x + dx, y, z), Mapa.TIERRA)
+
+
+func _en(x: float, z: float, equipo: int, tipo: int = Config.Tipo.HORMIGA) -> Insecto:
+	var i := Insecto.new(tipo, equipo, Vector3(x, 1.001, z))
+	i.en_suelo = true
+	return i
+
+
+func _bot(nivel: int, semilla := 3) -> Bot:
+	var b := Bot.new()
+	b.nivel = nivel
+	b.azar.seed = semilla
+	return b
+
+
+# Deja al bot jugar su turno, igual que el juego, hasta que ataca.
+func _turno(bot: Bot, yo: Insecto, m: Mapa, insectos: Array) -> Dictionary:
+	bot.nuevo_turno()
+	var habilidad := false
+	var frente := Vector2.UP
+	var alza := 0.0
+	for k in int(30.0 / PASO):
+		var orden := bot.actualizar(PASO, yo, m, insectos)
+		if orden.has("giro_ya"):
+			frente = Vector2(-sin(orden.giro_ya), -cos(orden.giro_ya))
+			alza = orden.inclinacion_ya
+		if orden.get("habilidad", false):
+			habilidad = yo.usar_habilidad(m, frente, alza)
+		yo.avanzar(PASO, m, orden.get("direccion", Vector2.ZERO), orden.get("saltar", false), orden.get("subir", 0.0))
+		if orden.has("bazuca") or orden.has("metralleta"):
+			orden.uso_habilidad = habilidad
+			orden.segundos = k * PASO
+			return orden
+	return {}
+
+
+func _caida(m: Mapa, yo: Insecto, velocidad: Vector3, insectos: Array) -> Variant:
+	var tiro := Armas.Proyectil.new(yo.pos + Vector3.UP * Armas.BOCA, velocidad, yo)
+	while not tiro.terminado:
+		var impacto: Variant = tiro.avanzar(PASO, m, insectos)
+		if impacto != null:
+			return impacto
+	return null
+
+
+func _decisiones() -> void:
+	print("Decisiones del bot")
+	var m := _llano()
+	var yo := _en(10.5, 10.5, 1)
+	var rival := _en(16.5, 10.5, 0)
+	var orden := _turno(_bot(0), yo, m, [rival, yo])
+	revisar(orden.has("metralleta"), "rival cerca y a la vista: metralleta")
+	_muro(m, 13, 3, 7, 15)
+	yo = _en(10.5, 10.5, 1)
+	orden = _turno(_bot(0), yo, m, [rival, yo])
+	revisar(orden.has("bazuca"), "rival detrás de un muro: bazuca por arriba")
+	revisar(orden.segundos < 20.0, "decide a tiempo (%.1f s)" % orden.segundos)
+
+
+# Cuánto daño esperan hacer 12 tiros por encima de un muro, en cada nivel.
+func _niveles() -> void:
+	print("Niveles de dificultad (12 tiros de bazuca por nivel)")
+	var promedio := []
+	for nivel in 3:
+		var bot := _bot(nivel, 7)
+		var m := _llano()
+		_muro(m, 13, 3, 7, 15)
+		var total := 0.0
+		var distintos := {}
+		for k in 12:
+			var yo := _en(10.5, 10.5, 1, Config.Tipo.ESCARABAJO)
+			var rival := _en(18.5, 11.5, 0)
+			var orden := _turno(bot, yo, m.duplicar(), [rival, yo])
+			if orden.has("bazuca"):
+				var impacto: Variant = _caida(m, yo, orden.bazuca, [rival, yo])
+				if impacto != null:
+					total += maxf(Bot.valorar(impacto, yo, [rival, yo]), 0.0)
+					distintos[impacto.snappedf(0.2)] = true
+		promedio.append(total / 12.0)
+		print("        %s: daño promedio %.0f, %d puntos de impacto distintos" % [Config.NIVELES[nivel], promedio[nivel], distintos.size()])
+	revisar(promedio[0] < promedio[2] and promedio[1] <= promedio[2] + 3.0, "difícil pega más que fácil")
+	revisar(promedio[0] > 10.0, "en fácil igual le apunta al rival")
+
+
+	print("Niveles de dificultad (40 ráfagas de metralleta a 8 bloques)")
+	var rafagas := []
+	for nivel in 3:
+		var bot := _bot(nivel, 9)
+		var azar := RandomNumberGenerator.new()
+		azar.seed = 9
+		var total := 0
+		for k in 40:
+			var m := _llano()
+			var yo := _en(10.5, 10.5, 1, Config.Tipo.ESCARABAJO)
+			var rival := _en(18.5, 10.5, 0)
+			var orden := _turno(bot, yo, m, [rival, yo])
+			var origen := yo.pos + Vector3.UP * Armas.BOCA
+			for b in Config.METRALLETA_BALAS:
+				Armas.bala(m, [rival, yo], yo, origen, Armas.dispersar(orden.metralleta - origen, azar))
+			total += 100 - rival.vida
+		rafagas.append(total / 40.0)
+		print("        %s: daño promedio %.0f de 60" % [Config.NIVELES[nivel], rafagas[nivel]])
+	revisar(rafagas[0] < rafagas[1] and rafagas[1] < rafagas[2], "cada nivel acierta más que el anterior")
+
+
+func _habilidades() -> void:
+	print("Habilidades del bot")
+	var nombres := {Config.Tipo.SALTAMONTES: "el saltamontes", Config.Tipo.LIBELULA: "la libélula", Config.Tipo.HORMIGA: "la hormiga"}
+	for tipo: int in nombres:
+		for nivel in [0, 2]:
+			var m := _llano()
+			# Muro ancho que tapa al rival.
+			_muro(m, 13, 3 if tipo != Config.Tipo.HORMIGA else 2)
+			var yo := _en(11.5, 10.5, 1, tipo)
+			var rival := _en(19.5, 10.5, 0)
+			var antes := yo.pos
+			var orden := _turno(_bot(nivel), yo, m, [rival, yo])
+			if nivel == 0:
+				revisar(not orden.get("uso_habilidad", true), "fácil: %s no usa su habilidad" % nombres[tipo])
+			else:
+				var acerco := antes.distance_to(rival.pos) - yo.pos.distance_to(rival.pos)
+				revisar(orden.get("uso_habilidad", false) and yo.vivo and acerco > 1.0,
+					"difícil: %s usa su habilidad, sigue vivo y se acerca %.1f bloques" % [nombres[tipo], acerco])
+	for nivel in 3:
+		var yo := _en(10.5, 10.5, 1, Config.Tipo.ESCARABAJO)
+		var orden := _turno(_bot(nivel), yo, _llano(), [_en(16.5, 10.5, 0), yo])
+		revisar(orden.get("uso_habilidad", false) and yo.caparazon, "%s: el escarabajo cierra el caparazón" % Config.NIVELES[nivel])
+
+
+func _caminata() -> void:
+	print("Caminata del bot")
+	var bot := _bot(1)
+	var m := _llano()
+	for z in range(2, 30):
+		for x in range(14, 18):
+			m.poner(Vector3i(x, 0, z), Mapa.AIRE)
+	var yo := _en(12.9, 10.5, 1)
+	for k in 360:
+		yo.avanzar(PASO, m, bot.camino_seguro(m, yo, Vector3(24.5, 1, 10.5)))
+	revisar(yo.vivo and yo.pos.x < 14.3 and yo.pos.y > 0.9, "con el rival al otro lado del agua, no se cae")
+	yo = _en(12.9, 10.5, 1)
+	revisar(bot.camino_seguro(m, yo, Vector3(5.5, 1, 10.5)) == Vector2.LEFT, "por tierra firme va derecho")
+
+
+func _radar() -> void:
+	print("Radar")
+	revisar(Radar.altura_relativa(0.0) == 0 and Radar.altura_relativa(1.0) == 0, "a la misma altura: círculo")
+	revisar(Radar.altura_relativa(3.0) == 1 and Radar.altura_relativa(-3.0) == -1, "arriba o abajo: triángulo")
+
+
+func _nuevo_juego(semilla: int, bots: Array, nivel: int) -> Juego:
+	var juego := Juego.new()
+	juego.equipos_bot = bots
+	juego.nivel_bot = nivel
+	root.add_child(juego)
+	juego.set_physics_process(false)
+	juego.set_process(false)
+	juego._azar.seed = semilla
+	juego.bot.azar.seed = semilla
+	juego.nueva_partida(semilla)
+	return juego
+
+
+func _quien(r: int) -> String:
+	if r == Partida.EMPATE:
+		return "empate"
+	return "sin terminar" if r < 0 else "gana %s" % Config.NOMBRES_EQUIPO[r]
+
+
+func _sorteo() -> void:
+	print("Sorteo de quién parte")
+	var juego := _nuevo_juego(1, [false, false], 1)
+	var veces := [0, 0]
+	for semilla in 40:
+		juego.nueva_partida(semilla)
+		veces[juego.partida.actual().equipo] += 1
+	revisar(veces[0] >= 10 and veces[1] >= 10, "en 40 partidas parte Rojo %d veces y Amarillo %d" % veces)
+	juego.queue_free()
+	await process_frame
+
+
+func _partidas() -> void:
+	print("Partidas completas de bot contra bot")
+	for caso in [[11, 0], [22, 0], [33, 1], [44, 1], [55, 2], [66, 2], [77, 2]]:
+		var juego := _nuevo_juego(caso[0], [true, true], caso[1])
+		var pasos := 0
+		var turnos := 0
+		var habilidades := 0
+		var accidentes := 0
+		var anterior := -1
+		var usada := false
+		while juego.partida.fase != Partida.Fase.FIN and pasos < 200000:
+			juego._physics_process(PASO)
+			pasos += 1
+			var p: Partida = juego.partida
+			if p.fase == Partida.Fase.APUNTAR and anterior != Partida.Fase.APUNTAR:
+				turnos += 1
+			if p.habilidad_usada and not usada:
+				habilidades += 1
+			# Murió usando la habilidad, antes de disparar.
+			if anterior == Partida.Fase.APUNTAR and p.fase == Partida.Fase.RESOLVER and not p.actual().vivo:
+				accidentes += 1
+			usada = p.habilidad_usada
+			anterior = p.fase
+			if pasos % 240 == 0:
+				await process_frame
+		var r: int = juego.partida.resultado
+		revisar(r >= 0 and accidentes == 0, "%s, partida %d: %s en %d turnos; %d habilidades, %d accidentes" % [
+			Config.NIVELES[caso[1]], caso[0], _quien(r), turnos, habilidades, accidentes])
+		juego.queue_free()
+		await process_frame
+
+
+# Una partida entera en modo 2 jugadores: cada turno se juega con los mismos
+# controles que una persona (arma, mira, apretar y soltar).
+func _dos_jugadores() -> void:
+	print("Partida completa en modo 2 jugadores")
+	var juego := _nuevo_juego(5, [false, false], 1)
+	var cerebro := _bot(2, 5)
+	var pasos := 0
+	var turnos := 0
+	var anterior := -1
+	var orden := {}
+	while juego.partida.fase != Partida.Fase.FIN and pasos < 200000:
+		var p: Partida = juego.partida
+		if p.fase == Partida.Fase.APUNTAR:
+			if anterior != Partida.Fase.APUNTAR:
+				turnos += 1
+				cerebro.nuevo_turno()
+			_tecla_w(false)
+			var o := cerebro.actualizar(PASO, p.actual(), juego.mapa, juego.insectos)
+			if o.has("direccion"):
+				var hacia: Vector2 = o.direccion
+				juego.giro = atan2(-hacia.x, -hacia.y)
+				juego._quiere_saltar = o.get("saltar", false)
+				_tecla_w(true)
+			if o.get("pasar", false):
+				p.pasar()
+			if o.has("bazuca"):
+				juego._elegir_arma(Armas.Arma.BAZUCA)
+				juego.giro = o.giro
+				var v: Vector3 = o.bazuca
+				juego.inclinacion = asin(v.normalized().y) - Config.BAZUCA_ELEVACION
+				juego._apretar_disparo()
+				juego.carga = inverse_lerp(Config.BAZUCA_VEL_MIN, Config.BAZUCA_VEL_MAX, v.length())
+				juego._soltar_bazuca()
+			elif o.has("metralleta"):
+				var d: Vector3 = o.metralleta - juego._boca()
+				juego.giro = atan2(-d.x, -d.z)
+				juego.inclinacion = clampf(asin(d.normalized().y), -1.1, 1.0)
+				juego._elegir_arma(Armas.Arma.METRALLETA)
+				juego._mover_camara(PASO)
+				juego._apretar_disparo()
+		anterior = p.fase
+		juego._physics_process(PASO)
+		if juego.rafaga != null:
+			juego._mover_camara(PASO)
+		pasos += 1
+		if pasos % 240 == 0:
+			await process_frame
+	_tecla_w(false)
+	var r: int = juego.partida.resultado
+	revisar(r >= 0, "%s en %d turnos" % [_quien(r), turnos])
+	juego.queue_free()
+	await process_frame
+
+
+func _tecla_w(apretada: bool) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_W
+	e.keycode = KEY_W
+	e.pressed = apretada
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
+# Partidas más grandes, con armas desactivadas y turnos cortos.
+func _grandes() -> void:
+	print("Partidas de varios jugadores")
+	for caso in [[4, 2, [true, true, true], 30, 1], [8, 4, [true, true, true], 30, 1],
+			[3, 2, [true, false, false], 15, 2], [2, 2, [false, true, false], 30, 2]]:
+		Config.POR_EQUIPO = caso[1]
+		Config.ARMAS_ACTIVAS = caso[2]
+		Config.TURNO_SEGUNDOS = caso[3]
+		var bots: Array = range(caso[0]).map(func(_k: int) -> bool: return true)
+		var juego := _nuevo_juego(9, bots, caso[4])
+		var pasos := 0
+		var turnos := 0
+		var tiros := 0
+		var sin_tiro := 0
+		var anterior := -1
+		var atacado := false
+		var armas_usadas := {}
+		var inicio := Time.get_ticks_msec()
+		while juego.partida.fase != Partida.Fase.FIN and turnos < 600:
+			juego._physics_process(PASO)
+			pasos += 1
+			var p: Partida = juego.partida
+			if p.fase == Partida.Fase.APUNTAR and anterior != Partida.Fase.APUNTAR:
+				turnos += 1
+				atacado = false
+			if not atacado and p.fase in [Partida.Fase.DISPARO, Partida.Fase.RETIRADA]:
+				atacado = true
+				tiros += 1
+				armas_usadas[juego.arma] = true
+			if anterior == Partida.Fase.APUNTAR and p.fase == Partida.Fase.RESOLVER and p.tiempo <= 0.0:
+				sin_tiro += 1
+			anterior = p.fase
+			if pasos % 600 == 0:
+				await process_frame
+			# Con solo metralleta nadie garantiza el final: basta ver que respeta el arma.
+			if caso[2] == [false, true, false] and turnos >= 40:
+				break
+		var vivos := juego.insectos.filter(func(i: Insecto) -> bool: return i.vivo).size()
+		# El ataque sin arma no tiene casilla: se puede usar siempre.
+		var prohibida := armas_usadas.keys().any(func(a: int) -> bool:
+			return a != Armas.Arma.CUERPO and (a >= caso[2].size() or not caso[2][a]))
+		var termina: bool = juego.partida.fase == Partida.Fase.FIN or caso[2] == [false, true, false]
+		revisar(termina and not prohibida and sin_tiro <= turnos / 10,
+			"%d jugadores x %d, mapa %d, %d s: %s en %d turnos (%d con disparo, %d se quedaron sin tiempo, %d vivos; %.0f s de cálculo)" % [
+			caso[0], caso[1], Config.ANCHO, caso[3], _quien(juego.partida.resultado), turnos, tiros, sin_tiro,
+			vivos, (Time.get_ticks_msec() - inicio) / 1000.0])
+		juego.queue_free()
+		await process_frame
+	Config.POR_EQUIPO = 3
+	Config.ARMAS_ACTIVAS = [true, true, true]
+	Config.TURNO_SEGUNDOS = 30.0
+
+
+func _tecla_pasar() -> void:
+	print("Tecla Enter")
+	for con_bot in [false, true]:
+		var juego := _nuevo_juego(3, [con_bot, con_bot], 1)
+		while juego.partida.fase != Partida.Fase.APUNTAR:
+			juego._physics_process(PASO)
+		var e := InputEventKey.new()
+		e.physical_keycode = KEY_ENTER
+		e.pressed = true
+		juego._unhandled_input(e)
+		var paso: bool = juego.partida.fase == Partida.Fase.RESOLVER
+		revisar(paso != con_bot, "en el turno de un bot no hace nada" if con_bot else "la persona termina su turno al instante")
+		juego.queue_free()
+		await process_frame
+
+
+# Con el agua subiendo y TNT: las partidas tienen que terminar pronto, en los 4 mapas.
+func _con_agua() -> void:
+	print("Partidas con el agua subiendo (empieza a los 120 s, sube cada 30 s)")
+	Config.POR_EQUIPO = 4
+	Config.VIDA_BASE = 200
+	Config.TNT_ENTERRADA = true
+	Config.AGUA_DESDE = 120.0
+	Config.AGUA_CADA = 30.0
+	Config.ARMAS_ACTIVAS = [true, true, true, true, true, true, true, true]
+	for estilo in Mapa.Estilo.AL_AZAR:
+		Config.ESTILO_MAPA = estilo
+		var juego := _nuevo_juego(4, [true, true, true, true], 1)
+		var pasos := 0
+		var ahogados := {}
+		var maximo := 0
+		while juego.partida.fase != Partida.Fase.FIN and juego.reloj_partida < 1200.0:
+			juego._physics_process(PASO)
+			pasos += 1
+			maximo = maxi(maximo, juego.mapa.nivel_agua)
+			for i: Insecto in juego.insectos:
+				if i.al_agua:
+					ahogados[i] = true
+			if pasos % 600 == 0:
+				await process_frame
+		revisar(juego.partida.fase == Partida.Fase.FIN and maximo > 0,
+			"%s: %s a los %d:%02d, agua nivel %d, %d ahogados" % [Config.NOMBRES_MAPA[estilo],
+			_quien(juego.partida.resultado), int(juego.reloj_partida) / 60, int(juego.reloj_partida) % 60,
+			maximo, ahogados.size()])
+		juego.queue_free()
+		await process_frame
+	Config.POR_EQUIPO = 3
+	Config.VIDA_BASE = 100
+	Config.TNT_ENTERRADA = false
+	Config.AGUA_DESDE = 0.0
+	Config.ESTILO_MAPA = Mapa.Estilo.COLINAS
+

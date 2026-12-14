@@ -1,0 +1,178 @@
+extends RefCounted
+## Turnos, tiempo, retirada y resultado. No dibuja nada.
+
+const Config = preload("res://scripts/config.gd")
+const Mapa = preload("res://scripts/mapa.gd")
+const Insecto = preload("res://scripts/insecto.gd")
+
+enum Fase { APUNTAR, DISPARO, RETIRADA, RESOLVER, CAMBIO, FIN }
+const SIN_RESULTADO := -1
+const EMPATE := -2
+
+var insectos: Array
+var activo := 0
+var fase: int = Fase.CAMBIO
+var tiempo := Config.TURNO_SEGUNDOS
+var retirada := 0.0
+var habilidad_usada := false
+var escopetazos := 0             # tiros de escopeta que van en este turno
+var _gastadas := {}              # [jugador, arma] -> veces que la usó
+var resultado := SIN_RESULTADO   # número del jugador ganador, o EMPATE
+var jugadores := 2
+var _ultimo := {}                # jugador -> último insecto suyo que jugó
+var _pausa := 0.0
+var _espera := 0.0
+
+
+func _init(lista: Array) -> void:
+	insectos = lista
+	for i: Insecto in lista:
+		jugadores = maxi(jugadores, i.equipo + 1)
+
+
+func empezar(equipo := 0) -> void:
+	_ultimo = {}
+	_gastadas = {}
+	resultado = SIN_RESULTADO
+	_tomar(_siguiente_de(equipo))
+
+
+func actual() -> Insecto:
+	return insectos[activo]
+
+
+func puede_moverse() -> bool:
+	return fase in [Fase.APUNTAR, Fase.DISPARO, Fase.RETIRADA] and actual().vivo
+
+
+func puede_atacar() -> bool:
+	return fase == Fase.APUNTAR and actual().vivo
+
+
+func puede_habilidad() -> bool:
+	return puede_atacar() and not habilidad_usada and escopetazos == 0
+
+
+## Usos que le quedan al jugador del turno; -1: sin límite.
+func quedan(arma: int, equipo := -1) -> int:
+	if arma >= Config.ARMAS_USOS.size() or Config.ARMAS_USOS[arma] < 0:
+		return -1
+	var e := actual().equipo if equipo < 0 else equipo
+	return maxi(Config.ARMAS_USOS[arma] - _gastadas.get([e, arma], 0), 0)
+
+
+func gastar(arma: int) -> void:
+	var clave := [actual().equipo, arma]
+	_gastadas[clave] = _gastadas.get(clave, 0) + 1
+
+
+func usar_habilidad(mapa: Mapa, frente: Vector2, inclinacion: float) -> bool:
+	if not puede_habilidad() or not actual().usar_habilidad(mapa, frente, inclinacion):
+		return false
+	habilidad_usada = true
+	return true
+
+
+## Se apretó el gatillo (solo hay un ataque por turno).
+func atacar() -> bool:
+	if not puede_atacar():
+		return false
+	fase = Fase.DISPARO
+	return true
+
+
+## Terminar el turno ya: sin atacar, o sin esperar la retirada.
+func pasar() -> bool:
+	if not fase in [Fase.APUNTAR, Fase.RETIRADA]:
+		return false
+	_cerrar()
+	return true
+
+
+## Terminó de disparar: quedan unos segundos para esconderse.
+func termino_disparo() -> void:
+	if fase == Fase.DISPARO:
+		fase = Fase.RETIRADA
+		retirada = Config.RETIRADA_SEGUNDOS
+
+
+## `hay_disparos` indica que todavía va un cohete o una ráfaga.
+func avanzar(delta: float, hay_disparos: bool) -> void:
+	match fase:
+		Fase.APUNTAR:
+			tiempo = maxf(tiempo - delta, 0.0)
+			if tiempo <= 0.0 or not actual().vivo:
+				_cerrar()
+		Fase.DISPARO:
+			if not actual().vivo:
+				_cerrar()
+		Fase.RETIRADA:
+			retirada = maxf(retirada - delta, 0.0)
+			if retirada <= 0.0 or not actual().vivo:
+				_cerrar()
+		Fase.RESOLVER:
+			# Se espera a que todo termine de caer antes de sacar cuentas.
+			_espera += delta
+			if (not hay_disparos and _todos_quietos()) or _espera > 15.0:
+				_pasar_turno()
+		Fase.CAMBIO:
+			if not hay_disparos:
+				_pausa -= delta
+			# El agua puede dejar fuera a alguien justo al cambiar de turno.
+			if not actual().vivo or _quedan().size() <= 1:
+				_cerrar()
+			elif _pausa <= 0.0:
+				fase = Fase.APUNTAR
+
+
+func _cerrar() -> void:
+	fase = Fase.RESOLVER
+	_espera = 0.0
+	actual().volando = 0.0
+
+
+func _todos_quietos() -> bool:
+	return insectos.all(func(i: Insecto) -> bool:
+		return not i.vivo or (i.en_suelo and i.volando <= 0.0 and i.tunel.is_empty()
+			and Vector2(i.vel.x, i.vel.z).length() < 0.2))
+
+
+func _vivos(equipo: int) -> int:
+	return insectos.filter(func(i: Insecto) -> bool: return i.vivo and i.equipo == equipo).size()
+
+
+func _quedan() -> Array:
+	return range(jugadores).filter(func(e: int) -> bool: return _vivos(e) > 0)
+
+
+func _pasar_turno() -> void:
+	var quedan := _quedan()
+	if quedan.size() <= 1:
+		fase = Fase.FIN
+		resultado = quedan[0] if quedan.size() == 1 else EMPATE
+		return
+	for paso in range(1, jugadores + 1):
+		var siguiente := (actual().equipo + paso) % jugadores
+		if siguiente in quedan:
+			_tomar(_siguiente_de(siguiente))
+			return
+
+
+# El siguiente insecto vivo del equipo, en orden y dando la vuelta.
+func _siguiente_de(equipo: int) -> int:
+	for paso in range(1, insectos.size() + 1):
+		var k: int = posmod(_ultimo.get(equipo, -1) + paso, insectos.size())
+		if insectos[k].vivo and insectos[k].equipo == equipo:
+			return k
+	return activo
+
+
+func _tomar(indice: int) -> void:
+	activo = indice
+	_ultimo[actual().equipo] = indice
+	actual().caparazon = false   # dura hasta su próximo turno
+	habilidad_usada = false
+	escopetazos = 0
+	tiempo = Config.TURNO_SEGUNDOS
+	fase = Fase.CAMBIO
+	_pausa = Config.PAUSA_ENTRE_TURNOS

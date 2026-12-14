@@ -1,0 +1,199 @@
+extends RefCounted
+## Todos los números del juego, en un solo lugar.
+
+# Mapa
+static var ANCHO := 32     # bloques de lado
+const ALTO := 16           # espacio máximo hacia arriba
+const NIVEL_AGUA := 0.5    # altura de la superficie del agua
+
+# Terreno y agua de la partida
+static var ESTILO_MAPA := 1          # índice de NOMBRES_MAPA
+const NOMBRES_MAPA := ["Llanura", "Colinas", "Valles", "Ruinas", "Nevado", "Pueblo", "Al azar"]
+static var TNT_ENTERRADA := false
+static var AGUA_DESDE := 0.0         # segundos de partida en que sube el agua; 0: nunca
+static var AGUA_CADA := 60.0         # segundos entre un nivel y el siguiente
+
+# Por material, en el orden de Mapa: aire, pasto, tierra, piedra, arena, concreto, TNT,
+# hielo, madera, goma, metal.
+const DEJA_PASAR := [1.0, 0.5, 0.5, 0.25, 0.75, 0.0, 1.0, 0.75, 0.5, 0.5, 0.0]   # parte del daño que lo atraviesa
+
+# TNT
+const TNT_DANO := 40
+const TNT_ALCANCE := 3.5
+const TNT_MECHA := 0.28          # segundos entre una explosión y la siguiente
+# Cada TNT de una cadena pega un 20 % más que la primera, hasta el doble.
+const TNT_CADENA_EXTRA := 0.2
+const TNT_CADENA_TOPE := 1.0
+# La TNT lanza más que la bazuca y hacia arriba, y en una cadena los empujones se suman.
+const TNT_EMPUJE := 14.0         # velocidad que da a quemarropa
+const TNT_ELEVACION := 1.3       # cuánto hacia arriba por cada 1 hacia el lado
+const TNT_VEL_TOPE := 17.0       # máximo que junta una cadena
+
+# Balas que aguanta cada tipo de bloque
+const BALAS_ARENA := 2
+const BALAS_CONCRETO := 10
+const BALAS_TIERRA := 3
+const BALAS_PASTO := 3
+const BALAS_PIEDRA := 5
+const BALAS_HIELO := 2
+const BALAS_MADERA := 4
+const BALAS_GOMA := 6
+const BALAS_METAL := 20
+
+# Lo que hace distinto a cada material
+const HIELO_FRENO := 4.0           # cuánto cambia la velocidad por segundo sobre hielo
+const GOMA_REBOTE := 0.7           # parte de la velocidad que devuelve
+const GOMA_VEL_MIN := 6.0          # más lento que esto, ya no rebota
+const FUEGO_DANO := 10             # por turno, al que lo está tocando
+
+# Armas
+const BAZUCA_CRATER := 2.0      # radio del hueco, en bloques
+const METRALLETA_BALAS := 30
+const METRALLETA_DURACION := 1.5
+
+# Insectos (el orden es: libélula, saltamontes, hormiga, escarabajo)
+enum Tipo { LIBELULA, SALTAMONTES, HORMIGA, ESCARABAJO }
+const NOMBRES := ["Libélula", "Saltamontes", "Hormiga", "Escarabajo"]
+const VIDA := [80, 100, 100, 125]
+static var POR_EQUIPO := 3      # insectos por jugador (1 a 4)
+static var VIDA_BASE := 100      # las VIDA de arriba son el porcentaje de esta
+const PALETA_NOMBRES := ["Rojo", "Amarillo", "Morado", "Blanco", "Naranjo", "Rosado", "Negro", "Turquesa"]
+const PALETA_COLORES := [Color(0.88, 0.22, 0.18), Color(1.0, 0.78, 0.10), Color(0.58, 0.26, 0.82),
+	Color(0.95, 0.95, 0.95), Color(1.0, 0.47, 0.05), Color(1.0, 0.50, 0.74), Color(0.20, 0.20, 0.23),
+	Color(0.10, 0.85, 0.80)]
+# El nombre y el color de cada jugador, según lo que eligió (ver usar_colores).
+static var NOMBRES_EQUIPO: Array = PALETA_NOMBRES.duplicate()
+static var COLORES_EQUIPO: Array = PALETA_COLORES.duplicate()
+
+# Movimiento (en bloques y segundos)
+const VEL_CAMINAR := 2.0
+const VEL_SALTO := 7.0          # alcanza para subir 1 bloque
+const GRAVEDAD := 20.0
+const CAIDA_SIN_DANO := 3       # bloques
+const DANO_POR_BLOQUE := 10
+
+# Al empezar nadie parte a menos de estos bloques del agua (un bazucazo empuja unos 6)
+const ORILLA_MARGEN := 7
+const SEPARACION_MINIMA := 6.0     # antes de acercarlos más que esto, se achica el margen
+
+# Bazuca
+const BAZUCA_DANO := 50            # en impacto directo
+const BAZUCA_ALCANCE_DANO := 3.0   # a esta distancia ya no daña
+const BAZUCA_EMPUJE := 10.0        # velocidad que da un impacto directo
+const BAZUCA_VEL_MIN := 7.0        # sin cargar
+const BAZUCA_VEL_MAX := 20.0       # con carga completa: unos 20 bloques en plano
+const BAZUCA_TIEMPO_CARGA := 1.5   # segundos hasta la carga completa
+const BAZUCA_ELEVACION := 0.35     # el tiro sale un poco más arriba que la mirada
+
+# Metralleta
+const METRALLETA_DANO := 2
+const METRALLETA_DISPERSION := 0.02  # radianes
+const METRALLETA_ALCANCE := 15.0     # bloques
+# En el orden de Armas.Arma: bazuca, metralleta, TNT, granada, escopeta, mina, lanzallamas, aéreo.
+static var ARMAS_ACTIVAS := [true, true, true, true, true, true, true, true]
+const ARMAS_USOS := [-1, -1, 3, 4, 4, 2, 2, 1]   # por jugador y por partida; -1: sin límite
+
+# Granada
+const GRANADA_DANO := 45
+const GRANADA_ALCANCE_DANO := 3.0
+const GRANADA_CRATER := 2.0
+const GRANADA_MECHA := 3.0          # segundos hasta que explota
+const GRANADA_REBOTE := 0.45        # parte de la velocidad que conserva al rebotar
+const GRANADA_VEL_MIN := 4.0
+const GRANADA_VEL_MAX := 17.0
+
+# Escopeta: dos tiros por turno
+const ESCOPETA_DANO := 25
+const ESCOPETA_ALCANCE := 8.0
+const ESCOPETA_EMPUJE := 7.0
+
+# Mina
+const MINA_DANO := 45
+const MINA_ALCANCE := 3.0
+const MINA_SENSOR := 1.4            # a esta distancia salta
+
+# Lanzallamas
+const LLAMA_DANO := 35
+const LLAMA_ALCANCE := 5.0
+const LLAMA_APERTURA := 0.42        # radianes a cada lado
+
+# Ataque aéreo
+const AEREO_BOMBAS := 5
+const AEREO_SEPARACION := 2.5       # bloques entre una bomba y la siguiente
+const AEREO_DANO := 35
+const AEREO_TOPE := 60              # lo más que un ataque le quita a un mismo insecto
+const AEREO_ALCANCE_DANO := 2.8
+const AEREO_CRATER := 1.8
+const AEREO_ALTURA := 22.0          # por donde pasa el avión
+const AEREO_VELOCIDAD := 11.0
+
+# Ataque sin arma de cada insecto: libélula, saltamontes, hormiga, escarabajo
+const NOMBRES_ATAQUE := ["Picada", "Patada", "Mordida", "Cornada"]
+const ATAQUE_DANO := [30, 15, 35, 25]
+const ATAQUE_EMPUJE := [6.0, 16.0, 4.0, 11.0]
+const ATAQUE_ELEVACION := [0.2, 0.8, 0.4, 1.4]   # cuánto hacia arriba por cada 1 hacia el lado
+const ATAQUE_ALCANCE := 1.8
+const PICADA_BAJA := 4.0            # la libélula alcanza a quien está hasta aquí abajo
+
+# Dejar TNT
+const TNT_PONER_ALCANCE := 4.0     # a cuántos bloques se puede dejar
+const TNT_CAIDA := 0.08            # segundos que demora en bajar cada bloque
+
+# Explosión del que queda fuera en tierra
+const MUERTE_DANO := 25
+const MUERTE_ALCANCE := 2.5
+const MUERTE_CRATER := 1.0         # hueco que hace en tierra
+const MUERTE_ESPERA := 0.6         # segundos entre que cae y explota
+const MUERTE_PACIENCIA := 4.0      # si no termina de caer, explota igual
+
+# Turnos
+static var TURNO_SEGUNDOS := 30.0
+const RETIRADA_SEGUNDOS := 3.0
+const PAUSA_ENTRE_TURNOS := 1.5
+
+# Habilidades
+const NOMBRES_HABILIDAD := ["Volar", "Gran salto", "Excavar túnel", "Cerrar caparazón"]
+const VUELO_SEGUNDOS := 3.0
+const VUELO_VEL := 5.0
+const GRAN_SALTO_VEL := 15.9      # sube un poco más de 6 bloques
+const GRAN_SALTO_AVANCE := 5.0    # llega a unos 8 bloques de largo
+const TUNEL_LARGO := 5
+const TUNEL_VEL := 4.0
+
+# Bot, por nivel: Fácil, Normal, Difícil
+const NIVELES := ["Fácil", "Normal", "Difícil"]
+const BOT_ERROR_ANGULO := [0.045, 0.022, 0.006]      # radianes
+const BOT_ERROR_CARGA := [0.025, 0.012, 0.004]
+const BOT_ERROR_METRALLETA := [0.45, 0.25, 0.08]     # bloques
+const BOT_USA_HABILIDAD := [0.0, 0.6, 1.0]           # probabilidad de moverse con su habilidad
+
+
+## `elegidos`: el color (número de la paleta) de cada jugador, en orden.
+static func usar_colores(elegidos: Array) -> void:
+	var orden := elegidos.duplicate()
+	for k in PALETA_NOMBRES.size():
+		if not k in orden:
+			orden.append(k)
+	NOMBRES_EQUIPO = orden.map(func(k: int) -> String: return PALETA_NOMBRES[k])
+	COLORES_EQUIPO = orden.map(func(k: int) -> Color: return PALETA_COLORES[k])
+
+
+## Daño a los bloques, con la bala como unidad: una explosión le hace a un bloque
+## las balas que equivalen a su daño a un insecto (bazuca 50 = 25 balas), menos
+## mientras más lejos. El bloque aguanta lo que diga BALAS_*.
+static func balas_de(dano: int) -> int:
+	return dano / METRALLETA_DANO
+
+
+## ¿Se puede usar esa arma en esta partida?
+static func activa(arma: int) -> bool:
+	return arma < ARMAS_ACTIVAS.size() and ARMAS_ACTIVAS[arma]
+
+
+static func vida_de(tipo: int) -> int:
+	return maxi(1, roundi(VIDA[tipo] * VIDA_BASE / 100.0))
+
+
+## Lado del mapa según cuántos insectos juegan: unos 392 bloques por insecto.
+static func lado_para(insectos: int) -> int:
+	return clampi(roundi(sqrt(insectos * 392.0) / 8.0) * 8, 48, 112)

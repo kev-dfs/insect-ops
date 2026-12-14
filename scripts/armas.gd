@@ -1,0 +1,483 @@
+extends RefCounted
+## Reglas de las armas y las explosiones. No dibuja nada.
+
+const Config = preload("res://scripts/config.gd")
+const Mapa = preload("res://scripts/mapa.gd")
+const Insecto = preload("res://scripts/insecto.gd")
+
+## CUERPO es el ataque sin arma, distinto para cada insecto.
+enum Arma { BAZUCA, METRALLETA, TNT, GRANADA, ESCOPETA, MINA, LANZALLAMAS, AEREO, CUERPO }
+const NOMBRES := ["Bazuca", "Metralleta", "Dejar TNT", "Granada", "Escopeta", "Mina", "Lanzallamas",
+	"Ataque aéreo"]
+
+const BOCA := 0.6  # altura desde la que salen los disparos, sobre las patas
+
+
+class Proyectil:
+	var pos: Vector3
+	var vel: Vector3
+	var tirador: Insecto
+	var tiempo := 0.0
+	var terminado := false
+	var al_agua := false
+	var previo: Vector3   # último punto en el aire antes de chocar
+
+	func _init(origen: Vector3, velocidad: Vector3, quien: Insecto = null) -> void:
+		pos = origen
+		previo = origen
+		vel = velocidad
+		tirador = quien
+
+	## Avanza. Devuelve el punto de impacto, o null si sigue volando o se perdió.
+	func avanzar(delta: float, mapa: Mapa, insectos: Array) -> Variant:
+		if terminado:
+			return null
+		var pasos := maxi(1, ceili(vel.length() * delta / 0.15))
+		var dt := delta / pasos
+		for n in pasos:
+			tiempo += dt
+			vel.y -= Config.GRAVEDAD * dt
+			previo = pos
+			pos += vel * dt
+			var impacto := mapa.solido(Vector3i(pos.floor()))
+			for i: Insecto in insectos:
+				# Al salir no choca con quien disparó.
+				# Primero el descarte barato: con 32 insectos se nota.
+				if absf(i.pos.x - pos.x) < 1.0 and absf(i.pos.z - pos.z) < 1.0 and i.vivo \
+						and (i != tirador or tiempo > 0.3) and i.caja().grow(0.08).has_point(pos):
+					impacto = true
+			if impacto:
+				terminado = true
+				return pos
+			if mapa.hay_agua(pos) or tiempo > 12.0:
+				terminado = true
+				al_agua = mapa.hay_agua(pos)
+				return null
+		return null
+
+
+## Rebota en lo que toca y explota al cumplirse la mecha.
+class Granada:
+	var pos: Vector3
+	var vel: Vector3
+	var tirador: Insecto
+	var tiempo := 0.0
+	var terminado := false
+	var al_agua := false
+
+	func _init(origen: Vector3, velocidad: Vector3, quien: Insecto = null) -> void:
+		pos = origen
+		vel = velocidad
+		tirador = quien
+
+	## Avanza. Devuelve dónde explota, o null si todavía no.
+	func avanzar(delta: float, mapa: Mapa) -> Variant:
+		if terminado:
+			return null
+		var pasos := maxi(1, ceili(vel.length() * delta / 0.12))
+		var dt := delta / pasos
+		for n in pasos:
+			tiempo += dt
+			vel.y -= Config.GRAVEDAD * dt
+			var apoyada := false
+			for eje in 3:
+				var nueva := pos
+				nueva[eje] += vel[eje] * dt
+				var celda := Vector3i(nueva.floor())
+				if not mapa.solido(celda):
+					pos = nueva
+					continue
+				apoyada = apoyada or eje == 1
+				var rebote := 0.85 if mapa.tipo(celda) == Mapa.GOMA else Config.GRANADA_REBOTE
+				if eje == 1 and absf(vel.y) > 2.0:
+					vel.x *= 0.75   # cada bote la frena
+					vel.z *= 0.75
+				vel[eje] *= -rebote
+			if apoyada:
+				var roce := pow(0.15, dt)   # y en el suelo rueda cada vez menos
+				vel.x *= roce
+				vel.z *= roce
+			if mapa.hay_agua(pos):
+				terminado = true
+				al_agua = true
+				return null
+			if tiempo >= Config.GRANADA_MECHA:
+				terminado = true
+				return pos
+		return null
+
+
+## Cuenta las balas de una ráfaga en el tiempo.
+class Rafaga:
+	var restantes: int = Config.METRALLETA_BALAS
+	var _reloj := 0.0
+
+	## Cuántas balas salen en este instante.
+	func avanzar(delta: float) -> int:
+		var salen := 0
+		_reloj -= delta
+		while _reloj <= 0.00001 and restantes > 0:
+			_reloj += Config.METRALLETA_DURACION / Config.METRALLETA_BALAS
+			restantes -= 1
+			salen += 1
+		return salen
+
+
+static func velocidad_bazuca(carga: float) -> float:
+	return lerpf(Config.BAZUCA_VEL_MIN, Config.BAZUCA_VEL_MAX, clampf(carga, 0.0, 1.0))
+
+
+## Explosión de la bazuca. `origen` es desde dónde se mide lo que protege (el
+## último punto en el aire del cohete). La TNT que alcanza queda encendida en
+## mapa.detonadas. Devuelve { borrados, escombros: [[posición, tipo]],
+## heridos: [{insecto, dano, causa}], tnt: [dónde estalló TNT] }.
+static func explotar(mapa: Mapa, insectos: Array, centro: Vector3, rumbo := Vector3.ZERO,
+		origen: Variant = null) -> Dictionary:
+	var res := _nada()
+	_estallar(mapa, insectos, res, centro, centro if origen == null else origen, rumbo,
+		Config.BAZUCA_DANO, Config.BAZUCA_ALCANCE_DANO, Config.BAZUCA_CRATER, "bazuca")
+	return res
+
+
+static func velocidad_granada(carga: float) -> float:
+	return lerpf(Config.GRANADA_VEL_MIN, Config.GRANADA_VEL_MAX, clampf(carga, 0.0, 1.0))
+
+
+static func explotar_granada(mapa: Mapa, insectos: Array, centro: Vector3) -> Dictionary:
+	var res := _nada()
+	_estallar(mapa, insectos, res, centro, centro, Vector3.ZERO,
+		Config.GRANADA_DANO, Config.GRANADA_ALCANCE_DANO, Config.GRANADA_CRATER, "granada")
+	return res
+
+
+## Un tiro de escopeta: fuerte y de cerca. En un bloque hace un hoyo chico.
+static func escopetazo(mapa: Mapa, insectos: Array, tirador: Insecto, origen: Vector3,
+		direccion: Vector3) -> Dictionary:
+	var d := direccion.normalized()
+	var golpe := trazar(mapa, insectos, tirador, origen, d, Config.ESCOPETA_ALCANCE)
+	var res := _nada()
+	res.punto = golpe.punto
+	if golpe.insecto != null:
+		var victima: Insecto = golpe.insecto
+		res.heridos.append({"insecto": victima, "dano": victima.herir(Config.ESCOPETA_DANO), "causa": "escopeta"})
+		var hacia := (Vector3(d.x, 0, d.z).normalized() + Vector3.UP * 0.5).normalized()
+		victima.empujar(hacia * Config.ESCOPETA_EMPUJE)
+	elif golpe.bloque != null:
+		for k: Vector3i in mapa.explotar(golpe.punto + d * 0.05, 1.0, 8):
+			res.borrados.append(k)
+		for k in res.borrados.size():
+			res.escombros.append([res.borrados[k], mapa.tipos_borrados[k]])
+	return res
+
+
+## Lengua de fuego: quema a los que tiene al frente, prende la madera y enciende
+## la TNT y las minas que ve.
+static func lanzallamas(mapa: Mapa, insectos: Array, tirador: Insecto, origen: Vector3,
+		direccion: Vector3) -> Dictionary:
+	var d := direccion.normalized()
+	var res := _nada()
+	for i: Insecto in insectos:
+		if not i.vivo or i == tirador or not _en_la_llama(mapa, origen, d, i.caja().get_center(), 0.3):
+			continue
+		res.heridos.append({"insecto": i, "dano": i.herir(Config.LLAMA_DANO), "causa": "llamas"})
+		i.empujar((Vector3(d.x, 0, d.z).normalized() + Vector3.UP * 0.8).normalized() * 4.0)
+	var largo := Vector3.ONE * Config.LLAMA_ALCANCE
+	var desde := Vector3i((origen - largo).floor())
+	var hasta := Vector3i((origen + largo).floor())
+	for x in range(desde.x, hasta.x + 1):
+		for y in range(desde.y, hasta.y + 1):
+			for z in range(desde.z, hasta.z + 1):
+				var p := Vector3i(x, y, z)
+				var t := mapa.tipo(p)
+				if (t == Mapa.MADERA or t == Mapa.TNT or mapa.minas.has(p)) \
+						and _en_la_llama(mapa, origen, d, Vector3(p) + Vector3.ONE * 0.5, 0.0, p):
+					if t == Mapa.MADERA:
+						mapa.incendiar(p)
+					else:
+						mapa.encender(p)
+	return res
+
+
+# ¿El fuego alcanza `punto`? Tiene que estar cerca, al frente y sin nada antes
+# (salvo el propio bloque `propio`).
+static func _en_la_llama(mapa: Mapa, origen: Vector3, d: Vector3, punto: Vector3, holgura: float,
+		propio: Variant = null) -> bool:
+	var hacia := punto - origen
+	var largo := hacia.length()
+	if largo > Config.LLAMA_ALCANCE + holgura or (largo > 1.3 and d.angle_to(hacia) > Config.LLAMA_APERTURA) \
+			or (largo > 0.1 and d.angle_to(hacia) > 1.4):
+		return false
+	var golpe := mapa.rayo(origen, hacia, maxf(largo - holgura, 0.0))
+	return golpe.is_empty() or (propio != null and golpe.bloque == propio)
+
+
+## Deja una mina; se arma cuando termina el turno.
+static func poner_mina(mapa: Mapa, celda: Vector3i, dueno: Insecto) -> void:
+	mapa.minas[celda] = {"armada": false, "dueno": dueno}
+
+
+static func armar_minas(mapa: Mapa) -> void:
+	for p: Vector3i in mapa.minas:
+		mapa.minas[p].armada = true
+
+
+## Las minas armadas con alguien encima quedan en mapa.detonadas.
+static func revisar_minas(mapa: Mapa, insectos: Array) -> void:
+	for p: Vector3i in mapa.minas:
+		if not mapa.minas[p].armada or p in mapa.detonadas:
+			continue
+		if insectos.any(func(i: Insecto) -> bool:
+				return i.vivo and Vector2(i.pos.x - p.x - 0.5, i.pos.z - p.z - 0.5).length() <= Config.MINA_SENSOR \
+					and absf(i.pos.y - p.y) <= 1.5):
+			mapa.encender(p)
+
+
+## Las bombas de un ataque aéreo sobre `centro`, en línea hacia `rumbo`:
+## [{ espera, pos, vel }], en orden de salida.
+static func bombas_aereas(mapa: Mapa, centro: Vector3, rumbo: Vector2) -> Array:
+	var d := Vector3(rumbo.x, 0.0, rumbo.y).normalized()
+	var inicio := centro - d * 35.0
+	var bombas := []
+	for k in Config.AEREO_BOMBAS:
+		var blanco := blanco_aereo(mapa, centro, d, k)
+		var caida := sqrt(2.0 * maxf(Config.AEREO_ALTURA - blanco.y, 1.0) / Config.GRAVEDAD)
+		var sale := blanco - d * Config.AEREO_VELOCIDAD * caida
+		sale.y = Config.AEREO_ALTURA
+		var espera := maxf(Vector3(sale.x - inicio.x, 0, sale.z - inicio.z).dot(d) / Config.AEREO_VELOCIDAD, 0.0)
+		bombas.append({"espera": espera, "pos": sale, "vel": d * Config.AEREO_VELOCIDAD})
+	bombas.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.espera < b.espera)
+	return bombas
+
+
+## Dónde apunta la bomba número `k`: sobre el terreno (o el agua).
+static func blanco_aereo(mapa: Mapa, centro: Vector3, d: Vector3, k: int) -> Vector3:
+	var p := centro + d * (k - (Config.AEREO_BOMBAS - 1) / 2.0) * Config.AEREO_SEPARACION
+	p.y = maxf(mapa.altura(floori(p.x), floori(p.z)), Config.NIVEL_AGUA)
+	return p
+
+
+## `origen` es el último punto en el aire de la bomba: desde ahí se mide lo que protege.
+## `recibido` junta lo que ya le quitó este ataque a cada insecto, para respetar el tope.
+static func explotar_bomba(mapa: Mapa, insectos: Array, centro: Vector3, origen: Variant = null,
+		recibido: Variant = null) -> Dictionary:
+	var res := _nada()
+	_estallar(mapa, insectos, res, centro, centro if origen == null else origen, Vector3.ZERO,
+		Config.AEREO_DANO, Config.AEREO_ALCANCE_DANO, Config.AEREO_CRATER, "aereo", Config.BAZUCA_EMPUJE,
+		recibido)
+	return res
+
+
+## ¿El ataque sin arma de `yo` llega a `otro`?
+static func alcanza(yo: Insecto, otro: Insecto) -> bool:
+	var baja: float = Config.PICADA_BAJA if yo.tipo == Config.Tipo.LIBELULA else 1.2
+	var dy := otro.pos.y - yo.pos.y
+	return Vector2(otro.pos.x - yo.pos.x, otro.pos.z - yo.pos.z).length() <= Config.ATAQUE_ALCANCE \
+		and dy >= -baja and dy <= 1.2
+
+
+## A quién le pegaría `yo` mirando hacia `frente`: el rival a mano que más tiene
+## al frente, o null.
+static func objetivo_cuerpo(insectos: Array, yo: Insecto, frente: Vector2) -> Insecto:
+	var mejor: Insecto = null
+	var puntaje := INF
+	for i: Insecto in insectos:
+		if not i.vivo or i.equipo == yo.equipo or not alcanza(yo, i):
+			continue
+		var hacia := Vector2(i.pos.x - yo.pos.x, i.pos.z - yo.pos.z)
+		var angulo := 0.0 if hacia.length() < 0.7 else absf(frente.angle_to(hacia))
+		if angulo <= 1.4 and hacia.length() + angulo < puntaje:
+			puntaje = hacia.length() + angulo
+			mejor = i
+	return mejor
+
+
+static func atacar_cuerpo(yo: Insecto, victima: Insecto) -> Dictionary:
+	var res := _nada()
+	res.heridos.append({"insecto": victima, "dano": victima.herir(Config.ATAQUE_DANO[yo.tipo]),
+		"causa": Config.NOMBRES_ATAQUE[yo.tipo].to_lower()})
+	var lejos := Vector3(victima.pos.x - yo.pos.x, 0.0, victima.pos.z - yo.pos.z)
+	if lejos.length() < 0.1:
+		lejos = Vector3.RIGHT
+	var direccion: Vector3 = (lejos.normalized() + Vector3.UP * Config.ATAQUE_ELEVACION[yo.tipo]).normalized()
+	victima.empujar(direccion * Config.ATAQUE_EMPUJE[yo.tipo])
+	if yo.tipo == Config.Tipo.LIBELULA:
+		yo.volando = 0.0   # se deja caer
+	return res
+
+
+## El que queda fuera en tierra explota.
+static func explosion_muerte(mapa: Mapa, insectos: Array, centro: Vector3) -> Dictionary:
+	var res := _nada()
+	_estallar(mapa, insectos, res, centro, centro, Vector3.ZERO,
+		Config.MUERTE_DANO, Config.MUERTE_ALCANCE, Config.MUERTE_CRATER, "muerte")
+	return res
+
+
+## Estalla la siguiente TNT encendida. `eslabon` es cuántas van antes en la
+## cadena: mientras más, más fuerte.
+static func estallar_tnt(mapa: Mapa, insectos: Array, eslabon := 0) -> Dictionary:
+	var res := _nada()
+	if mapa.detonadas.is_empty():
+		return res
+	var p: Vector3i = mapa.detonadas.pop_front()
+	var centro := Vector3(p) + Vector3.ONE * 0.5
+	if mapa.minas.has(p):
+		mapa.minas.erase(p)
+		_estallar(mapa, insectos, res, centro, centro, Vector3.ZERO,
+			Config.MINA_DANO, Config.MINA_ALCANCE, Config.BAZUCA_CRATER, "mina")
+		return res
+	mapa.poner(p, Mapa.AIRE)
+	var extra := extra_de_cadena(eslabon)
+	res.tnt.append(centro)
+	_estallar(mapa, insectos, res, centro, centro, Vector3.ZERO, roundi(Config.TNT_DANO * (1.0 + extra)),
+		Config.TNT_ALCANCE + extra, Config.BAZUCA_CRATER + extra * 0.6, "tnt",
+		Config.TNT_EMPUJE * (1.0 + extra * 0.25))
+	return res
+
+
+static func extra_de_cadena(eslabon: int) -> float:
+	return minf(eslabon * Config.TNT_CADENA_EXTRA, Config.TNT_CADENA_TOPE)
+
+
+## El turno del fuego: quema al que lo está tocando y después avanza. La TNT que
+## alcanza queda en mapa.detonadas.
+static func avanzar_fuego(mapa: Mapa, insectos: Array) -> Dictionary:
+	var res := _nada()
+	if mapa.fuego.is_empty():
+		return res
+	for i: Insecto in insectos:
+		if not i.vivo:
+			continue
+		var caja := i.caja().grow(0.15)
+		if mapa.fuego.keys().any(func(p: Vector3i) -> bool: return caja.intersects(AABB(Vector3(p), Vector3.ONE))):
+			res.heridos.append({"insecto": i, "dano": i.herir(Config.FUEGO_DANO), "causa": "fuego"})
+	for p: Vector3i in mapa.arder():
+		res.borrados.append(p)
+		res.escombros.append([p, Mapa.MADERA])
+	return res
+
+
+## Toda la cadena de una vez, sin la pausa entre una y otra.
+static func encadenar(mapa: Mapa, insectos: Array) -> Dictionary:
+	var res := _nada()
+	var eslabon := 0
+	while not mapa.detonadas.is_empty():
+		var parte := estallar_tnt(mapa, insectos, eslabon)
+		for clave: String in res:
+			res[clave].append_array(parte[clave])
+		eslabon += 1
+	return res
+
+
+## En qué celda quedaría la TNT al dejarla mirando hacia `direccion`: pegada al
+## bloque que se apunta, o en el aire (y cae). null si ahí no se puede.
+static func lugar_tnt(mapa: Mapa, insectos: Array, origen: Vector3, direccion: Vector3) -> Variant:
+	var d := direccion.normalized()
+	var golpe := mapa.rayo(origen, d, Config.TNT_PONER_ALCANCE)
+	var celda := Vector3i((origen + d * Config.TNT_PONER_ALCANCE).floor()) if golpe.is_empty() \
+		else (golpe.bloque + golpe.normal) as Vector3i
+	if not mapa.dentro(celda) or mapa.solido(celda) or hay_insecto(insectos, celda) \
+			or mapa.hay_agua(Vector3(celda) + Vector3.ONE * 0.5):
+		return null
+	return celda
+
+
+## ¿Algún insecto vivo ocupa parte de esa celda?
+static func hay_insecto(insectos: Array, celda: Vector3i) -> bool:
+	var caja := AABB(Vector3(celda), Vector3.ONE)
+	return insectos.any(func(i: Insecto) -> bool: return (i.vivo or i.por_explotar) and i.caja().intersects(caja))
+
+
+static func _nada() -> Dictionary:
+	return {"borrados": [], "escombros": [], "heridos": [], "tnt": []}
+
+
+static func _estallar(mapa: Mapa, insectos: Array, res: Dictionary, centro: Vector3, origen: Vector3,
+		rumbo: Vector3, dano_maximo: int, alcance: float, crater: float, causa: String,
+		empuje: float = Config.BAZUCA_EMPUJE, recibido: Variant = null) -> void:
+	# Primero el daño: los bloques que se van a romper todavía protegen.
+	for i: Insecto in insectos:
+		if not i.vivo and not i.por_explotar:
+			continue
+		var caja := i.caja()
+		var cerca := centro.clamp(caja.position, caja.end)
+		var fuerza := 1.0 - centro.distance_to(cerca) / alcance
+		if fuerza <= 0.0:
+			continue
+		fuerza *= mapa.deja_pasar(origen, caja.get_center())
+		var dano := roundi(dano_maximo * fuerza)
+		if recibido != null:
+			dano = mini(dano, Config.AEREO_TOPE - recibido.get(i, 0))
+			recibido[i] = recibido.get(i, 0) + dano
+		if dano > 0 and i.vivo:
+			dano = i.herir(dano)
+			res.heridos.append({"insecto": i, "dano": dano, "causa": causa})
+		if fuerza <= 0.0:
+			continue
+		# Lo lanza alejándolo de la explosión, siempre un poco hacia arriba.
+		var lejos := caja.get_center() - centro
+		lejos.y = 0.0
+		if lejos.length() < 0.1:
+			lejos = Vector3(rumbo.x, 0.0, rumbo.z)
+		if lejos.length() < 0.1:
+			# Justo encima: sale para algún lado, no solo hacia arriba.
+			lejos = Vector3.RIGHT.rotated(Vector3.UP, fmod(i.pos.x * 7.3 + i.pos.z * 3.1 + i.equipo, TAU))
+		if causa == "tnt":
+			# Hasta el que está al borde del estallido pega un buen salto.
+			var direccion := (lejos.normalized() + Vector3.UP * Config.TNT_ELEVACION).normalized()
+			i.empujar(direccion * empuje * lerpf(0.5, 1.0, fuerza), Config.TNT_VEL_TOPE)
+		else:
+			var direccion := (lejos.normalized() + Vector3.UP * 0.9).normalized()
+			i.empujar(direccion * empuje * fuerza)
+	var borrados := mapa.explotar(centro, crater, Config.balas_de(dano_maximo))
+	for k in borrados.size():
+		res.borrados.append(borrados[k])
+		res.escombros.append([borrados[k], mapa.tipos_borrados[k]])
+
+
+## Desvía un poco una dirección.
+static func dispersar(direccion: Vector3, azar: RandomNumberGenerator) -> Vector3:
+	var d := direccion.normalized()
+	var lado := d.cross(Vector3.UP if absf(d.y) < 0.9 else Vector3.RIGHT).normalized()
+	var angulo := azar.randf() * TAU
+	var cuanto := sqrt(azar.randf()) * Config.METRALLETA_DISPERSION
+	return d.rotated(lado.rotated(d, angulo), cuanto)
+
+
+## Lo primero que encuentra una línea de tiro: bloque o insecto. Devuelve
+## { punto, insecto (o null), bloque (o null) }.
+static func trazar(mapa: Mapa, insectos: Array, tirador: Insecto, origen: Vector3,
+		direccion: Vector3, largo := 80.0) -> Dictionary:
+	var d := direccion.normalized()
+	var res := {"punto": origen + d * largo, "insecto": null, "bloque": null}
+	var mejor := largo
+	var golpe := mapa.rayo(origen, d, largo)
+	if not golpe.is_empty():
+		mejor = golpe.distancia
+		res.punto = golpe.punto
+		res.bloque = golpe.bloque
+	for i: Insecto in insectos:
+		if not i.vivo or i == tirador:
+			continue
+		var toque: Variant = i.caja().intersects_segment(origen, origen + d * mejor)
+		if toque != null:
+			mejor = origen.distance_to(toque)
+			res.punto = toque
+			res.insecto = i
+			res.bloque = null
+	return res
+
+
+## Una bala. Aplica el daño y devuelve lo que tocó, con `roto` si rompió un bloque.
+static func bala(mapa: Mapa, insectos: Array, tirador: Insecto, origen: Vector3, direccion: Vector3) -> Dictionary:
+	var res := trazar(mapa, insectos, tirador, origen, direccion, Config.METRALLETA_ALCANCE)
+	res.roto = false
+	res.dano = 0
+	if res.insecto != null:
+		res.dano = res.insecto.herir(Config.METRALLETA_DANO)
+	elif res.bloque != null:
+		res.tipo = mapa.tipo(res.bloque)
+		var encendidas := mapa.detonadas.size()
+		res.roto = mapa.golpear(res.bloque)
+		res.encendio = mapa.detonadas.size() > encendidas
+	return res
