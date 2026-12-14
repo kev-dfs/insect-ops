@@ -9,6 +9,7 @@ const VistaMapa = preload("res://scripts/vista_mapa.gd")
 const Bitacora = preload("res://scripts/bitacora.gd")
 const Red = preload("res://scripts/red.gd")
 const PartidaRed = preload("res://scripts/partida_red.gd")
+const Tutorial = preload("res://scripts/tutorial.gd")
 
 var menu: Menu
 var juego: Juego
@@ -62,7 +63,10 @@ func mostrar_menu() -> void:
 
 
 func jugar(opciones: Dictionary) -> void:
-	opciones = validar(opciones)
+	# El tutorial trae sus propias opciones (8 insectos contra 8 muñecos), fuera de lo que deja el menú.
+	var tutorial: bool = opciones.get("tutorial", false)
+	if not tutorial:
+		opciones = validar(opciones)
 	Bitacora.anotar("Partida nueva: %s" % JSON.stringify(opciones))
 	if menu:
 		remove_child(menu)    # ídem: la partida tiene otras medidas
@@ -96,7 +100,10 @@ func jugar(opciones: Dictionary) -> void:
 		for equipo in equipos:
 			juego.tipos_elegidos.append(equipo[k])
 	juego.salir_al_menu.connect(mostrar_menu)
+	juego.bots_quietos = tutorial
 	add_child(juego)
+	if tutorial:
+		juego.add_child(Tutorial.new(juego))
 
 
 ## Revisa las opciones de la partida. Lo que venga mal se anota en la bitácora

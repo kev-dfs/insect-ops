@@ -1,0 +1,108 @@
+extends SceneTree
+## Pruebas del tutorial: se arma la partida de práctica, los muñecos pasan solos y cada paso
+## se marca cuando se hace lo que pide (con teclas y clics simulados).
+
+const Config = preload("res://scripts/config.gd")
+const Principal = preload("res://scripts/principal.gd")
+const Tutorial = preload("res://scripts/tutorial.gd")
+const Armas = preload("res://scripts/armas.gd")
+const Sonidos = preload("res://scripts/sonidos.gd")
+
+const PASO := 1.0 / 60.0
+var fallas := 0
+
+
+func _initialize() -> void:
+	_correr()
+
+
+func revisar(condicion: bool, que: String) -> void:
+	print(("  ok    " if condicion else "  FALLA ") + que)
+	if not condicion:
+		fallas += 1
+
+
+func _correr() -> void:
+	await process_frame
+	print("Tutorial")
+	var p := Principal.new()
+	root.add_child(p)
+	await process_frame
+	p.jugar(Tutorial.opciones())
+	var j = p.juego
+	var t: Tutorial = j.get_node("Tutorial")
+	j.set_physics_process(false)
+	revisar(Config.POR_EQUIPO == 8 and j.insectos.size() == 16, "8 insectos tuyos contra 8 muñecos")
+	revisar(j.equipos_bot == [false, true] and j.bots_quietos, "el segundo equipo son muñecos")
+	var mios: Array = j.insectos.filter(func(i) -> bool: return i.equipo == 0).map(func(i) -> int: return i.tipo)
+	mios.sort()
+	revisar(mios == [0, 1, 2, 3, 4, 5, 6, 7], "tienes uno de cada insecto")
+	revisar(Config.AGUA_DESDE == 0.0, "el agua no sube")
+	await _hasta_mi_turno(j)
+	revisar(not j.es_turno_bot(), "un muñeco pasa su turno solo")
+	# 1. Caminar.
+	j.direccion_forzada = Vector2.UP
+	await _pasos(j, 90)
+	j.direccion_forzada = Vector2.ZERO
+	revisar(t.paso == 1, "caminar marca el primer paso")
+	# 2. Girar.
+	j.giro += 1.5
+	await _pasos(j, 2)
+	revisar(t.paso == 2, "girar la cámara lo marca")
+	# 3. Saltar (cuando ya está en el suelo).
+	for k in 120:
+		if j.partida.actual().en_suelo:
+			break
+		await _pasos(j, 1)
+	_tecla(KEY_SPACE)
+	await _pasos(j, 30)
+	revisar(t.paso == 3, "saltar lo marca")
+	# 4 en adelante: se revisa con lo que el juego pidió.
+	t.paso = 7
+	t._empezar_paso()
+	_tecla(KEY_TAB)
+	await _pasos(j, 20)
+	_tecla(KEY_TAB, false)
+	await _pasos(j, 2)
+	revisar(j.selector.abierto(), "Tab abre el selector")
+	j.selector.elegida.emit(Armas.Arma.ESCOPETA)
+	await _pasos(j, 2)
+	revisar(t.paso == 8, "elegir otra arma en el selector lo marca")
+	_tecla(KEY_M)
+	await _pasos(j, 2)
+	revisar(t.paso == 9, "mirar el mapa lo marca")
+	_tecla(KEY_M)
+	_tecla(KEY_ENTER)
+	await _pasos(j, 5)
+	revisar(t.paso == 10, "pasar el turno lo marca")
+	for k in 4:
+		await _hasta_mi_turno(j)
+		_tecla(KEY_ENTER)
+		await _pasos(j, 5)
+	revisar(t.terminado(), "con 4 insectos distintos probados, termina")
+	p.queue_free()
+	await process_frame
+	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
+	quit(1 if fallas > 0 else 0)
+
+
+func _pasos(j, n: int) -> void:
+	for k in n:
+		j._physics_process(PASO)
+		await process_frame
+
+
+# Espera (hasta 20 s de juego) a que te toque y puedas actuar.
+func _hasta_mi_turno(j) -> void:
+	for k in 1200:
+		if not j.es_turno_bot() and j.partida.puede_atacar():
+			return
+		await _pasos(j, 1)
+
+
+func _tecla(codigo: Key, apretada := true) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = codigo
+	e.keycode = codigo
+	e.pressed = apretada
+	Input.parse_input_event(e)

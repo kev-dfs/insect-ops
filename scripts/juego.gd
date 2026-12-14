@@ -76,6 +76,7 @@ var punto_mira := Vector3.ZERO
 var red: Node = null
 var _acciones: Array = []
 var semilla := -1             # la de la partida; -1: al azar
+var bots_quietos := false            # tutorial: los bots son muñecos que pasan su turno
 var direccion_forzada := Vector2.ZERO   # camina sola hacia acá (pruebas y tutorial)
 var _pausa: Control
 var _panel_final: Control
@@ -399,7 +400,10 @@ func paso(delta: float, mando: Dictionary) -> void:
 	var yo := partida.actual()
 	var direccion := Vector2.ZERO
 	var subir := 0.0
-	if es_turno_bot():
+	if es_turno_bot() and bots_quietos:
+		if partida.fase == Partida.Fase.APUNTAR:
+			partida.pasar()
+	elif es_turno_bot():
 		var orden := _jugar_bot(delta)
 		direccion = orden.get("direccion", Vector2.ZERO)
 		subir = orden.get("subir", 0.0)

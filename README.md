@@ -139,6 +139,7 @@ Las pruebas están en `pruebas/` y corren las reglas del juego sin ventana (`--h
 | `probar_musica.gd` | La música hecha por código y su volumen. |
 | `probar_sala.gd` | La Sala: elegir en paralelo, permisos, "¡Listo!" y votación de mapa. |
 | `probar_principal.gd` | Del menú a la partida (reglas, colores, insectos alternados), opciones raras, horario del agua, volumen guardado, marcador e historial. |
+| `probar_tutorial.gd` | El tutorial: partida de práctica, muñecos que pasan y pasos que se marcan solos. |
 | `probar_red.gd` | Juego en red: dos partidas conectadas por ENet en el mismo programa calculan exactamente lo mismo. |
 
 Correr todas: doble clic en `PROBAR.bat`. Correr una sola:

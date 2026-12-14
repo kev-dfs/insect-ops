@@ -18,6 +18,7 @@ const Ajustes = preload("res://scripts/ajustes.gd")
 const Estilo = preload("res://scripts/estilo.gd")
 const Iconos = preload("res://scripts/iconos.gd")
 const Retrato = preload("res://scripts/retrato.gd")
+const Tutorial = preload("res://scripts/tutorial.gd")
 const Radar = preload("res://scripts/radar.gd")
 const Sala = preload("res://scripts/sala.gd")
 
@@ -184,6 +185,7 @@ func _inicio() -> void:
 	opciones.add_child(_texto(_resumen(), 15, GRIS))
 	opciones.add_child(_separador())
 	opciones.add_child(_boton("nueva", "Nueva partida", _jugadores, 22))
+	opciones.add_child(_boton("tutorial", "Tutorial", func() -> void: comenzar.emit(Tutorial.opciones()), 22))
 	opciones.add_child(_boton("ajustes", "Ajustes", _ver_ajustes, 22))
 	opciones.add_child(_boton("salir", "Salir", func() -> void: get_tree().quit(), 22))
 	# La versión y la etapa se cambian en project.godot (ver CHANGELOG.md).

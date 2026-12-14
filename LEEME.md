@@ -5,6 +5,7 @@ Insectos de 2 a 8 jugadores se enfrentan por turnos en una isla de cubos que se 
 Necesita **Godot 4.7.2** en Windows. Se instala una vez, desde una terminal: `winget install GodotEngine.GodotEngine --version 4.7.2`.
 
 - **Jugar:** doble clic en `JUGAR.bat`.
+- **Aprender a jugar:** en el menú, **Tutorial**. Practicas con tus 8 insectos contra muñecos que no atacan; a la izquierda hay una lista de cosas por probar que se marcan solas.
 - **Correr las pruebas automáticas:** doble clic en `PROBAR.bat` (demora unos minutos).
 - **Mirar el mapa grande:** doble clic en `VER_MAPA.bat`.
 - **Mirar una partida de puros bots:** doble clic en `VER_BOTS.bat`.

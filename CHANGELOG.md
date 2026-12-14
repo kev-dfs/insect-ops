@@ -8,6 +8,7 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 - El juego para Windows: con cada versión, GitHub arma un `.exe` que abre sin Godot instalado, con la misma calidad gráfica, y lo adjunta al Release. Si está configurado, también lo sube a una página privada de itch.io para pruebas con amigos.
 - Ícono del juego (provisorio, en pixel art).
+- Tutorial en el menú: práctica con los 8 insectos contra muñecos que no atacan, y una lista de 11 cosas por probar (moverse, saltar, habilidad, armas, mapa…) que se marcan solas.
 - Base del juego en red (en prueba): el anfitrión crea la partida y un invitado se une por la red. Todos los computadores calculan la misma partida "a la par" y por la red viaja solo lo que hace el que juega (moverse, apuntar, disparar). Cada segundo se revisa que todos vayan iguales. `JUGAR_RED.bat` abre dos ventanas para probarlo.
 
 ### Cambiado
