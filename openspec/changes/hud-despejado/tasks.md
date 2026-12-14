@@ -6,7 +6,7 @@
 
 ## 1. Achicar
 
-- [ ] 1.1 Ayuda de teclas: completa solo en el primer turno de la primera partida y con F1 apretada; si no, una línea
+- [x] 1.1 Ayuda de teclas: completa (4 líneas) solo en el primer turno de una persona al abrir el juego, y con F1; si no, "F1: controles". En la historia y el tutorial parte en una línea
 - [ ] 1.2 Radar de 150 px al 75 % de opacidad, entero al apuntar
 - [ ] 1.3 Tarjeta del insecto en una fila; texto de la habilidad solo en los 2 primeros turnos de cada insecto
 - [ ] 1.4 Marcador con tiempo y agua en una línea; oculto en la celebración y el panel final

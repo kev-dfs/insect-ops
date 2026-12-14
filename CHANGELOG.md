@@ -8,6 +8,7 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 - Pantalla de inicio más compacta: la frase va bajo el nombre, Historia, Nueva partida y Tutorial quedan en una fila con ícono, y Ajustes y Salir pasan a íconos (engranaje y apagar) abajo a la derecha.
 - En la Sala, cada insecto muestra su vida (con una barrita para comparar) y su habilidad sin pasar el mouse. El botón "¡Listo!" se pone amarillo cuando el equipo está completo y, mientras falta, dice cuántos quedan por elegir.
+- La ayuda de teclas de arriba a la izquierda se ve completa (en 4 líneas) solo en tu primer turno al abrir el juego; después queda "F1: controles". En la historia y el tutorial parte corta.
 
 ### Agregado
 

@@ -105,7 +105,8 @@ var ficha := FichaTurno.new()          # tarjeta del insecto que juega, abajo a 
 var _aviso := Label.new()
 var _ayuda := Label.new()
 var ver_controles := false            # F1: muestra u oculta la ayuda de controles
-const TURNOS_CON_AYUDA := 2           # los primeros turnos la ayuda se ve sola
+static var ayuda_vista := false        # la ayuda completa sale sola una vez: en el primer turno de una persona
+var _ayuda_en_este_turno := false     # ...y es este (en la historia y el tutorial no: ya enseñan ellos)
 var _turno := Label.new()
 var _reloj := Label.new()
 var _final := Label.new()
@@ -262,6 +263,9 @@ func _seguir_turno() -> void:
 	registro.turno(reloj_partida, partida.actual())
 	AvisosNuevos.al_empezar_turno(self)   # veneno, pegado y encandilado
 	_turnos += 1
+	if _ayuda_en_este_turno:
+		ayuda_vista = true
+	_ayuda_en_este_turno = not ayuda_vista and not es_turno_bot() and not bots_quietos and mision == null
 	giro = insectos[activo].mirada
 	inclinacion = -0.15
 	carga = -1.0
@@ -2062,12 +2066,13 @@ func _refrescar_pantalla(delta: float) -> void:
 	_ayuda.visible = not fin
 	if viendo_mapa:
 		_ayuda.text = "MAPA COMPLETO\nMouse o A/D/W/S: girar   Rueda: acercar\nM: volver"
-	elif ver_controles or _turnos <= TURNOS_CON_AYUDA:
-		_ayuda.text = "Clic en la ventana: usar el mouse\nWASD: caminar   Espacio: saltar\n" \
-			+ "Tab: elegir arma   1-8 o rueda: cambiar   F: sin arma\nQ: habilidad   M: mapa\n" \
-			+ "Enter: pasar turno   H: últimas jugadas   J: historial\nEsc: pausa / menú   F1: %s ayuda" % ("ocultar" if ver_controles else "fijar")
+	elif ver_controles or _ayuda_en_este_turno:
+		_ayuda.text = "WASD: caminar   Espacio: saltar   Q: habilidad\n" \
+			+ "Clic: disparar   Tab o 1-8: armas   F: sin arma\n" \
+			+ "M: mapa   Enter: pasar   H / J: historial   Esc: pausa\n" \
+			+ "F1: %s" % ("ocultar" if ver_controles else "fijar esta ayuda")
 	else:
-		_ayuda.text = "F1: controles   H: últimas jugadas   J: historial"
+		_ayuda.text = "F1: controles"
 	if apuntando_aereo():
 		_ayuda.text = "ATAQUE AÉREO\nMouse o WASD: mover la marca\nRueda: girar 15°   Clic derecho: girar 45°\n" \
 			+ "Las flechitas: hacia dónde pasa el avión\nClic izquierdo: ¡bombardear!\nTab, 1-8 o F: otra arma"

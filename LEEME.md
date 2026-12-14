@@ -75,7 +75,7 @@ Haz un clic dentro de la ventana para que tome el mouse.
 | Pasar el turno (o no esperar la retirada) | Enter |
 | Ver las últimas jugadas (sin pausar) | H |
 | Ver el historial completo | J |
-| Mostrar u ocultar la ayuda de controles | F1 (se ve sola los 2 primeros turnos) |
+| Mostrar u ocultar la ayuda de controles | F1 (se ve sola en tu primer turno al abrir el juego) |
 | Pausa / historial / ajustes / volver al menú | Esc |
 | Jugar otra vez (al terminar) | R o el botón |
 

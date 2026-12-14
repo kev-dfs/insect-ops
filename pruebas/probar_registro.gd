@@ -240,13 +240,14 @@ func _grafico() -> void:
 	vista.cerrar()
 	paused = false
 
-	# Ayuda de controles: los primeros turnos, después con F1.
-	juego._turnos = 1
+	# Ayuda de controles: completa solo en el primer turno de una persona; después, una línea y F1.
+	juego._ayuda_en_este_turno = true
 	juego._process(0.0)
-	revisar("WASD" in juego._ayuda.text, "turno 1: se ven los controles")
-	juego._turnos = 3
+	revisar("WASD" in juego._ayuda.text and juego._ayuda.text.count("\n") <= 3, "primer turno: los controles, en 4 líneas")
+	Juego.ayuda_vista = true
+	juego._ayuda_en_este_turno = false
 	juego._process(0.0)
-	revisar(not "WASD" in juego._ayuda.text and "F1" in juego._ayuda.text, "turno 3: solo queda «F1: controles»")
+	revisar(juego._ayuda.text == "F1: controles", "después: solo «F1: controles»")
 	var f1 := InputEventKey.new()
 	f1.physical_keycode = KEY_F1
 	f1.pressed = true
