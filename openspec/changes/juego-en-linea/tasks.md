@@ -20,9 +20,11 @@
 
 ## 3. Versión 0.6: pruebas con amigos
 
-- [ ] 3.1 Pantalla "Jugar en línea": crear o unirse con dirección y puerto
+- [x] 3.1 Pantalla "Jugar en línea": crear o unirse con dirección y puerto (botón "En línea" del inicio; acepta "nombre:puerto", como el de playit.gg)
 - [ ] 3.2 Reglas de solo lectura para invitados y votación de mapa en pantalla
 - [ ] 3.3 Guía de red local virtual (Tailscale o ZeroTier)
+- [x] 3.4 Entre casas sin tocar el router: el anfitrión usa un túnel UDP (playit.gg); guía en el LEEME
+- [ ] 3.5 Probarlo el dueño con un amigo en otra casa
 
 ## 4. Versión 0.7: Steam
 

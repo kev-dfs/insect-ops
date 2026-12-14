@@ -4,6 +4,7 @@ extends Node3D
 ## opciones: { jugadores: [{bot, nivel, color}], armas: [bool], insectos, vida,
 ## segundos, equipos: [[tipo, ...], ...] }
 signal comenzar(opciones: Dictionary)
+signal en_linea(direccion: String)   # "Jugar en línea": vacía = crear partida; si no, unirse a esa dirección
 
 const Config = preload("res://scripts/config.gd")
 const Mapa = preload("res://scripts/mapa.gd")
@@ -23,6 +24,7 @@ const Radar = preload("res://scripts/radar.gd")
 const Sala = preload("res://scripts/sala.gd")
 const Historia = preload("res://scripts/historia.gd")
 const HistoriaVista = preload("res://scripts/historia_vista.gd")
+const Red = preload("res://scripts/red.gd")
 
 const DESCRIPCIONES := ["Vuela 3 segundos", "Salta alto y lejos", "Excava túneles", "Caparazón: mitad de daño",
 	"Roe madera y se cura", "Vuela recto y envenena", "Trepa con su tela", "Encandila y ve minas"]
@@ -51,9 +53,11 @@ const TITULO_PASO := 30
 
 static var ultima := {}   # lo elegido la vez anterior, mientras el juego siga abierto
 static var pestana := "armas"   # la pestaña abierta en "La partida"
+static var ultima_direccion := ""   # la última dirección escrita en "Unirse", mientras el juego siga abierto
 const GRIS := Estilo.GRIS
 
 var botones := {}   # nombre -> Button (también lo usa el recorrido automático)
+var campo_direccion: LineEdit   # "Jugar en línea": la dirección del amigo
 var partida := {}
 var _equipos: Array = []
 var _sala: Sala           # la elección de equipos en curso
@@ -189,7 +193,7 @@ func _inicio() -> void:
 	var opciones := VBoxContainer.new()
 	opciones.add_theme_constant_override("separation", 10)
 	opciones.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	opciones.custom_minimum_size.x = 492
+	opciones.custom_minimum_size.x = 600
 	columna.add_child(opciones)
 	opciones.add_child(_boton("rapida", "Partida rápida", _partida_rapida, 28))
 	opciones.add_child(_texto(_resumen(), 15, GRIS))
@@ -201,6 +205,7 @@ func _inicio() -> void:
 	opciones.add_child(modos)
 	modos.add_child(_baldosa("historia", "Historia", "bandera", abrir_historia))
 	modos.add_child(_baldosa("nueva", "Nueva partida", "bazuca", _jugadores))
+	modos.add_child(_baldosa("en_linea", "En línea", "antena", _en_linea))
 	modos.add_child(_baldosa("tutorial", "Tutorial", "diana", func() -> void: comenzar.emit(Tutorial.opciones())))
 	opciones.add_child(_separador())
 	var pie := HBoxContainer.new()
@@ -215,7 +220,7 @@ func _inicio() -> void:
 	pie.add_child(_boton_icono("salir", "apagar", "Salir del juego", func() -> void: get_tree().quit()))
 
 
-# Una forma de jugar: ícono arriba y nombre abajo; las tres van del mismo ancho.
+# Una forma de jugar: ícono arriba y nombre abajo; todas van del mismo ancho.
 func _baldosa(nombre: String, texto: String, icono: String, accion: Callable) -> Button:
 	var b := _boton(nombre, texto, accion, 19)
 	b.icon = Iconos.grande(icono, 36)
@@ -266,6 +271,47 @@ func abrir_historia() -> void:
 	vista.cerrar.connect(_inicio)
 	vista.jugar.connect(func(id: String) -> void: comenzar.emit(Historia.opciones(id)))
 	botones.merge(vista.botones)
+
+
+## "Jugar en línea": crear una partida (este computador espera) o unirse a la de un amigo.
+## Por ahora con dirección; entre casas distintas, el anfitrión usa un túnel (playit.gg) y pasa esa dirección.
+func _en_linea() -> void:
+	var columna := _nueva_pantalla("Jugar en línea")
+	_volver = _inicio
+	columna.custom_minimum_size.x = 600
+	columna.add_child(Estilo.encabezado("Crear partida", 15, Estilo.AMARILLO))
+	var ayuda := _texto("Tu amigo se conecta a ti. Si están en casas distintas, abre playit.gg con un túnel UDP " \
+		+ "al puerto %d y pásale la dirección que te dé." % Red.PUERTO, 15, GRIS)
+	ayuda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	columna.add_child(ayuda)
+	var crear := _boton("crear", "Crear partida", func() -> void: en_linea.emit(""), 22)
+	Estilo.principal(crear)
+	columna.add_child(crear)
+	columna.add_child(_separador())
+	columna.add_child(Estilo.encabezado("Unirse a un amigo", 15, Estilo.AMARILLO))
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 8)
+	columna.add_child(fila)
+	campo_direccion = LineEdit.new()
+	campo_direccion.placeholder_text = "Su dirección, por ejemplo algo.playit.gg:12345"
+	campo_direccion.text = ultima_direccion
+	campo_direccion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	campo_direccion.add_theme_font_size_override("font_size", 18)
+	campo_direccion.add_theme_stylebox_override("normal", Estilo.panel(8, Estilo.BORDE))
+	campo_direccion.add_theme_stylebox_override("focus", Estilo.panel(8))
+	fila.add_child(campo_direccion)
+	var unirse := func() -> void:
+		var direccion := campo_direccion.text.strip_edges()
+		if direccion != "":
+			ultima_direccion = direccion
+			en_linea.emit(direccion)
+	campo_direccion.text_submitted.connect(func(_t: String) -> void: unirse.call())
+	fila.add_child(_boton("unirse", "Unirse", unirse, 22))
+	columna.add_child(_separador())
+	var atras := HBoxContainer.new()
+	atras.alignment = BoxContainer.ALIGNMENT_CENTER
+	columna.add_child(atras)
+	atras.add_child(_boton("atras", "Atrás", _inicio, 20))
 
 
 func _ver_ajustes() -> void:

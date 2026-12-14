@@ -127,6 +127,10 @@ const DIBUJOS := {
 		"....rrrr....", "..rrwwwwrr..", ".rwwrrrrwwr.", ".rwrwwwwrwr.", "rwrwwrrwwrwr", "rwrwrrrrwrwr",
 		"rwrwrrrrwrwr", "rwrwwrrwwrwr", ".rwrwwwwrwr.", ".rwwrrrrwwr.", "..rrwwwwrr..", "....rrrr....",
 	],
+	"antena": [
+		"..B......B..", ".B..B..B..B.", ".B.B....B.B.", ".B.B.cc.B.B.", ".B..cwwc..B.", "....cwwc....",
+		".....kk.....", ".....kk.....", "....kGGk....", "...kGGGGk...", "..kkkkkkkk..",
+	],
 	"explosion": [
 		"y....y....y.", ".y...o...y..", "..y.ooo.y...", "...ooyoo....", ".ooyywyyoo..", "ooyywwwyyoo.",
 		".ooyywyyoo..", "...ooyoo....", "..y.ooo.y...", ".y...o...y..", "y....y....y.",

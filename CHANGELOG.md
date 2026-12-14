@@ -4,6 +4,10 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Agregado
+
+- Botón **En línea** en el menú: "Crear partida" deja tu juego esperando y "Unirse" se conecta a la dirección que escribas, con o sin puerto (sirve la de playit.gg para jugar entre casas distintas sin tocar el router). Pueden entrar varios, hasta 8 personas en total, y el que creó la partida aprieta "¡Empezar!" cuando están todos. La espera tiene "Volver al menú" (o Esc).
+
 ## [0.7.0] - 2026-12-14
 
 ### Cambiado

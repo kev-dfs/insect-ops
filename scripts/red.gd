@@ -39,6 +39,16 @@ func unirse(nombre: String, direccion: String, puerto := PUERTO) -> Error:
 	return OK
 
 
+## Lo que escribe quien se une: "100.64.1.2", "algo.playit.gg:12345" o hasta "https://algo.gg:80/".
+## Devuelve [nombre o IP, puerto]; sin puerto escrito, PUERTO.
+static func separar(direccion: String) -> Array:
+	var texto := direccion.strip_edges().trim_prefix("http://").trim_prefix("https://").trim_suffix("/")
+	var partes := texto.rsplit(":", true, 1)
+	if partes.size() == 2 and partes[1].is_valid_int():
+		return [partes[0], int(partes[1])]
+	return [texto, PUERTO]
+
+
 ## Usa cualquier tubería de Godot (ENet, WebSocket o la de Steam).
 func usar_tuberia(tuberia: MultiplayerPeer) -> void:
 	_conectar_senales()

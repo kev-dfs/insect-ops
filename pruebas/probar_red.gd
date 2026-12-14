@@ -61,7 +61,12 @@ func _conectar() -> Array:
 	revisar(red_a.crear("Ana", PUERTO) == OK, "el anfitrión crea la partida")
 	var entraron := []
 	red_a.entro.connect(func(id: int, nombre: String) -> void: entraron.append([id, nombre]))
-	revisar(red_b.unirse("Beto", "127.0.0.1", PUERTO) == OK, "el invitado se une a 127.0.0.1")
+	# Lo que se escribe en "Unirse": con o sin puerto, con nombre (como el de playit.gg) o con IP.
+	revisar(Red.separar("100.64.1.2") == ["100.64.1.2", Red.PUERTO], "sin puerto, usa el del juego")
+	revisar(Red.separar(" algo.playit.gg:12345 ") == ["algo.playit.gg", 12345], "nombre con puerto")
+	revisar(Red.separar("https://algo.gg:80/") == ["algo.gg", 80], "aunque lo peguen con https://")
+	var donde := Red.separar("localhost:%d" % PUERTO)
+	revisar(red_b.unirse("Beto", donde[0], donde[1]) == OK, "el invitado se une a localhost:%d (con nombre)" % PUERTO)
 	for k in 300:
 		await process_frame
 		if not entraron.is_empty() and red_b.nombres.size() == 2:

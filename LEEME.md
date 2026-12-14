@@ -10,13 +10,16 @@ Necesita **Godot 4.7.2** en Windows. Se instala una vez, desde una terminal: `wi
 - **Correr las pruebas automáticas:** doble clic en `PROBAR.bat` (demora unos minutos).
 - **Mirar el mapa grande:** doble clic en `VER_MAPA.bat`.
 - **Mirar una partida de puros bots:** doble clic en `VER_BOTS.bat`.
-- **Probar el juego en red (en prueba):** doble clic en `JUGAR_RED.bat`. Abre dos ventanas: el anfitrión y un invitado conectado a él, con un bot. Cada ventana juega solo sus turnos.
-  - Con un amigo, por una red local virtual (Tailscale o ZeroTier) o en la misma casa: tú abres `JUGAR_RED.bat anfitrion` y te sale tu dirección; tu amigo abre `JUGAR_RED.bat` seguido de esa dirección (por ejemplo `JUGAR_RED.bat 100.64.1.2`). Puerto 24680.
-  - Todavía no hay pantalla para armar la sala en red: parte una partida rápida (2 insectos al azar por jugador). Viene en la 0.6.
+- **Jugar en línea con un amigo (en prueba):** botón **En línea** del menú.
+  - Uno aprieta **Crear partida** y espera; los demás (hasta 7) escriben su dirección en **Unirse** (puerto 24680 si no se escribe otro). Cuando entraron todos, el que creó la partida aprieta **¡Empezar!**.
+  - **En la misma casa:** la dirección que sale en la pantalla de espera (por ejemplo `192.168.3.5`).
+  - **En casas distintas, sin tocar el router:** quien crea la partida instala [playit.gg](https://playit.gg), crea un túnel **UDP** hacia el puerto local **24680** y le pasa a su amigo la dirección que le da playit (algo como `nombre.ply.gg:12345`). El amigo solo necesita el juego.
+  - Todavía no hay Sala en red: parte una partida rápida (2 insectos al azar por jugador y un bot).
+- **Probar el juego en red en un solo PC:** doble clic en `JUGAR_RED.bat` abre dos ventanas, el anfitrión y un invitado conectado a él; en la del anfitrión, aprieta **¡Empezar!**.
 
 ## Cómo se juega
 
-El menú principal tiene **Partida rápida** (juega de una con lo último elegido), **Historia**, **Nueva partida**, **Ajustes** (volumen general y de la música, y "Pantalla: completa / limpia") y **Salir**. Una partida nueva se arma en pasos:
+El menú principal tiene **Partida rápida** (juega de una con lo último elegido), **Historia**, **Nueva partida**, **En línea**, **Tutorial**, **Ajustes** (volumen general y de la música, y "Pantalla: completa / limpia") y **Salir**. Una partida nueva se arma en pasos:
 
 Los tres pasos usan el mismo panel, del mismo tamaño y en el mismo lugar.
 

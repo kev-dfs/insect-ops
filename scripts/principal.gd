@@ -8,6 +8,7 @@ const Sonidos = preload("res://scripts/sonidos.gd")
 const VistaMapa = preload("res://scripts/vista_mapa.gd")
 const Bitacora = preload("res://scripts/bitacora.gd")
 const Red = preload("res://scripts/red.gd")
+const Estilo = preload("res://scripts/estilo.gd")
 const PartidaRed = preload("res://scripts/partida_red.gd")
 const Tutorial = preload("res://scripts/tutorial.gd")
 const Historia = preload("res://scripts/historia.gd")
@@ -17,6 +18,9 @@ var menu: Menu
 var juego: Juego
 var red: Red             # juego en red (null: en este computador)
 var _espera: Label       # "Esperando a un amigo…"
+var _caja_espera: CanvasLayer   # el panel de la espera (o del corte), con su botón Volver; encima de todo
+var _empezar: Button        # el anfitrión empieza cuando ya entraron todos
+var _texto_anfitrion := ""  # lo fijo de su espera (las direcciones); abajo va quién entró
 
 
 func _ready() -> void:
@@ -62,6 +66,7 @@ func mostrar_menu(historia := false) -> void:
 		juego = null
 	menu = Menu.new()
 	menu.comenzar.connect(jugar)
+	menu.en_linea.connect(_entrar_en_linea)
 	add_child(menu)
 	if historia:
 		menu.abrir_historia()
@@ -408,31 +413,129 @@ func _foto(carpeta: String, nombre: String, espera: float = 1.0) -> void:
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [carpeta, nombre])
 
 
-# --- Juego en red (prueba con dos ventanas; la pantalla "Jugar en línea" viene en la 0.6) ---
+# --- Juego en red: "Jugar en línea" en el menú, o dos ventanas con JUGAR_RED.bat ---
+
+func _entrar_en_linea(direccion: String) -> void:
+	if menu:
+		remove_child(menu)
+		menu.queue_free()
+		menu = null
+	abrir_red(direccion)
+
 
 ## Con `direccion` vacía, este computador es el anfitrión y espera a un amigo; si no, se une.
+## La dirección puede traer el puerto ("algo.playit.gg:12345"); si no, usa Red.PUERTO.
 func abrir_red(direccion: String) -> void:
+	_cerrar_red()
 	red = Red.new()
 	red.name = "Red"
 	add_child(red)
-	_espera = Label.new()
-	_espera.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_espera.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_espera.add_theme_font_size_override("font_size", 24)
-	add_child(_espera)
+	_armar_espera(direccion == "")
 	red.comenzar.connect(_partida_en_red)
-	red.fallo.connect(func(texto: String) -> void: _espera.text = texto)
+	red.fallo.connect(_fallo_de_red)
 	if direccion == "":
 		var error := red.crear("Anfitrión")
-		_espera.text = "No se pudo abrir el puerto %d" % Red.PUERTO if error != OK else \
-			"Esperando a un amigo…\nTu dirección: %s (puerto %d)" % [", ".join(Red.direcciones()), Red.PUERTO]
-		red.entro.connect(func(_id: int, _nombre: String) -> void: _armar_partida_en_red())
+		if error != OK:
+			_espera.text = "No se pudo abrir el puerto %d: ¿hay otro Insect Ops abierto?" % Red.PUERTO
+			return
+		_texto_anfitrion = "En tu casa se conectan a: %s\nDesde otra casa: a la dirección que te da playit.gg\n(túnel UDP al puerto %d)" \
+			% [", ".join(Red.direcciones()), Red.PUERTO]
+		_contar_amigos()
+		# Pueden entrar varios (hasta 7): el anfitrión aprieta "¡Empezar!" cuando están todos.
+		red.entro.connect(func(_id: int, _nombre: String) -> void: _contar_amigos())
+		red.salio.connect(func(_id: int) -> void: _contar_amigos())
 	else:
-		var error := red.unirse("Invitado", direccion)
-		_espera.text = "No se pudo conectar" if error != OK else "Conectando con %s…" % direccion
+		var donde := Red.separar(direccion)
+		var error := red.unirse("Invitado", donde[0], donde[1])
+		_espera.text = "No se pudo conectar con %s" % direccion if error != OK else "Conectando con %s…" % direccion
 
 
-# El anfitrión arma una partida rápida: él, el invitado y un bot, con equipos al azar.
+# Si se corta antes de empezar, lo dice la espera; si se corta jugando, sale un aviso encima de la partida.
+func _fallo_de_red(texto: String) -> void:
+	if _espera != null:
+		_espera.text = texto
+		return
+	if juego == null:
+		return
+	_armar_espera(false)
+	_espera.text = "%s.\nLa partida en línea no puede seguir." % texto
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _contar_amigos() -> void:
+	if _espera == null or red == null:
+		return
+	var amigos := red.nombres.size() - 1
+	var quienes := "Esperando amigos…" if amigos == 0 else \
+		("Entró 1 amigo" if amigos == 1 else "Entraron %d amigos" % amigos) + " · pueden entrar más"
+	_espera.text = "%s\n\n%s" % [quienes, _texto_anfitrion]
+	_empezar.disabled = amigos == 0
+	_empezar.text = "¡Empezar!" if amigos == 0 else "¡Empezar con %d personas!" % (amigos + 1)
+
+
+# La espera, en un panel como los del menú: el texto, "¡Empezar!" (solo el anfitrión) y Volver (o Esc).
+func _armar_espera(anfitrion: bool) -> void:
+	_caja_espera = CanvasLayer.new()
+	_caja_espera.layer = 50
+	add_child(_caja_espera)
+	var centro := CenterContainer.new()
+	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_caja_espera.add_child(centro)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", Estilo.panel(28))
+	centro.add_child(panel)
+	var columna := VBoxContainer.new()
+	columna.add_theme_constant_override("separation", 18)
+	panel.add_child(columna)
+	_espera = Label.new()
+	_espera.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_espera.add_theme_font_size_override("font_size", 22)
+	columna.add_child(_espera)
+	var botones := HBoxContainer.new()
+	botones.alignment = BoxContainer.ALIGNMENT_CENTER
+	botones.add_theme_constant_override("separation", 14)
+	columna.add_child(botones)
+	var volver := Button.new()
+	volver.text = "Volver al menú"
+	volver.add_theme_font_size_override("font_size", 20)
+	Estilo.boton(volver, "volver_red")
+	volver.pressed.connect(cancelar_red)
+	botones.add_child(volver)
+	_empezar = null
+	if anfitrion:
+		_empezar = Button.new()
+		_empezar.add_theme_font_size_override("font_size", 20)
+		Estilo.principal(_empezar)
+		_empezar.pressed.connect(_armar_partida_en_red)
+		botones.add_child(_empezar)
+
+
+## Deja la espera y vuelve al menú, cerrando la conexión.
+func cancelar_red() -> void:
+	_cerrar_red()
+	mostrar_menu()
+
+
+func _cerrar_red() -> void:
+	if _caja_espera != null:
+		_caja_espera.queue_free()
+		_caja_espera = null
+		_espera = null
+		_empezar = null
+	if red != null:
+		red.cerrar()
+		remove_child(red)
+		red.queue_free()
+		red = null
+
+
+func _unhandled_input(evento: InputEvent) -> void:
+	if _caja_espera != null and evento is InputEventKey and evento.pressed and not evento.echo \
+			and evento.physical_keycode == KEY_ESCAPE:
+		cancelar_red()
+
+
+# El anfitrión arma una partida rápida: él, los que entraron y un bot, con equipos al azar.
 func _armar_partida_en_red() -> void:
 	var opciones := Menu.por_defecto()
 	var ids: Array = red.nombres.keys()
@@ -442,8 +545,10 @@ func _armar_partida_en_red() -> void:
 	for id in ids:
 		opciones.jugadores.append({"bot": false, "nivel": 1, "color": opciones.jugadores.size()})
 		opciones.duenos.append(str(id))
-	opciones.jugadores.append({"bot": true, "nivel": 1, "color": opciones.jugadores.size()})
-	opciones.duenos.append("")
+	if opciones.jugadores.size() < Menu.MAXIMO_JUGADORES:   # con la mesa llena (8 personas), sin bot
+		opciones.jugadores.append({"bot": true, "nivel": 1, "color": opciones.jugadores.size()})
+		opciones.duenos.append("")
+	red.multiplayer.multiplayer_peer.refuse_new_connections = true   # ya empezó: nadie más entra
 	opciones.insectos = 2
 	opciones.semilla = randi()
 	var azar := RandomNumberGenerator.new()
@@ -455,7 +560,9 @@ func _armar_partida_en_red() -> void:
 
 
 func _partida_en_red(opciones: Dictionary) -> void:
-	if _espera != null:
-		_espera.queue_free()
+	if _caja_espera != null:
+		_caja_espera.queue_free()
+		_caja_espera = null
 		_espera = null
+		_empezar = null
 	jugar(opciones)

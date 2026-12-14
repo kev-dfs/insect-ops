@@ -42,6 +42,9 @@ func me_toca() -> bool:
 
 
 func paso_de_red(delta: float) -> void:
+	var tuberia := multiplayer.multiplayer_peer
+	if tuberia == null or tuberia.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+		return   # se cortó (por ejemplo, el anfitrión cerró): la partida queda quieta y principal avisa
 	if es_anfitrion():
 		_paso_anfitrion(delta)
 	else:
