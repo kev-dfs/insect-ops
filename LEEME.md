@@ -16,7 +16,7 @@ Necesita **Godot 4.7.2** en Windows. Se instala una vez, desde una terminal: `wi
 
 ## Cómo se juega
 
-El menú principal tiene **Partida rápida** (juega de una con lo último elegido), **Historia**, **Nueva partida**, **Ajustes** (volumen general y de la música) y **Salir**. Una partida nueva se arma en pasos:
+El menú principal tiene **Partida rápida** (juega de una con lo último elegido), **Historia**, **Nueva partida**, **Ajustes** (volumen general y de la música, y "Pantalla: completa / limpia") y **Salir**. Una partida nueva se arma en pasos:
 
 Los tres pasos usan el mismo panel, del mismo tamaño y en el mismo lugar.
 
@@ -76,6 +76,7 @@ Haz un clic dentro de la ventana para que tome el mouse.
 | Ver las últimas jugadas (sin pausar) | H |
 | Ver el historial completo | J |
 | Mostrar u ocultar la ayuda de controles | F1 (se ve sola en tu primer turno al abrir el juego) |
+| Ver solo la isla, sin textos ni recuadros | Mantener F2 |
 | Pausa / historial / ajustes / volver al menú | Esc |
 | Jugar otra vez (al terminar) | R o el botón |
 

@@ -1,6 +1,8 @@
 extends PanelContainer
-## Tarjeta del insecto que juega, abajo a la izquierda: retrato quieto y chico,
-## nombre con el color del jugador, barra de vida y la habilidad (Q).
+## Tarjeta del insecto que juega, abajo a la izquierda, en una fila: retrato chico, nombre con el
+## color del jugador, barra de vida y la tecla Q a la derecha (se apaga al usar la habilidad).
+## El nombre de la habilidad sale solo en los 2 primeros turnos de cada insecto, o cuando hay
+## algo que decir (vuela, veneno, pegado...).
 
 const Config = preload("res://scripts/config.gd")
 const Insecto = preload("res://scripts/insecto.gd")
@@ -25,12 +27,14 @@ var _vista := SubViewport.new()
 var _modelo: Node3D
 var _tecla := Label.new()
 var _estilo := Estilo.panel(9)
+var _abajo := HBoxContainer.new()
+var _turnos := {}   # insecto -> cuántas veces le ha tocado (para mostrar la habilidad los 2 primeros)
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_stylebox_override("panel", _estilo)
-	custom_minimum_size = Vector2(270, 0)
+	custom_minimum_size = Vector2(250, 0)
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 10)
 	add_child(fila)
@@ -39,10 +43,11 @@ func _init() -> void:
 	_marco_retrato.add_theme_stylebox_override("panel", Estilo.tarjeta(Estilo.BORDE, Color(0.05, 0.07, 0.1)))
 	fila.add_child(_marco_retrato)
 	var contenedor := SubViewportContainer.new()
-	contenedor.custom_minimum_size = Vector2(56, 56)
+	contenedor.custom_minimum_size = Vector2(40, 40)
 	contenedor.stretch = true
 	_marco_retrato.add_child(contenedor)
-	_vista.size = Vector2i(56, 56)
+	_marco_retrato.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_vista.size = Vector2i(40, 40)
 	_vista.render_target_update_mode = SubViewport.UPDATE_DISABLED   # se dibuja una vez por insecto
 	contenedor.add_child(_vista)
 
@@ -54,14 +59,18 @@ func _init() -> void:
 	var arriba := HBoxContainer.new()
 	arriba.add_theme_constant_override("separation", 8)
 	datos.add_child(arriba)
-	_letra(nombre, 18, Color.WHITE)
+	_letra(nombre, 17, Color.WHITE)
 	arriba.add_child(nombre)
-	_letra(equipo, 13, Color.WHITE)
+	_letra(equipo, 12, Color.WHITE)
 	equipo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	equipo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	arriba.add_child(equipo)
+	_letra(vida, 13, Estilo.GRIS)
+	vida.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	arriba.add_child(vida)
 
 	_barra.show_percentage = false
-	_barra.custom_minimum_size = Vector2(0, 10)
+	_barra.custom_minimum_size = Vector2(0, 8)
 	var fondo := StyleBoxFlat.new()
 	fondo.bg_color = Color(0.23, 0.27, 0.35)
 	fondo.set_corner_radius_all(2)
@@ -69,13 +78,13 @@ func _init() -> void:
 	_barra.add_theme_stylebox_override("background", fondo)
 	_barra.add_theme_stylebox_override("fill", _relleno)
 	datos.add_child(_barra)
-	_letra(vida, 14, Estilo.GRIS)
-	datos.add_child(vida)
 
-	var abajo := HBoxContainer.new()
-	abajo.add_theme_constant_override("separation", 8)
-	datos.add_child(abajo)
+	_abajo.add_theme_constant_override("separation", 8)
+	datos.add_child(_abajo)
+	# La tecla Q, a la derecha de la fila: encendida si la habilidad se puede usar.
 	var tecla := PanelContainer.new()
+	tecla.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tecla.tooltip_text = "Q: habilidad"
 	var caja := Estilo.tarjeta(Estilo.AMARILLO, Estilo.ENCENDIDO)
 	caja.set_content_margin_all(1)
 	caja.content_margin_left = 7
@@ -84,13 +93,13 @@ func _init() -> void:
 	_letra(_tecla, 13, Estilo.AMARILLO)
 	_tecla.text = "Q"
 	tecla.add_child(_tecla)
-	abajo.add_child(tecla)
-	_letra(habilidad, 15, Color.WHITE)
-	abajo.add_child(habilidad)
-	_letra(estado, 13, Estilo.GRIS)
+	fila.add_child(tecla)
+	_letra(habilidad, 13, Color.WHITE)
+	_abajo.add_child(habilidad)
+	_letra(estado, 12, Estilo.GRIS)
 	estado.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	abajo.add_child(estado)
+	_abajo.add_child(estado)
 
 
 ## `estado_habilidad`: "disponible", "usada", "quedan 2.1 s"... Con `bot`, dice que juega el computador.
@@ -98,6 +107,7 @@ func mostrar(i: Insecto, estado_habilidad: String, bot: bool) -> void:
 	var color := Estilo.legible(Config.COLORES_EQUIPO[i.equipo])
 	if i != insecto:
 		insecto = i
+		_turnos[i] = _turnos.get(i, 0) + 1
 		for n in _vista.get_children():
 			n.queue_free()
 		_modelo = Retrato.armar(_vista, i.tipo, i.equipo, Vector3(0, 1.05, -1.85), Vector3(0, 0.4, 0), 34.0).cuerpo
@@ -118,6 +128,8 @@ func mostrar(i: Insecto, estado_habilidad: String, bot: bool) -> void:
 	var efectos := Nuevas.efectos(i)   # veneno, pegado, encandilado
 	if not efectos.is_empty():
 		estado.text += " · " + ", ".join(efectos).to_lower()
+	# El nombre de la habilidad, los 2 primeros turnos de cada insecto; después solo si hay algo que decir.
+	_abajo.visible = _turnos.get(i, 0) <= 2 or estado_habilidad.begins_with("quedan") or not efectos.is_empty()
 	var apagada := bot or estado_habilidad == "usada"
 	habilidad.modulate = Color(1, 1, 1, 0.5 if apagada else 1.0)
 	_tecla.get_parent().modulate = Color(1, 1, 1, 0.4 if apagada else 1.0)

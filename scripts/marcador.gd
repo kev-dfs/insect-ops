@@ -1,12 +1,12 @@
 extends Control
 ## Cómo va cada jugador: un tramo por insecto (lo lleno es su vida, la cruz es
-## que quedó fuera) y la vida total. Arriba, el tiempo de partida y el agua.
+## que quedó fuera) y la vida total. Arriba, en una línea, el tiempo de partida y el agua.
 
 const Config = preload("res://scripts/config.gd")
 const Insecto = preload("res://scripts/insecto.gd")
 
 const ANCHO_PANEL := 290.0
-const CABECERA := 46.0
+const CABECERA := 26.0
 const FILA := 22.0
 const BARRA := 140.0
 
@@ -55,8 +55,11 @@ func _draw() -> void:
 	fondo.set_corner_radius_all(8)
 	draw_style_box(fondo, Rect2(Vector2.ZERO, size))
 	var letra := ThemeDB.fallback_font
-	draw_string(letra, Vector2(10, 19), tiempo, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
-	draw_string(letra, Vector2(10, 38), agua, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.55, 0.85, 1.0))
+	# Tiempo y agua en una sola línea: "Partida 3:20  ·  El agua sube en 1:05".
+	var x := 10.0
+	for parte in [[tiempo, Color.WHITE], ["  ·  ", Color(1, 1, 1, 0.5)], [agua, Color(0.55, 0.85, 1.0)]]:
+		draw_string(letra, Vector2(x, 19), parte[0], HORIZONTAL_ALIGNMENT_LEFT, maxf(size.x - x - 8.0, 1.0), 14, parte[1])
+		x += letra.get_string_size(parte[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	var jugando: int = insectos[activo].equipo
 	var filas := resumen()
 	for equipo in filas.size():

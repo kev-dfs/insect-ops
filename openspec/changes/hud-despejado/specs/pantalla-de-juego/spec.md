@@ -8,15 +8,15 @@ Cada parte de la pantalla de juego DEBE (MUST) ir en su zona: arriba al centro l
 - **THEN** los avisos salen arriba a la izquierda y el objetivo arriba al centro, sin taparse
 
 ### Requirement: Ayuda de teclas corta
-La ayuda de teclas completa DEBE (MUST) verse solo en el primer turno de la primera partida desde que se abrió el juego y mientras se mantiene F1 apretada. El resto del tiempo DEBE (MUST) ser una sola línea.
+La ayuda de teclas completa DEBE (MUST) verse sola en el primer turno de una persona desde que se abrió el juego (no en la historia ni el tutorial), y cuando se fija con F1. El resto del tiempo DEBE (MUST) ser una sola línea: "F1: controles".
 
 #### Scenario: Segunda partida
 - **WHEN** el jugador empieza su segunda partida del día
 - **THEN** arriba a la izquierda solo se lee "F1: controles"
 
-#### Scenario: Mantener F1
-- **WHEN** el jugador mantiene F1 apretada
-- **THEN** se ve la ayuda completa, y al soltarla vuelve a una línea
+#### Scenario: Fijar la ayuda con F1
+- **WHEN** el jugador aprieta F1
+- **THEN** se ve la ayuda completa, y al apretarla otra vez vuelve a una línea
 
 ### Requirement: Radar discreto
 El radar DEBE (MUST) medir 150 píxeles y verse al 75 % de opacidad, salvo al apuntar, cuando DEBE (MUST) verse entero.
@@ -33,7 +33,7 @@ Si el insecto que juega o el punto de mira quedan debajo de un recuadro, ese rec
 - **THEN** el marcador se vuelve casi transparente y el insecto se ve
 
 ### Requirement: Pantalla limpia
-El juego DEBE (MUST) tener el ajuste "Pantalla: completa / limpia". En "limpia", el marcador, la tarjeta y el radar DEBEN (MUST) ocultarse, y aparecer unos segundos al cambiar de turno y cuando hay daño, bajas o sube el agua.
+El juego DEBE (MUST) tener el ajuste "Pantalla: completa / limpia". En "limpia", el marcador, la tarjeta y el radar DEBEN (MUST) ocultarse, y aparecer unos segundos al cambiar de turno (que es cuando sube el agua) y cuando hay daño o bajas. El juego DEBE (MUST) venir en "completa".
 
 #### Scenario: Daño en pantalla limpia
 - **WHEN** con "Pantalla: limpia" una bazuca le quita vida a un rival

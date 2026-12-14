@@ -105,6 +105,11 @@ var ficha := FichaTurno.new()          # tarjeta del insecto que juega, abajo a 
 var _aviso := Label.new()
 var _ayuda := Label.new()
 var ver_controles := false            # F1: muestra u oculta la ayuda de controles
+var solo_isla := false                # F2 apretada: no se ve ningún recuadro ni texto, solo la isla
+var _capas_ocultas: Array = []        # las capas que escondió F2, para volver a mostrarlas
+var _momento_pantalla := 0.0          # pantalla limpia: segundos que quedan mostrando marcador, tarjeta y radar
+var _vida_en_juego := -1              # la suma de vidas: si cambia, hubo daño o bajas
+const MOMENTO_PANTALLA := 4.0
 static var ayuda_vista := false        # la ayuda completa sale sola una vez: en el primer turno de una persona
 var _ayuda_en_este_turno := false     # ...y es este (en la historia y el tutorial no: ya enseñan ellos)
 var _turno := Label.new()
@@ -263,6 +268,7 @@ func _seguir_turno() -> void:
 	registro.turno(reloj_partida, partida.actual())
 	AvisosNuevos.al_empezar_turno(self)   # veneno, pegado y encandilado
 	_turnos += 1
+	_momento_pantalla = MOMENTO_PANTALLA
 	if _ayuda_en_este_turno:
 		ayuda_vista = true
 	_ayuda_en_este_turno = not ayuda_vista and not es_turno_bot() and not bots_quietos and mision == null
@@ -892,6 +898,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 	if espera_final > 0.0 and evento.is_pressed() and (evento is InputEventKey or evento is InputEventMouseButton):
 		espera_final = 0.0
 		get_viewport().set_input_as_handled()
+		return
+	if evento is InputEventKey and evento.physical_keycode == KEY_F2 and not evento.echo:
+		solo_isla = evento.pressed
 		return
 	var capturado := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if _entrada_selector(evento):
@@ -1962,6 +1971,8 @@ func _panel(titulo: Label, opciones: Array) -> Control:
 
 
 func _pausar(si: bool) -> void:
+	solo_isla = false
+	_ver_solo_isla(false)
 	get_tree().paused = si
 	_pausa.visible = si
 	carga = -1.0
@@ -2051,7 +2062,6 @@ func _refrescar_pantalla(delta: float) -> void:
 	if i.volando > 0.0:
 		estado = "quedan %.1f s" % i.volando
 	ficha.mostrar(i, estado, es_turno_bot())
-	ficha.visible = not fin
 
 	espera_final = maxf(espera_final - delta, 0.0)
 	_panel_final.visible = fin and espera_final <= 0.0 and mision == null
@@ -2070,7 +2080,7 @@ func _refrescar_pantalla(delta: float) -> void:
 		_ayuda.text = "WASD: caminar   Espacio: saltar   Q: habilidad\n" \
 			+ "Clic: disparar   Tab o 1-8: armas   F: sin arma\n" \
 			+ "M: mapa   Enter: pasar   H / J: historial   Esc: pausa\n" \
-			+ "F1: %s" % ("ocultar" if ver_controles else "fijar esta ayuda")
+			+ "F1: %s   F2 (mantener): ver solo la isla" % ("ocultar" if ver_controles else "fijar esta ayuda")
 	else:
 		_ayuda.text = "F1: controles"
 	if apuntando_aereo():
@@ -2084,5 +2094,53 @@ func _refrescar_pantalla(delta: float) -> void:
 	_marcador.queue_redraw()
 	_radar.activo = activo
 	_radar.giro = giro_mapa if viendo_mapa else giro
-	_radar.visible = not fin
 	_radar.refrescar()
+	_ordenar_recuadros(delta, fin)
+	_ver_solo_isla(solo_isla)
+
+
+# Marcador, tarjeta y radar: en pantalla limpia aparecen solo un momento al cambiar de turno y
+# cuando hay daño o bajas. Si tapan al insecto que juega o la mira, se vuelven casi transparentes.
+func _ordenar_recuadros(delta: float, fin: bool) -> void:
+	var vida := 0
+	for i: Insecto in insectos:
+		vida += i.vida if i.vivo else 0
+	if _vida_en_juego >= 0 and vida != _vida_en_juego:
+		_momento_pantalla = MOMENTO_PANTALLA
+	_vida_en_juego = vida
+	_momento_pantalla = maxf(_momento_pantalla - delta, 0.0)
+	var ver := not fin and (not Ajustes.limpia() or _momento_pantalla > 0.0 or viendo_mapa)
+	_marcador.visible = ver
+	ficha.visible = ver
+	_radar.visible = ver
+	# Lo que no hay que tapar: el insecto que juega y la mira.
+	var cuidar: Array[Vector2] = [get_viewport().get_visible_rect().size / 2.0]
+	var yo := partida.actual().pos + Vector3.UP * 0.5
+	if not camara.is_position_behind(yo):
+		cuidar.append(camara.unproject_position(yo))
+	var apuntando := carga >= 0.0 or apuntando_aereo()
+	for par in [[_marcador, 1.0], [ficha, 1.0], [_radar, 1.0 if apuntando else 0.75]]:
+		var recuadro: Control = par[0]
+		var tapa := false
+		for p in cuidar:
+			tapa = tapa or recuadro.get_global_rect().grow(8.0).has_point(p)
+		recuadro.modulate.a = move_toward(recuadro.modulate.a, 0.3 if tapa else par[1], delta * 4.0)
+
+
+## F2: esconde todos los textos y recuadros (también la vida sobre los insectos) y al soltarla vuelven.
+func _ver_solo_isla(ocultar: bool) -> void:
+	if ocultar and _capas_ocultas.is_empty():
+		for capa: CanvasLayer in find_children("*", "CanvasLayer", true, false):
+			if capa.visible:
+				capa.visible = false
+				_capas_ocultas.append(capa)
+	elif not ocultar and not _capas_ocultas.is_empty():
+		for capa: CanvasLayer in _capas_ocultas:
+			if is_instance_valid(capa):
+				capa.visible = true
+		_capas_ocultas.clear()
+	for v in vistas:
+		v.etiqueta.visible = not ocultar
+		if ocultar:
+			v.efectos.visible = false
+			v.barra.visible = false

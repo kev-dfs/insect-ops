@@ -4,6 +4,16 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Cambiado
+
+- Pantalla de juego más despejada (la parte tapada baja de cerca del 19 % a cerca del 8 %): el radar es más chico (150 px) y semitransparente, salvo al apuntar; la tarjeta del insecto va en una fila, con la tecla Q a la derecha que se apaga al usar la habilidad, y el nombre de la habilidad solo en los 2 primeros turnos de cada insecto; el marcador lleva el tiempo y el agua en una línea.
+- Si el marcador, la tarjeta o el radar tapan al insecto que juega o a la mira, se vuelven casi transparentes hasta que dejan de taparlos.
+
+### Agregado
+
+- Ajuste "Pantalla: completa / limpia". En "limpia", el marcador, la tarjeta y el radar se esconden y aparecen unos segundos al cambiar de turno y cuando hay daño o bajas. Viene en "completa".
+- Mantener F2 esconde todos los textos y recuadros (también la vida sobre los insectos), para mirar la isla o sacar fotos.
+
 ## [0.6.0] - 2026-12-14
 
 ### Agregado

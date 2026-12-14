@@ -5,7 +5,7 @@ const Config = preload("res://scripts/config.gd")
 const Mapa = preload("res://scripts/mapa.gd")
 const Insecto = preload("res://scripts/insecto.gd")
 
-const LADO := 210.0
+const LADO := 150.0   # chico, para tapar poco (al 75 % de opacidad salvo al apuntar: ver juego.gd)
 const ESCALA := LADO / 46.0   # píxeles por bloque
 const COLORES := [Color(0.42, 0.74, 0.3), Color(0.58, 0.42, 0.26), Color(0.62, 0.63, 0.66),
 	Color(0.93, 0.83, 0.55), Color(0.85, 0.86, 0.85), Color(1.0, 0.15, 0.1), Color(0.62, 0.86, 1.0),

@@ -6,6 +6,7 @@ const Mapa = preload("res://scripts/mapa.gd")
 const Insecto = preload("res://scripts/insecto.gd")
 const Armas = preload("res://scripts/armas.gd")
 const Bot = preload("res://scripts/bot.gd")
+const Ajustes = preload("res://scripts/ajustes.gd")
 const Juego = preload("res://scripts/juego.gd")
 const Partida = preload("res://scripts/partida.gd")
 const Registro = preload("res://scripts/registro.gd")
@@ -27,6 +28,7 @@ func _correr_todo() -> void:
 	await _lineas()
 	await _ventana()
 	await _grafico()
+	await _pantalla()
 	await _estadisticas()
 	await _conquista()
 	await _muerte_al_final()
@@ -273,6 +275,70 @@ func _grafico() -> void:
 	juego._process(0.0)
 	revisar(juego.ficha.insecto == juego.partida.actual() and juego.ficha.insecto != actual,
 		"  al cambiar el turno muestra al nuevo insecto")
+	juego.queue_free()
+	await process_frame
+
+
+# La pantalla de juego despejada: radar chico, pantalla limpia, recuadros que se apartan y F2.
+func _pantalla() -> void:
+	print("Pantalla de juego")
+	var juego := _plana()
+	for k in 20:
+		juego._process(0.1)
+	revisar(juego._radar.size.x == 150.0 and is_equal_approx(juego._radar.modulate.a, 0.75),
+		"radar de 150 px al 75 %")
+	juego.carga = 0.3
+	for k in 10:
+		juego._process(0.1)
+	revisar(is_equal_approx(juego._radar.modulate.a, 1.0), "  al apuntar se ve entero")
+	juego.carga = -1.0
+	revisar(juego._marcador.size.y < 100.0, "marcador más bajo: tiempo y agua en una línea (%d px)" % juego._marcador.size.y)
+
+	# Un recuadro que tapa la mira se vuelve casi transparente.
+	var centro := juego.get_viewport().get_visible_rect().size / 2.0
+	var antes := juego.ficha.position
+	juego.ficha.global_position = centro - juego.ficha.size / 2.0
+	for k in 10:
+		juego._process(0.1)
+	revisar(juego.ficha.modulate.a < 0.4, "la tarjeta encima de la mira se vuelve transparente")
+	juego.ficha.position = antes
+	for k in 10:
+		juego._process(0.1)
+	revisar(is_equal_approx(juego.ficha.modulate.a, 1.0), "  y vuelve al apartarse")
+
+	# Pantalla limpia: marcador, tarjeta y radar solo un momento cuando pasa algo.
+	Ajustes.cambiar_pantalla(true, false)
+	for k in 50:
+		juego._process(0.1)
+	revisar(not juego._marcador.visible and not juego.ficha.visible and not juego._radar.visible,
+		"pantalla limpia: marcador, tarjeta y radar escondidos")
+	var rival: Insecto = juego.insectos.filter(func(i: Insecto) -> bool: return i.equipo != juego.partida.actual().equipo)[0]
+	rival.herir(20)
+	juego._process(0.1)
+	revisar(juego._marcador.visible and juego.ficha.visible and juego._radar.visible, "  con daño aparecen")
+	for k in 50:
+		juego._process(0.1)
+	revisar(not juego._marcador.visible, "  y se esconden de nuevo")
+	juego.partida.pasar()
+	_avanzar(juego, 4.0)
+	juego._process(0.1)
+	revisar(juego._marcador.visible, "  al cambiar de turno aparecen")
+	Ajustes.cambiar_pantalla(false, false)
+	juego._process(0.1)
+
+	# F2 apretada: solo la isla.
+	var f2 := InputEventKey.new()
+	f2.physical_keycode = KEY_F2
+	f2.pressed = true
+	juego._unhandled_input(f2)
+	juego._process(0.1)
+	revisar(not juego._ayuda.is_visible_in_tree() and not juego._marcador.is_visible_in_tree()
+		and not juego.vistas[0].etiqueta.visible, "F2: no se ve ningún texto ni recuadro")
+	f2.pressed = false
+	juego._unhandled_input(f2)
+	juego._process(0.1)
+	revisar(juego._ayuda.is_visible_in_tree() and juego._marcador.is_visible_in_tree()
+		and juego.vistas[0].etiqueta.visible, "  al soltarla vuelve todo")
 	juego.queue_free()
 	await process_frame
 
