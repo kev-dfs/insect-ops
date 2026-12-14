@@ -12,6 +12,7 @@ const Estilo = preload("res://scripts/estilo.gd")
 const SalaRed = preload("res://scripts/sala_red.gd")
 const SalaRedVista = preload("res://scripts/sala_red_vista.gd")
 const PartidaRed = preload("res://scripts/partida_red.gd")
+const Chat = preload("res://scripts/chat.gd")
 const Tutorial = preload("res://scripts/tutorial.gd")
 const Historia = preload("res://scripts/historia.gd")
 const Mision = preload("res://scripts/mision.gd")
@@ -22,6 +23,7 @@ var red: Red             # juego en red (null: en este computador)
 var _espera: Label       # el aviso de que se cortó la partida en línea
 var _caja_espera: CanvasLayer   # encima de todo: la Sala en línea, o el aviso de que se cortó
 var sala_red: SalaRedVista      # la Sala en línea (null fuera de ella)
+var chat: Chat                  # el chat en línea (T), en la Sala y en la partida
 
 
 func _ready() -> void:
@@ -446,6 +448,8 @@ func abrir_red(direccion: String, nombre := "") -> void:
 	add_child(red)
 	red.comenzar.connect(_partida_en_red)
 	red.fallo.connect(_fallo_de_red)
+	chat = Chat.new(red)
+	add_child(chat)
 	var anfitrion := direccion == ""
 	var error := OK
 	var texto := ""
@@ -522,6 +526,9 @@ func cancelar_red() -> void:
 
 
 func _cerrar_red() -> void:
+	if chat != null:
+		chat.queue_free()
+		chat = null
 	if _caja_espera != null:
 		_caja_espera.queue_free()
 		_caja_espera = null

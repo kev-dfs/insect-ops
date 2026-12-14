@@ -4,6 +4,10 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Agregado
+
+- **Chat en línea:** en la Sala y en la partida, T abre la barra para escribir (Enter manda, Esc cierra), con 6 mensajes rápidos para tocar ("¡Buena!", "¡Nooo!", "Jajaja"…). Los mensajes salen abajo a la izquierda con el nombre en el color de cada uno y se van solos.
+
 ## [0.9.0] - 2026-12-14
 
 ### Agregado

@@ -2,6 +2,7 @@ extends SceneTree
 ## Pruebas del juego en red: dos partidas en el mismo programa (anfitrión e invitado) conectadas por
 ## ENet en este computador. Cada una tiene su propia red (dos "ramas" del árbol), como si fueran dos PC.
 
+const Chat = preload("res://scripts/chat.gd")
 const Config = preload("res://scripts/config.gd")
 const Juego = preload("res://scripts/juego.gd")
 const Partida = preload("res://scripts/partida.gd")
@@ -26,6 +27,7 @@ func _correr_todo() -> void:
 		_fin()
 		return
 	await _sala(redes[0], redes[1])
+	await _chat(redes[0], redes[1])
 	await _partida(redes[0], redes[1])
 	redes[0].cerrar()
 	redes[1].cerrar()
@@ -115,6 +117,34 @@ func _sala(red_a: Node, red_b: Node) -> void:
 		"con menos insectos, los equipos se recortan y hay que marcar Listo de nuevo")
 	revisar(SalaRed.aplicar(red_a.sala, red_a.nombres, 99, {"que": "agregar", "tipo": 1}) == red_a.sala,
 		"alguien que no está en la sala no cambia nada")
+
+
+# El chat: lo que escribe uno le llega a todos con su nombre, también la ventana con la barra y sus botones.
+func _chat(red_a: Node, red_b: Node) -> void:
+	print("Chat")
+	var oidos := {"a": [], "b": []}
+	red_a.mensaje.connect(func(id: int, t: String) -> void: oidos.a.append([id, t]))
+	red_b.mensaje.connect(func(id: int, t: String) -> void: oidos.b.append([id, t]))
+	var chat_b := Chat.new(red_b)
+	root.add_child(chat_b)
+	red_b.decir("  hola  ")
+	red_a.decir("¡Buena!")
+	red_b.decir("   ")
+	red_b.decir("x".repeat(200))
+	await _esperar()
+	var id_b: int = red_b.mi_id()
+	revisar(oidos.a.size() == 3 and oidos.a.has([id_b, "hola"]) and oidos.a.has([1, "¡Buena!"]),
+		"el mensaje del invitado y el del anfitrión les llegan a los dos, con quién lo dijo")
+	revisar(oidos.b == oidos.a, "y en el mismo orden")
+	revisar(oidos.a.back()[1].length() == Red.LARGO_MENSAJE, "los mensajes vacíos no salen y los largos se cortan")
+	revisar(chat_b.lineas() == 3, "la ventana del chat muestra los 3")
+	chat_b.abrir()
+	await process_frame
+	revisar(chat_b.abierto() and chat_b.get_viewport().gui_get_focus_owner() == chat_b.campo, "T abre la barra lista para escribir")
+	chat_b.botones["rapido2"].pressed.emit()
+	await _esperar()
+	revisar(not chat_b.abierto() and oidos.a.back() == [id_b, "Jajaja"], "un mensaje rápido se manda con un clic y cierra la barra")
+	chat_b.queue_free()
 
 
 func _juego(rama: Node, red: Node, duenos: Array) -> Juego:

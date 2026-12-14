@@ -353,7 +353,14 @@ func es_turno_bot() -> bool:
 
 
 func _tecla(codigo: Key) -> float:
+	if _escribiendo():
+		return 0.0
 	return float(Input.is_physical_key_pressed(codigo))
+
+
+## Se está escribiendo en el chat: las teclas son letras, no movimientos.
+func _escribiendo() -> bool:
+	return get_viewport() != null and get_viewport().gui_get_focus_owner() is LineEdit
 
 
 func frente_en_suelo() -> Vector2:
@@ -923,6 +930,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 	if espera_final > 0.0 and evento.is_pressed() and (evento is InputEventKey or evento is InputEventMouseButton):
 		espera_final = 0.0
 		get_viewport().set_input_as_handled()
+		return
+	if evento is InputEventKey and _escribiendo():
 		return
 	if evento is InputEventKey and evento.physical_keycode == KEY_F2 and not evento.echo:
 		solo_isla = evento.pressed

@@ -10,11 +10,13 @@ signal conectado             # el invitado ya está adentro
 signal fallo(texto: String)
 signal comenzar(opciones: Dictionary)   # el anfitrión empezó la partida (llega a todos)
 signal sala_cambio(sala: Dictionary)    # la Sala en línea cambió (llega a todos)
+signal mensaje(id: int, texto: String)  # alguien escribió en el chat (llega a todos)
 
 const SalaRed = preload("res://scripts/sala_red.gd")
 
 const PUERTO := 24680
 const MAXIMO := 7            # invitados (8 jugadores en total)
+const LARGO_MENSAJE := 80
 
 var nombres := {}            # id de red -> nombre que eligió cada uno
 var _mi_nombre := ""
@@ -135,6 +137,30 @@ func _repartir(nueva: Dictionary) -> void:
 func _sala(nueva: Dictionary) -> void:
 	sala = nueva
 	sala_cambio.emit(sala)
+
+
+## Manda un mensaje al chat. Pasa por el anfitrión, que lo reparte con el id de quien lo escribió.
+func decir(texto: String) -> void:
+	texto = texto.strip_edges().left(LARGO_MENSAJE)
+	if texto == "" or multiplayer.multiplayer_peer == null \
+			or multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+		return
+	if es_anfitrion():
+		_dicho.rpc(1, texto)
+	else:
+		_a_decir.rpc_id(1, texto)
+
+
+@rpc("any_peer", "reliable")
+func _a_decir(texto: String) -> void:
+	texto = texto.strip_edges().left(LARGO_MENSAJE)
+	if es_anfitrion() and texto != "":
+		_dicho.rpc(multiplayer.get_remote_sender_id(), texto)
+
+
+@rpc("authority", "reliable", "call_local")
+func _dicho(id: int, texto: String) -> void:
+	mensaje.emit(id, texto)
 
 
 ## El anfitrión empieza la partida en todos los computadores a la vez, con las mismas opciones

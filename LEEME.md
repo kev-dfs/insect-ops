@@ -19,6 +19,7 @@ Necesita **Godot 4.7.2** en Windows. Se instala una vez, desde una terminal: `wi
   - **En la misma casa:** la dirección que sale en la pantalla de espera (por ejemplo `192.168.3.5`).
   - **En casas distintas, sin tocar el router:** quien crea la partida instala [playit.gg](https://playit.gg), crea un túnel **UDP** hacia el puerto local **24680** y le pasa a su amigo la dirección que le da playit (algo como `nombre.ply.gg:12345`). El amigo solo necesita el juego.
   - Armas, vida y tiempos son los de la última partida que armó el anfitrión en el menú.
+  - **Chat:** en la Sala y en la partida, **T** abre la barra. Escribe y aprieta Enter, o toca un mensaje rápido ("¡Buena!", "Jajaja"…). Para hablar con voz, usen Discord o una llamada.
 - **Probar el juego en red en un solo PC:** doble clic en `JUGAR_RED.bat` abre dos ventanas, el anfitrión y un invitado conectado a él; en la del anfitrión, aprieta **¡Empezar!**.
 
 ## Cómo se juega
@@ -85,6 +86,7 @@ Haz un clic dentro de la ventana para que tome el mouse.
 | Mostrar u ocultar la ayuda de controles | F1 (se ve sola en tu primer turno al abrir el juego) |
 | Ver solo la isla, sin textos ni recuadros | Mantener F2 |
 | Pausa / historial / ajustes / volver al menú | Esc |
+| Chat (en línea) | T abre la barra: escribe y Enter, o toca un mensaje rápido; Esc la cierra |
 | Jugar otra vez (al terminar) | R o el botón |
 
 ## Insectos
