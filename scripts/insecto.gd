@@ -190,22 +190,31 @@ func _planear_tunel(mapa: Mapa, frente: Vector2, baja: bool) -> Array:
 		else Vector3i(0, 0, int(signf(frente.y)))
 	var tramos: Array = []
 	var ultimo := 0  # último tramo que tiene algo que romper
-	for k in range(1, Config.TUNEL_LARGO + 1):
+	for k in range(1, Config.TUNEL_TOPE + 1):
 		var destino := celda + paso * k
-		var romper: Array[Vector3i] = [destino]
+		# Dos bloques de alto: la hormiga cabe con holgura y la cámara entra detrás de ella.
+		var romper: Array[Vector3i] = [destino, destino + Vector3i.UP]
 		if baja:
 			destino.y -= k
 			if destino.y < 1:
 				break  # más abajo está el agua
-			romper = [destino + Vector3i.UP, destino]
+			romper = [destino + Vector3i.UP * 2, destino + Vector3i.UP, destino]
 		tramos.append({"destino": Vector3(destino) + Vector3(0.5, _HOLGURA, 0.5), "romper": romper})
 		if romper.any(func(p: Vector3i) -> bool: return mapa.tipo(p) == Mapa.TNT):
 			ultimo = k
 			break  # al picar la TNT estalla: el túnel llega hasta ahí
 		if romper.any(func(p: Vector3i) -> bool: return mapa.solido(p)):
 			ultimo = k
+		elif k > Config.TUNEL_LARGO or baja:
+			break   # pasado el largo normal, solo sigue mientras haya cerro por delante
 	if ultimo == 0:
 		return []
+	# Más largo que lo normal solo si así sale por el otro lado; si no, se queda en el largo de siempre
+	# (enterrarse más hondo deja a la hormiga donde nadie la alcanza y ella no alcanza a nadie).
+	if ultimo > Config.TUNEL_LARGO and (tramos.size() <= ultimo
+			or mapa.altura(floori(tramos[ultimo].destino.x), floori(tramos[ultimo].destino.z)) <= 0):
+		ultimo = Config.TUNEL_LARGO
+		tramos = tramos.slice(0, ultimo + 1)
 	var largo := ultimo
 	if not baja and tramos.size() > ultimo:
 		# Sale por el otro lado del muro, salvo que ahí solo haya agua.

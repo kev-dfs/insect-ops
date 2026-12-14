@@ -11,6 +11,10 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
   - El anfitrión fija insectos por jugador, mapa, bots (ahora pueden ser 0) y su nivel, y empieza cuando todos están listos.
 - **Nombre en línea:** se escribe en "Jugar en línea" y queda guardado. En la partida se ve "Kevin (Rojo)".
 
+### Cambiado
+
+- El túnel de la hormiga mide 2 bloques de alto, así que la cámara cabe detrás de ella. Si el cerro es ancho, sigue hasta salir por el otro lado (hasta 10 bloques); si ni así sale, queda de 5 como antes.
+
 
 ## [0.8.0] - 2026-12-14
 

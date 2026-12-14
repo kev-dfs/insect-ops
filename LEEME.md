@@ -95,7 +95,7 @@ La vida es con vida base 100; si la cambias, sube o baja en la misma proporción
 |---|---|---|---|
 | Libélula | 80 | Vuela 3 segundos | W va hacia donde miras, Espacio sube. No se daña al caer. |
 | Saltamontes | 100 | Gran salto (6 de alto, 8 de largo) | Salta hacia donde miras; S lo frena, A y D lo desvían. |
-| Hormiga | 100 | Excava un túnel de hasta 5 bloques | Va derecho hacia donde miras; mirando bien abajo, baja. |
+| Hormiga | 100 | Excava un túnel de 2 de alto y hasta 5 bloques (hasta 10 si el cerro es ancho, para salir al otro lado) | Va derecho hacia donde miras; mirando bien abajo, baja. |
 | Escarabajo | 125 | Cierra el caparazón (◆) | Recibe la mitad del daño hasta su próximo turno. |
 | Termita | 90 | Roe hasta 6 bloques de madera, pasto, tierra o arena | Come lo que tiene al frente (un paso de 2 de alto) hasta topar con algo duro. Cada bloque de madera le devuelve 3 de vida (hasta 15). Frente a piedra no se gasta. |
 | Abeja | 70 | Vuelo rasante de 8 bloques | Vuela recto hacia donde miras, sin bajar: cruza agua y huecos. Si choca, se detiene ahí. |

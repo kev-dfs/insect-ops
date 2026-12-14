@@ -183,6 +183,7 @@ const VUELO_VEL := 5.0
 const GRAN_SALTO_VEL := 15.9      # sube un poco más de 6 bloques
 const GRAN_SALTO_AVANCE := 5.0    # llega a unos 8 bloques de largo
 const TUNEL_LARGO := 5
+const TUNEL_TOPE := 10     # si el cerro es más ancho, sigue hasta salir (hasta 10) para no quedar enterrada
 const TUNEL_VEL := 4.0
 
 # Bot, por nivel: Fácil, Normal, Difícil
