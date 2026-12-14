@@ -4,6 +4,11 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Agregado
+
+- El juego para Windows: con cada versión, GitHub arma un `.exe` que abre sin Godot instalado, con la misma calidad gráfica, y lo adjunta al Release. Si está configurado, también lo sube a una página privada de itch.io para pruebas con amigos.
+- Ícono del juego (provisorio, en pixel art).
+
 ### Cambiado
 
 - Los bots sin armas a distancia ya no pasan el turno: caminan hasta el rival más cercano y le pegan sin arma (tecla F para las personas). Si no alcanzan a llegar en un turno, siguen en el próximo. Antes, en una partida con solo ataque aéreo, se quedaban pasando el turno para siempre.

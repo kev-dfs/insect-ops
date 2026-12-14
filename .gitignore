@@ -1,3 +1,6 @@
 .godot/
 # capturas que genera VER_MAPA
 vista_mapa/*.png
+
+# lo que arma la exportación
+build/

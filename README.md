@@ -346,4 +346,27 @@ Una etiqueta con sufijo (`v0.2.0-beta.1`) se marca como versión de prueba (*pre
 
 **Para una etiqueta que ya existe** o para rehacer las notas después de corregir el CHANGELOG: en GitHub, **Actions → Release → Run workflow**, escribe la etiqueta (por ejemplo `v0.1.0`) y presiona **Run workflow**. Si el Release ya existe, actualiza sus notas.
 
-Ahí mismo, en la página del Release, se puede adjuntar a mano un ejecutable exportado del juego.
+### El juego para Windows (`.exe`)
+
+Con cada Release, GitHub arma también el juego para Windows (ver `.github/workflows/exportar.yml`): un `.exe` que abre sin tener Godot instalado y se ve igual que desde Godot (modo de dibujo Forward+). Queda adjunto al Release como `InsectOps-X.Y.Z-windows.zip`.
+
+Para probar sin sacar versión: **Actions → Exportar → Run workflow**. Al terminar, el `.exe` se descarga desde la sección **Artifacts** de esa ejecución.
+
+Para armarlo en tu PC, Godot necesita sus "plantillas de exportación" (Editor → Manage Export Templates → Download). Después: `Proyecto → Exportar → Windows Desktop`.
+
+### Pruebas privadas en itch.io
+
+itch.io sirve para que tus amigos descarguen la versión de prueba, con clave, y la app de itch.io se las actualiza sola. Se configura una vez:
+
+1. Crea tu cuenta en [itch.io](https://itch.io) y un proyecto nuevo (**Upload new project**):
+   - **Kind of project:** Downloadable.
+   - **Visibility & access:** Restricted, con clave. Nadie lo ve sin la clave.
+   - No subas archivos a mano: los sube GitHub.
+2. Fíjate en la dirección del proyecto, por ejemplo `https://tu-usuario.itch.io/insect-ops`. El nombre para GitHub es `tu-usuario/insect-ops`.
+3. Crea una llave para subir: en itch.io, **Settings → API keys → Generate new API key**. Cópiala.
+4. En GitHub, en el repositorio: **Settings → Secrets and variables → Actions**:
+   - pestaña **Secrets** → **New repository secret**: nombre `BUTLER_API_KEY`, valor la llave del paso 3;
+   - pestaña **Variables** → **New repository variable**: nombre `ITCH_JUEGO`, valor `tu-usuario/insect-ops`.
+5. Desde la siguiente versión, cada Release se sube solo a itch.io (canal `windows`). Mientras falte alguno de los dos datos, ese paso se salta sin error.
+
+La llave es como una contraseña: no la escribas en ningún archivo del repositorio ni la compartas.

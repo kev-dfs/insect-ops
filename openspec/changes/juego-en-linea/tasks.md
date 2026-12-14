@@ -6,10 +6,10 @@
 
 ## 1. Versión 0.4: exportar
 
-- [ ] 1.1 `export_presets.cfg` para Windows (Forward+, ícono, versión)
-- [ ] 1.2 CI: armar el `.exe` en cada etiqueta y adjuntarlo al Release
-- [ ] 1.3 CI: subir a itch.io con `butler` si existe `BUTLER_API_KEY`
-- [ ] 1.4 Guía para crear la cuenta y la página de itch.io
+- [x] 1.1 `export_presets.cfg` para Windows (Forward+, ícono, versión)
+- [x] 1.2 CI: armar el `.exe` en cada etiqueta y adjuntarlo al Release
+- [x] 1.3 CI: subir a itch.io con `butler` si existe `BUTLER_API_KEY`
+- [x] 1.4 Guía para crear la cuenta y la página de itch.io
 
 ## 2. Versión 0.5: base de red
 

@@ -1,0 +1,84 @@
+# Arma Insect Ops para Windows: un .exe que no necesita Godot instalado.
+# - A mano (Actions → Exportar → Run workflow): arma lo que hay en main y lo deja para descargar
+#   en la página de esa ejecución (sección Artifacts). Sirve para probar sin sacar versión.
+# - Desde release.yml, con una etiqueta: además lo adjunta al Release y lo sube a itch.io.
+name: Exportar
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      etiqueta:
+        description: "Etiqueta de la versión, por ejemplo v0.4.0"
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+env:
+  GODOT: "4.7.2"
+
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.etiqueta || github.ref }}
+
+      - name: Número de versión
+        id: version
+        run: echo "numero=$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)" >> "$GITHUB_OUTPUT"
+
+      - name: Bajar Godot y sus plantillas de exportación
+        run: |
+          BASE="https://github.com/godotengine/godot/releases/download/${GODOT}-stable"
+          curl -sSfL -o godot.zip "$BASE/Godot_v${GODOT}-stable_linux.x86_64.zip"
+          curl -sSfL -o plantillas.tpz "$BASE/Godot_v${GODOT}-stable_export_templates.tpz"
+          unzip -q godot.zip && mv "Godot_v${GODOT}-stable_linux.x86_64" godot
+          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT}.stable"
+          unzip -q plantillas.tpz
+          mv templates/* "$HOME/.local/share/godot/export_templates/${GODOT}.stable/"
+
+      - name: Exportar para Windows
+        run: |
+          mkdir -p build/windows
+          ./godot --headless --import --path . || true
+          ./godot --headless --path . --export-release "Windows Desktop" build/windows/InsectOps.exe
+          test -s build/windows/InsectOps.exe
+          ls -la build/windows
+
+      - name: Dejarlo para descargar
+        uses: actions/upload-artifact@v4
+        with:
+          name: InsectOps-${{ steps.version.outputs.numero }}-windows
+          path: build/windows/
+
+      - name: Adjuntar al Release
+        if: inputs.etiqueta != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ETIQUETA: ${{ inputs.etiqueta }}
+          NUMERO: ${{ steps.version.outputs.numero }}
+        run: |
+          (cd build/windows && zip -q "../InsectOps-${NUMERO}-windows.zip" ./*)
+          gh release upload "$ETIQUETA" "build/InsectOps-${NUMERO}-windows.zip" --clobber
+
+      # Necesita el secreto BUTLER_API_KEY y la variable ITCH_JUEGO (por ejemplo "usuario/insect-ops").
+      # Sin ellos, este paso se salta y lo demás funciona igual.
+      - name: Subir a itch.io
+        if: inputs.etiqueta != ''
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          ITCH_JUEGO: ${{ vars.ITCH_JUEGO }}
+          NUMERO: ${{ steps.version.outputs.numero }}
+        run: |
+          if [ -z "$BUTLER_API_KEY" ] || [ -z "$ITCH_JUEGO" ]; then
+            echo "itch.io todavía no está configurado: se salta la subida."
+            exit 0
+          fi
+          curl -sSfL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler && chmod +x butler/butler
+          ./butler/butler push build/windows "$ITCH_JUEGO:windows" --userversion "$NUMERO"

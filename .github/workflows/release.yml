@@ -73,3 +73,12 @@ jobs:
           else
             gh release create "$ETIQUETA" --title "$TITULO" --notes-file notas.md --verify-tag $PREVIA
           fi
+
+
+  # Arma el .exe de Windows, lo adjunta al Release y lo sube a itch.io (ver exportar.yml).
+  exportar:
+    needs: release
+    uses: ./.github/workflows/exportar.yml
+    with:
+      etiqueta: ${{ github.event.inputs.etiqueta || github.ref_name }}
+    secrets: inherit
