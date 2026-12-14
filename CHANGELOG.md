@@ -4,6 +4,8 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+## [0.6.0] - 2026-12-14
+
 ### Agregado
 
 - Modo historia completo: 6 capítulos, uno por mapa, con 3 misiones cada uno (18 en total). Cada capítulo suma un insecto y armas nuevas. Además de eliminar, botar al agua y proteger el hormiguero, hay misiones de aguantar una emboscada, llegar a la cima o al otro lado de la isla, rescatar a la Abeja, sacar a la Libélula de una jaula de hielo, cruzar un campo minado, proteger un refugio, destruir depósitos y aguantar un incendio. Dos jefes: la Langosta (un saltamontes gigante que llama refuerzos) y la Reina, escondida en una casa de metal.
@@ -109,7 +111,8 @@ Primera versión numerada del prototipo, todavía con el nombre provisorio "Bich
 - Radar, marcador, historial de la partida (H), sonido con volumen y pausa.
 - Versión visible en el menú principal.
 
-[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.5.0...HEAD
+[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/kev-dfs/insect-ops/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/kev-dfs/insect-ops/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/kev-dfs/insect-ops/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/kev-dfs/insect-ops/compare/v0.2.0...v0.3.0
