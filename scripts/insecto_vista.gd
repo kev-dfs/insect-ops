@@ -7,11 +7,18 @@ const Nuevas = preload("res://scripts/habilidades_nuevas.gd")
 
 const OSCURO := Color(0.13, 0.11, 0.12)
 const BLANCO := Color(0.97, 0.97, 0.97)
+const BARRA := Vector2i(48, 7)    # la barra de vida sobre el insecto (en píxeles de su imagen)
+const PIXEL := 0.00075            # tamaño de un píxel del número y de la barra (se ven igual de cerca que de lejos)
 
 var insecto: Insecto
 var cuerpo := Node3D.new()
 var etiqueta := Label3D.new()
 var efectos := Label3D.new()   # "Envenenado (2) · Pegado", bajo el número
+var barra := Sprite3D.new()    # la vida como barra, bajo el número
+var _imagen_barra := Image.create(BARRA.x, BARRA.y, false, Image.FORMAT_RGBA8)
+var _vida_max := 1
+var _vida_dibujada := -1
+var _color := Color.WHITE
 var _hilo: MeshInstance3D       # la tela de la araña mientras la tira
 var armas := Node3D.new()   # el arma que lleva en la mano (solo el activo)
 var _tubos: Array[Node3D] = []
@@ -40,14 +47,28 @@ func _init(i: Insecto) -> void:
 	_crear_armas()
 	_caparazon = _caja(Vector3(0, 0.48, 0.05), Vector3(0.86, 0.72, 0.96), Color(0.8, 0.95, 1.0, 0.3))
 	_caparazon.visible = false
+	# Sobre el insecto: el número chico y debajo una barra del color del equipo. Van en el mismo punto
+	# y se separan en píxeles, para no encimarse cuando el insecto está lejos.
+	_color = color
+	_vida_max = maxi(i.vida, 1)
 	etiqueta.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	etiqueta.font_size = 56
+	etiqueta.font_size = 40
 	etiqueta.fixed_size = true    # el número se lee igual de cerca que de lejos
-	etiqueta.pixel_size = 0.00075
-	etiqueta.outline_size = 16
+	etiqueta.pixel_size = PIXEL
+	etiqueta.outline_size = 10
 	etiqueta.modulate = color
 	etiqueta.position = Vector3(0, 1.15, 0)
+	etiqueta.offset = Vector2(0, 34)   # sube el número sobre la barra
 	add_child(etiqueta)
+	barra.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	barra.fixed_size = true
+	barra.pixel_size = PIXEL * 3.0   # cada píxel de la barra, más grande: se ve nítida y gruesa
+	barra.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	barra.shaded = false
+	barra.position = etiqueta.position
+	barra.texture = ImageTexture.create_from_image(_imagen_barra)
+	add_child(barra)
+	_dibujar_barra()
 	efectos.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	efectos.font_size = 30
 	efectos.fixed_size = true
@@ -71,6 +92,10 @@ func actualizar(delta: float, camina: bool, en_mapa := false, es_activo := false
 	etiqueta.text = ("▼ %d" if en_mapa and es_activo else "%d") % insecto.vida
 	if insecto.caparazon:
 		etiqueta.text += " ◆"
+	barra.no_depth_test = en_mapa
+	barra.visible = etiqueta.visible and insecto.vivo
+	if insecto.vida != _vida_dibujada:
+		_dibujar_barra()
 	_caparazon.visible = insecto.caparazon
 	efectos.no_depth_test = en_mapa
 	efectos.text = " · ".join(Nuevas.efectos(insecto))
@@ -85,6 +110,19 @@ func actualizar(delta: float, camina: bool, en_mapa := false, es_activo := false
 		var lado := -1.0 if _alas[k].position.x < 0 else 1.0
 		var aleteo := 0.35 if not insecto.en_suelo else 0.08
 		_alas[k].rotation.z = lado * (0.18 + sin(_tiempo * (40.0 if not insecto.en_suelo else 9.0)) * aleteo)
+
+
+# La barra: borde oscuro, fondo gris y lo lleno del color del equipo (se vuelve a dibujar solo si cambia la vida).
+func _dibujar_barra() -> void:
+	_vida_dibujada = insecto.vida
+	_vida_max = maxi(_vida_max, insecto.vida)   # la termita se cura
+	var lleno := roundi((BARRA.x - 2) * clampf(float(insecto.vida) / _vida_max, 0.0, 1.0))
+	_imagen_barra.fill(Color(0.04, 0.05, 0.07, 0.9))
+	_imagen_barra.fill_rect(Rect2i(1, 1, BARRA.x - 2, BARRA.y - 2), Color(0.22, 0.25, 0.3, 0.9))
+	if lleno > 0:
+		_imagen_barra.fill_rect(Rect2i(1, 1, lleno, BARRA.y - 2), _color)
+		_imagen_barra.fill_rect(Rect2i(1, 1, lleno, 2), _color.lightened(0.35))   # brillo arriba
+	(barra.texture as ImageTexture).update(_imagen_barra)
 
 
 # Un hilo blanco desde la araña hasta donde se pegó la tela.
