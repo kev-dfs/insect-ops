@@ -29,6 +29,7 @@ func _correr() -> void:
 	_aereo()
 	_cuerpo()
 	await _en_partida()
+	await _selector()
 	_bot()
 	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
 	quit(1 if fallas > 0 else 0)
@@ -138,6 +139,40 @@ func _llamas() -> void:
 		"quema 35 al que tiene al frente y cerca, no al de atrás ni al lejano")
 	revisar(m.fuego.has(Vector3i(14, 1, 21)), "prende la madera")
 	revisar(Vector3i(13, 1, 19) in m.detonadas, "enciende la TNT")
+	_chorro()
+
+
+# El chorro de 3 segundos, en tramos, como lo corre el juego.
+func _chorro() -> void:
+	print("Lanzallamas continuo")
+	var m := _piso()
+	var yo := _en(10.5, 20.5)
+	var rival := _en(13.5, 20.5, 1)
+	var escapa := _en(13.0, 21.5, 1)
+	var tras_muro := _en(13.5, 18.5, 1)
+	m.poner(Vector3i(12, 1, 18), Mapa.PIEDRA)
+	m.poner(Vector3i(12, 2, 18), Mapa.PIEDRA)
+	var todos := [yo, rival, escapa, tras_muro]
+	var total := int(Config.LLAMA_DURACION / Config.LLAMA_TRAMO)
+	var quemado := {}
+	var partida_x := rival.pos.x
+	var dano_escapa := 0
+	for k in total:
+		var boca := yo.pos + Vector3.UP * Armas.BOCA
+		# La primera mitad apunta entre los dos; después, hacia el otro lado.
+		var hacia := Vector3(1.0, 0.0, 0.35) if k < total / 2 else Vector3(1.0, 0.0, -0.35)
+		Armas.lanzallamas(m, todos, yo, boca, hacia, 1.0 / total, quemado)
+		for paso in int(Config.LLAMA_TRAMO / PASO):
+			for i: Insecto in todos:
+				i.avanzar(PASO, m)
+		if k == total / 2 - 1:
+			dano_escapa = 100 - escapa.vida
+	revisar(rival.vida == 100 - Config.LLAMA_DANO, "todo el chorro dentro de la llama: pierde %d (vida %d)" % [Config.LLAMA_DANO, rival.vida])
+	var corrido := rival.pos.x - partida_x
+	revisar(corrido > 0.5 and corrido < 3.5 and rival.vivo, "lo empuja suave: se corrió %.1f bloques" % corrido)
+	revisar(escapa.vida == 100 - dano_escapa and dano_escapa > 0 and dano_escapa < Config.LLAMA_DANO,
+		"el que sale de la llama deja de quemarse (perdió %d)" % dano_escapa)
+	revisar(tras_muro.vida == 100, "detrás de un muro no se quema")
 
 
 func _aereo() -> void:
@@ -231,6 +266,48 @@ func _historial(juego: Juego) -> String:
 		func(l: Dictionary) -> String: return sin.sub(l.texto, "", true)))
 
 
+func _tecla(juego: Juego, codigo: Key, abajo := true) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = codigo
+	e.pressed = abajo
+	juego._unhandled_input(e)
+
+
+func _selector() -> void:
+	print("Selector de armas")
+	var juego := _plana()
+	juego._dibujar_barra_armas(false)
+	revisar(juego.selector._indicador.visible and not juego.selector.abierto(), "abajo se ve el arma elegida")
+	_tecla(juego, KEY_TAB)
+	_tecla(juego, KEY_TAB, false)
+	revisar(juego.selector.abierto(), "un toque de Tab lo deja abierto")
+	var antes := juego.partida.tiempo
+	_avanzar(juego, 1.0)
+	revisar(juego.partida.tiempo < antes - 0.9, "el tiempo del turno sigue corriendo")
+	juego.selector._elegir(Armas.Arma.ESCOPETA)
+	revisar(juego.arma == Armas.Arma.ESCOPETA and not juego.selector.abierto(), "clic en la escopeta: elegida y se cierra")
+	_tecla(juego, KEY_TAB)
+	_tecla(juego, KEY_2)
+	revisar(juego.arma == Armas.Arma.METRALLETA and not juego.selector.abierto(), "con el selector abierto, la tecla 2 elige y cierra")
+	_tecla(juego, KEY_TAB)
+	juego.selector._desde -= 1.0          # como si se hubiera mantenido Tab un segundo
+	juego.selector._bajo_mouse = Armas.Arma.GRANADA
+	_tecla(juego, KEY_TAB, false)
+	revisar(juego.arma == Armas.Arma.GRANADA and not juego.selector.abierto(), "Tab mantenido: al soltar elige lo que está bajo el mouse")
+	juego.partida.gastar(Armas.Arma.MINA)
+	juego.partida.gastar(Armas.Arma.MINA)
+	juego._dibujar_barra_armas(false)
+	_tecla(juego, KEY_TAB)
+	juego.selector._elegir(Armas.Arma.MINA)
+	revisar(juego.arma == Armas.Arma.GRANADA and juego.selector.abierto(), "una agotada no se elige")
+	revisar(juego.selector._usos[Armas.Arma.MINA].text == "○○" and juego.selector._usos[0].text == "∞",
+		"usos con puntitos: mina %s, bazuca %s" % [juego.selector._usos[Armas.Arma.MINA].text, juego.selector._usos[0].text])
+	_tecla(juego, KEY_ESCAPE)
+	revisar(not juego.selector.abierto() and not juego.get_tree().paused, "Esc lo cierra sin pausar")
+	juego.queue_free()
+	await process_frame
+
+
 func _en_partida() -> void:
 	print("En una partida")
 	var juego := _plana()
@@ -243,7 +320,29 @@ func _en_partida() -> void:
 	juego._mover_marca(Vector2(0, 3.0))
 	revisar(juego._marca.z > antes.z + 2.9, "y se puede mover")
 	juego._mover_marca(Vector2(0, -3.0))
+	var rumbo := juego._rumbo_aereo
+	juego.capturando = true   # como si el mouse ya estuviera tomado
+	var rueda := InputEventMouseButton.new()
+	rueda.button_index = MOUSE_BUTTON_WHEEL_UP
+	rueda.pressed = true
+	juego._unhandled_input(rueda)
+	juego.capturando = false
+	revisar(is_equal_approx(juego._rumbo_aereo - rumbo, PI / 12.0) and juego.arma == Armas.Arma.AEREO,
+		"la rueda gira la pasada 15° y no cambia de arma")
+	juego._dibujar_marcas()
+	var punta: Vector3 = juego._flecha[15].position
+	var cola: Vector3 = juego._flecha[0].position
+	var sentido := Vector3(-sin(juego._rumbo_aereo), 0, -cos(juego._rumbo_aereo))
+	revisar(juego._flecha[15].visible and (punta - cola).normalized().dot(sentido) > 0.95,
+		"la flecha apunta hacia donde pasa el avión")
+	revisar(juego._avion_fantasma != null and (juego._marca - juego._avion_fantasma.position).dot(sentido) > 5.0,
+		"y el avión se ve en el lado por donde entra")
+	juego._rumbo_aereo = -PI / 2.0   # hacia el este (+x)
 	juego._apretar_disparo()
+	var primeras: Array = juego.aereo.pendientes
+	revisar(primeras.size() == Config.AEREO_BOMBAS and primeras[-1].pos.x > primeras[0].pos.x + 5.0
+		and juego.aereo.avion.position.x < juego._marca.x - 20.0,
+		"con la flecha al este, el avión entra por el oeste y suelta las bombas hacia el este")
 	revisar(not juego.aereo.is_empty() and juego.partida.quedan(Armas.Arma.AEREO) == 0, "clic: viene el avión")
 	_avanzar(juego, 2.0)
 	revisar(juego.partida.fase == Partida.Fase.DISPARO, "  la partida espera a las bombas")
@@ -265,6 +364,18 @@ func _en_partida() -> void:
 	juego._apretar_disparo()
 	revisar(juego.partida.fase == Partida.Fase.RETIRADA and juego.partida.quedan(Armas.Arma.ESCOPETA) == 3,
 		"  el segundo cierra el ataque y gasta un solo uso")
+	juego.queue_free()
+	await process_frame
+
+	juego = _plana()
+	juego._elegir_arma(Armas.Arma.LANZALLAMAS)
+	juego._apretar_disparo()
+	_avanzar(juego, 1.5)
+	revisar(not juego.chorro.is_empty() and juego.partida.fase == Partida.Fase.DISPARO,
+		"lanzallamas: a 1,5 s el chorro sigue y el turno espera")
+	_avanzar(juego, 1.7)
+	revisar(juego.chorro.is_empty() and juego.partida.fase == Partida.Fase.RETIRADA
+		and juego.partida.quedan(Armas.Arma.LANZALLAMAS) == 1, "  a los 3 s termina, gasta un uso y viene la retirada")
 	juego.queue_free()
 	await process_frame
 

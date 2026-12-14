@@ -1,7 +1,9 @@
 extends Node3D
 ## Pedacitos que saltan y destello de explosión (solo decoración).
 
-var _piezas := []  # [nodo, velocidad, vida, peso]
+var _piezas := []  # [nodo, velocidad, vida, peso] y, si es llama, [..., vida inicial]
+var _llamas_vivas := 0
+const COLORES_LLAMA := [Color(1.0, 0.92, 0.35), Color(1.0, 0.6, 0.12), Color(0.92, 0.25, 0.06), Color(0.35, 0.3, 0.3)]
 var _cubo := BoxMesh.new()
 var _materiales := {}
 
@@ -41,18 +43,44 @@ func destello(donde: Vector3, radio: float) -> void:
 	t.chain().tween_callback(bola.queue_free)
 
 
-## Lengua de fuego hacia `direccion`: pedazos que avanzan y se apagan.
-func llamarada(desde: Vector3, direccion: Vector3, largo: float) -> void:
-	for k in 90:
-		var d := direccion.normalized() + Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 0.55
-		var color: Color = [Color(1.0, 0.86, 0.2), Color(1.0, 0.52, 0.08), Color(0.9, 0.2, 0.05)][randi() % 3]
-		var vida := randf_range(0.3, 0.6)
-		_pieza(desde + d * randf_range(0.2, 1.0), color, d * (largo / 0.55) * randf_range(0.5, 1.0), vida, 0.0)
-
-
 ## Una bocanada gris que queda atrás (la estela de una bomba).
 func humo(donde: Vector3) -> void:
 	_pieza(donde, Color(0.75, 0.76, 0.8), Vector3(randf() - 0.5, randf(), randf() - 0.5), 0.45, 0.0)
+
+
+## Un poco de llama continua: cubos que salen de la boca, crecen, pasan de
+## amarillo a rojo y se apagan antes de `largo` (donde la llama choca).
+func llama(desde: Vector3, direccion: Vector3, largo: float) -> void:
+	if _llamas_vivas >= 160:
+		return
+	var d := direccion.normalized()
+	for k in 6:
+		var desvio := Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 0.28
+		var rapidez := randf_range(9.0, 12.0)
+		var vida := maxf(largo, 0.4) / rapidez * randf_range(0.75, 1.0)
+		var n := MeshInstance3D.new()
+		n.mesh = _cubo
+		n.material_override = _material_llama()
+		n.position = desde + d * randf_range(0.05, 0.3)
+		n.scale = Vector3.ONE * 0.6
+		add_child(n)
+		_piezas.append([n, (d + desvio).normalized() * rapidez, vida, -1.5, vida])
+		_llamas_vivas += 1
+
+
+## Humo gris que sube cuando termina el chorro.
+func humo_llama(donde: Vector3) -> void:
+	for k in 8:
+		_pieza(donde + Vector3(randf() - 0.5, randf() * 0.5, randf() - 0.5), Color(0.45, 0.45, 0.48),
+			Vector3(randf() - 0.5, randf_range(1.0, 2.0), randf() - 0.5), randf_range(0.6, 1.0), -0.5)
+
+
+func _material_llama() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(1.0, 0.9, 0.3)
+	return m
 
 
 func _pieza(donde: Vector3, color: Color, velocidad: Vector3, vida: float, peso: float) -> void:
@@ -110,7 +138,17 @@ func _process(delta: float) -> void:
 		n.position += pieza[1] * delta
 		n.rotate_x(delta * 7.0)
 		n.rotate_y(delta * 5.0)
+		if pieza.size() > 4:   # llama: crece y cambia de color mientras se apaga
+			var t := 1.0 - clampf(pieza[2] / pieza[4], 0.0, 1.0)
+			n.scale = Vector3.ONE * lerpf(0.6, 2.2, t)
+			var tramo := t * (COLORES_LLAMA.size() - 1)
+			var k := mini(int(tramo), COLORES_LLAMA.size() - 2)
+			var color: Color = COLORES_LLAMA[k].lerp(COLORES_LLAMA[k + 1], tramo - k)
+			color.a = 1.0 - t * t
+			(n.material_override as StandardMaterial3D).albedo_color = color
 		if pieza[2] <= 0.0:
+			if pieza.size() > 4:
+				_llamas_vivas -= 1
 			n.queue_free()
 			_piezas.remove_at(i)
 

@@ -158,7 +158,7 @@ func _actualizar_fondo(delta: float) -> void:
 # --- Pantallas: inicio, jugadores, la partida ---
 
 func _inicio() -> void:
-	var columna := _nueva_pantalla("BICHOS", Color(1.0, 0.8, 0.15), 64)
+	var columna := _nueva_pantalla("INSECT OPS", Color(1.0, 0.8, 0.15), 64)
 	var opciones := VBoxContainer.new()
 	opciones.add_theme_constant_override("separation", 14)
 	opciones.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -169,8 +169,15 @@ func _inicio() -> void:
 	opciones.add_child(_boton("nueva", "Nueva partida", _jugadores, 30))
 	opciones.add_child(_boton("ajustes", "Ajustes", _ver_ajustes, 24))
 	opciones.add_child(_boton("salir", "Salir", func() -> void: get_tree().quit(), 24))
-	# La versión se cambia en project.godot (ver CHANGELOG.md).
-	opciones.add_child(_texto("v" + str(ProjectSettings.get_setting("application/config/version", "")), 14, Color(0.6, 0.63, 0.68)))
+	# La versión y la etapa se cambian en project.godot (ver CHANGELOG.md).
+	opciones.add_child(_texto(version_visible(), 14, Color(0.6, 0.63, 0.68)))
+
+
+## "v0.2.0 · beta": número y etapa de project.godot.
+static func version_visible() -> String:
+	var texto := "v" + str(ProjectSettings.get_setting("application/config/version", ""))
+	var etapa := str(ProjectSettings.get_setting("application/config/etapa", ""))
+	return texto + (" · " + etapa if etapa != "" else "")
 
 
 # Con qué parte la partida rápida.

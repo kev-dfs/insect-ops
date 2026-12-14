@@ -4,6 +4,7 @@ extends Node
 
 const Config = preload("res://scripts/config.gd")
 const Partida = preload("res://scripts/partida.gd")
+const Armas = preload("res://scripts/armas.gd")
 
 var juego
 var carpeta := ""
@@ -40,6 +41,9 @@ func correr(j, donde: String) -> void:
 	await _segundos(0.2)
 	print("turno de %s %s, caparazón: %s" % [Config.NOMBRES[yo.tipo], Config.NOMBRES_EQUIPO[yo.equipo], yo.caparazon])
 	await _foto("3_caparazon")
+	_tocar(KEY_TAB)
+	await _foto("3b_selector", 0.4)
+	_tocar(KEY_ESCAPE)
 	_tocar(KEY_2)
 	_clic(true)
 	_clic(false)
@@ -57,9 +61,41 @@ func correr(j, donde: String) -> void:
 	print("%s salta: avanzó %.1f bloques, sigue vivo %s" % [Config.NOMBRES[yo.tipo],
 		Vector2(yo.pos.x - antes.x, yo.pos.z - antes.z).length(), yo.vivo])
 
+	# Lanzallamas: chorro de 3 s hacia el rival más cercano.
+	await _esperar_apuntar()
+	if juego.partida.puede_atacar():
+		juego._elegir_arma(Armas.Arma.LANZALLAMAS)
+		# Mira al rival más cercano, como haría el jugador.
+		var yo2 = juego.partida.actual()
+		var cerca = null
+		for i in juego.insectos:
+			if i.vivo and i.equipo != yo2.equipo and (cerca == null or yo2.pos.distance_to(i.pos) < yo2.pos.distance_to(cerca.pos)):
+				cerca = i
+		yo2.pos = cerca.pos - (cerca.pos - yo2.pos).normalized() * 3.5
+		yo2.pos.y = cerca.pos.y
+		juego.giro = juego._giro_hacia(cerca.pos - yo2.pos)
+		juego.inclinacion = -0.1
+		await _segundos(0.5)
+		_clic(true)
+		_clic(false)
+		await _segundos(1.4)
+		await _foto("5b_llamas", 0.0)
+		print("lanzallamas encendido a 1,4 s: ", not juego.chorro.is_empty())
+	await _esperar_turno()
+
+	# Ataque aéreo: marca, flecha y avión de muestra.
+	juego._elegir_arma(Armas.Arma.AEREO)
+	await _segundos(0.3)
+	juego._rumbo_aereo += PI / 12.0 * 2.0
+	await _foto("5c_aereo", 1.2)
+	juego._elegir_arma(Armas.Arma.CUERPO)
+
 	_tocar(KEY_M)
 	await _foto("6_mapa")
 	_tocar(KEY_M)
+	juego.abrir_historial()
+	await _foto("6b_historial", 0.3)
+	juego.historial.cerrar()
 
 	# Final de partida: caen todos los amarillos.
 	for i in juego.insectos:

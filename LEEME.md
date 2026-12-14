@@ -1,4 +1,4 @@
-# Bichos (nombre provisorio)
+# Insect Ops
 
 Insectos de 2 a 8 jugadores se enfrentan por turnos en una isla de cubos que se puede destruir.
 
@@ -50,18 +50,19 @@ Haz un clic dentro de la ventana para que tome el mouse.
 | Caminar | W A S D |
 | Saltar (1 bloque) | Espacio |
 | Mirar y apuntar | Mouse |
-| Elegir arma | 1 a 8, o la rueda del mouse |
+| Elegir arma | **Tab** abre la ventana de armas (clic o tecla para elegir; Tab o Esc la cierra; mantener Tab y soltar también sirve). También 1 a 8 o la rueda del mouse |
 | Atacar sin arma | F y clic izquierdo |
 | Bazuca y granada | Mantener clic izquierdo para cargar y soltar |
 | Metralleta | Un clic (30 balas; puedes corregir mientras dispara) |
 | Escopeta | Dos clics: son dos tiros por turno |
-| Lanzallamas | Un clic |
+| Lanzallamas | Un clic: lanza fuego por 3 segundos; mueve el mouse para seguir al blanco |
 | Dejar TNT o mina (donde marca el cubo rojo) | Un clic |
-| Ataque aéreo | 8; mueve la marca con el mouse o W A S D, clic derecho la gira y clic izquierdo bombardea |
+| Ataque aéreo | 8; mueve la marca con el mouse o W A S D. La flecha en el suelo muestra hacia dónde pasa el avión y el avión chico, por dónde entra. Rueda: gira 15°. Clic derecho: gira 45°. Clic izquierdo: bombardea |
 | Habilidad (una vez por turno, antes de atacar) | Q |
 | Ver el mapa completo (rueda para acercar) | M |
 | Pasar el turno (o no esperar la retirada) | Enter |
 | Ver el historial de la partida | H |
+| Mostrar u ocultar la ayuda de controles | F1 (se ve sola los 2 primeros turnos) |
 | Pausa / historial / ajustes / volver al menú | Esc |
 | Jugar otra vez (al terminar) | R o el botón |
 
@@ -88,7 +89,7 @@ Abajo de la pantalla está la barra de armas con los usos que te quedan. Los uso
 | 4 | Granada | 4 | Rebota y explota a los 3 segundos. Hasta 45 de daño. |
 | 5 | Escopeta | 4 | Dos tiros por turno, 25 de daño cada uno, hasta 8 bloques. |
 | 6 | Mina | 2 | Se arma al terminar tu turno. Explota cuando cualquiera pasa cerca (tú también). Hasta 45 de daño. |
-| 7 | Lanzallamas | 2 | 35 de daño a quien esté al frente, hasta 5 bloques. Prende la madera y enciende TNT y minas. |
+| 7 | Lanzallamas | 2 | Chorro de fuego por 3 segundos, hasta 5 bloques. Quema poco a poco: 35 en total a quien quede dentro todo el rato, y lo empuja suave. Los bloques lo detienen. Prende la madera y enciende TNT y minas. |
 | 8 | Ataque aéreo | 1 | Un avión suelta 5 bombas en línea. A un mismo insecto le quita a lo más 60. |
 
 ### Ataque sin arma (F)
@@ -139,7 +140,12 @@ Arriba a la derecha: cada jugador con un tramo por insecto (lo lleno es su vida,
 
 ## Historial
 
-A la izquierda se ven las últimas cosas que pasaron: quién le quitó vida a quién y con qué, caídas, ahogados, TNT, habilidades y subidas del agua. Con **H** se abre la lista completa (la partida queda en pausa); también está en la pausa y al terminar.
+Arriba a la izquierda aparecen avisos cortos con íconos, solo de lo importante: daño (quién, con qué, a quién y cuánto), insectos fuera (en rojo), estallidos de TNT y minas, y subidas del agua. Se ven a lo más 4 y se borran solos a los 6 segundos.
+
+Con **H** se abre el historial completo (la partida queda en pausa); también está en la pausa y al terminar. Ahí:
+- Todo va agrupado por turno, con una barra del color del jugador.
+- Arriba hay un resumen por jugador: daño hecho, daño recibido y bajas.
+- Los botones filtran: Todo, Daño, Bajas o lo de un jugador.
 
 ## Radar
 

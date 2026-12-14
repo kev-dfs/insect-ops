@@ -8,6 +8,7 @@ const Armas = preload("res://scripts/armas.gd")
 const Bot = preload("res://scripts/bot.gd")
 const Juego = preload("res://scripts/juego.gd")
 const Partida = preload("res://scripts/partida.gd")
+const Registro = preload("res://scripts/registro.gd")
 
 const PASO := 1.0 / 60.0
 
@@ -24,6 +25,7 @@ func _correr_todo() -> void:
 	_bot_no_pica()
 	await _lineas()
 	await _ventana()
+	await _grafico()
 	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
 	quit(1 if fallas > 0 else 0)
 
@@ -158,3 +160,93 @@ func _ventana() -> void:
 	paused = false
 	juego.queue_free()
 	await process_frame
+
+
+func _grafico() -> void:
+	print("Historial gráfico")
+	Config.ANCHO = 48
+	var juego := _plana()
+	var yo := juego.partida.actual()
+	var rival: Insecto = juego.insectos[1]
+	var reg := juego.registro
+	juego.partida.atacar()
+	juego._lanzar(Vector3.ZERO)
+	juego.explotar(rival.pos + Vector3.UP * 0.4)
+	var dano: Dictionary = reg.lineas.filter(func(l: Dictionary) -> bool: return l.tipo == Registro.DANO)[0]
+	revisar(dano.autor == yo and dano.victima == rival and dano.causa == "bazuca" and dano.cuanto > 0,
+		"el daño guarda quién, a quién, cuánto y con qué")
+	revisar(reg.lineas.any(func(l: Dictionary) -> bool: return l.tipo == Registro.TURNO), "los turnos quedan marcados")
+	reg.baja(10.0, rival, "agua")
+	var baja: Dictionary = reg.lineas[-1]
+	revisar(baja.tipo == Registro.BAJA and baja.autor == yo, "la baja recuerda quién le pegó al último")
+	var r := reg.resumen(2)
+	revisar(r[0].hecho == dano.cuanto and r[1].recibido == dano.cuanto and r[0].bajas == 1,
+		"resumen: hizo %d, recibió %d, 1 baja" % [dano.cuanto, dano.cuanto])
+
+	# Avisos: solo lo importante, como filas con íconos, a lo más 4.
+	var vista := juego.historial
+	vista._process(0.0)
+	var filas := vista._avisos.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+	var importantes := reg.lineas.filter(func(l: Dictionary) -> bool: return l.tipo in Registro.IMPORTANTES).size()
+	revisar(filas.size() == mini(importantes, 4), "los avisos muestran solo daño, bajas, estallidos y agua")
+	revisar(filas.size() > 0 and _tiene_icono(filas[0]), "  cada aviso lleva su ícono")
+	for k in 6:
+		reg.dano(11.0, yo, rival, 5, "metralleta")
+	vista._process(0.0)
+	filas = vista._avisos.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+	revisar(filas.size() == 4, "  nunca más de 4 a la vez")
+	reg.anotar(12.0, "Pasa algo menor", Registro.FALLO)
+	var antes := vista._avisos.get_child_count()
+	vista._process(0.0)
+	revisar(vista._avisos.get_child_count() == antes, "  los tiros fallados no salen en los avisos")
+	vista._process(7.0)
+	filas = vista._avisos.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+	revisar(filas.is_empty(), "  y se borran solos a los pocos segundos")
+
+	# Ventana con filtros.
+	juego.abrir_historial()
+	vista._process(0.0)
+	var todas := _filas_ventana(vista)
+	vista.elegir_filtro("bajas")
+	vista._process(0.0)
+	var solo_bajas := _filas_ventana(vista)
+	vista.elegir_filtro("j1")
+	vista._process(0.0)
+	var del_amarillo := _filas_ventana(vista)
+	revisar(todas > solo_bajas and solo_bajas == 1, "filtro Bajas: queda solo la baja (%d de %d)" % [solo_bajas, todas])
+	revisar(del_amarillo > 0 and del_amarillo < todas, "filtro por jugador")
+	revisar(vista._filtros.get_child_count() == 5, "botones: Todo, Daño, Bajas y uno por jugador")
+	vista.cerrar()
+	paused = false
+
+	# Ayuda de controles: los primeros turnos, después con F1.
+	juego._turnos = 1
+	juego._process(0.0)
+	revisar("WASD" in juego._ayuda.text, "turno 1: se ven los controles")
+	juego._turnos = 3
+	juego._process(0.0)
+	revisar(not "WASD" in juego._ayuda.text and "F1" in juego._ayuda.text, "turno 3: solo queda «F1: controles»")
+	var f1 := InputEventKey.new()
+	f1.physical_keycode = KEY_F1
+	f1.pressed = true
+	juego._unhandled_input(f1)
+	juego._process(0.0)
+	revisar("WASD" in juego._ayuda.text, "F1 los vuelve a mostrar")
+	juego.queue_free()
+	await process_frame
+
+
+func _tiene_icono(n: Node) -> bool:
+	if n is TextureRect and n.texture != null:
+		return true
+	return n.get_children().any(_tiene_icono)
+
+
+# Filas de la ventana que no son encabezados de turno.
+func _filas_ventana(vista: Node) -> int:
+	var cuenta := 0
+	for bloque in vista._lista.get_children():
+		if bloque.is_queued_for_deletion() or bloque.get_child_count() < 2:
+			continue
+		cuenta += bloque.get_child(1).get_child_count() - 1
+	return cuenta

@@ -1,0 +1,254 @@
+extends Control
+## El arma elegida (abajo al centro) y la ventana para elegir otra (Tab).
+## No sabe de reglas: el juego le dice qué hay con `mostrar` y escucha `elegida`.
+## Tab mantenido: se elige la casilla bajo el mouse al soltar.
+## Tab tocado: queda abierto hasta un clic, otra vez Tab o Esc.
+
+signal elegida(arma: int)
+signal cerrado
+
+const Iconos = preload("res://scripts/iconos.gd")
+const Estilo = preload("res://scripts/estilo.gd")
+const Config = preload("res://scripts/config.gd")
+const Sonidos = preload("res://scripts/sonidos.gd")
+
+const CASILLAS := 9                    # 8 armas y el ataque sin arma (en el orden de Armas.Arma)
+const TECLAS := ["1", "2", "3", "4", "5", "6", "7", "8", "F"]
+const NOMBRES := ["Bazuca", "Metralleta", "TNT", "Granada", "Escopeta", "Mina", "Lanzallamas", "Ataque aéreo"]
+const DESCRIPCIONES := [
+	"Hasta 50 de daño, menos mientras más lejos explote. Unos 20 bloques. Mantén el clic para cargar.",
+	"30 balas de 2 de daño, hasta 15 bloques. Puedes corregir mientras dispara.",
+	"Déjala a 4 bloques o menos. Estalla (hasta 40) cuando algo la alcanza.",
+	"Rebota y explota a los 3 segundos. Hasta 45 de daño.",
+	"Dos tiros por turno de 25 cada uno, hasta 8 bloques.",
+	"Se arma al terminar tu turno y salta con quien pase cerca (tú también). Hasta 45.",
+	"Chorro de fuego de 3 segundos hasta 5 bloques. Quema, empuja suave y prende la madera.",
+	"Un avión suelta 5 bombas en línea. Eliges el punto y desde dónde viene.",
+]
+const CUERPO := ["Alcanza hasta 4 bloques más abajo. 30 de daño.", "15 de daño y lo lanza lejos: sirve para botarlo al agua.",
+	"35 de daño: el golpe que más quita.", "25 de daño; lo levanta y lo tira hacia atrás."]
+const MANTENER := 0.25                 # segundos de Tab para que cuente como mantenido
+
+var _ventana := CenterContainer.new()
+var _casillas: Array[Button] = []
+var _usos: Array[Label] = []
+var _nombres: Array[Label] = []
+var _descripcion := Label.new()
+var _indicador := PanelContainer.new()
+var _icono_actual := TextureRect.new()
+var _nombre_actual := Label.new()
+var _usos_actual := Label.new()
+var _elegida := 0
+var _bajo_mouse := -1
+var _tipo := 0                         # insecto que juega (para el ataque sin arma)
+var _disponibles: Array = []
+var _desde := 0.0                      # cuándo se abrió
+var _mouse_antes := Input.MOUSE_MODE_CAPTURED
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_armar_indicador()
+	_armar_ventana()
+
+
+func abierto() -> bool:
+	return _ventana.visible
+
+
+## Lo que hay ahora: arma elegida, insecto, y por casilla: usos (-1 sin límite) y si se puede elegir.
+func mostrar(arma: int, tipo: int, usos: Array, disponibles: Array, activas: Array) -> void:
+	_elegida = arma
+	_tipo = tipo
+	_disponibles = disponibles
+	for k in CASILLAS:
+		var nombre: String = Config.NOMBRES_ATAQUE[tipo] if k == CASILLAS - 1 else NOMBRES[k]
+		_nombres[k].text = nombre
+		(_casillas[k].get_child(0).get_child(0) as TextureRect).texture = Iconos.textura(Iconos.de_arma(k, tipo))
+		_usos[k].text = "no está" if not activas[k] else puntos(usos[k], Config.ARMAS_USOS[k] if k < CASILLAS - 1 else -1)
+		_casillas[k].modulate.a = 1.0 if disponibles[k] or k == arma else 0.35
+		_casillas[k].add_theme_stylebox_override("normal", _caja(k == arma, false))
+		_casillas[k].add_theme_stylebox_override("hover", _caja(k == arma, disponibles[k]))
+	Iconos.poner(_icono_actual, Iconos.de_arma(arma, tipo), 40)
+	_nombre_actual.text = Config.NOMBRES_ATAQUE[tipo] if arma == CASILLAS - 1 else NOMBRES[arma]
+	_usos_actual.text = _usos[arma].text
+	if abierto():
+		_describir(_bajo_mouse if _bajo_mouse >= 0 else arma)
+
+
+func mostrar_indicador(ver: bool) -> void:
+	_indicador.visible = ver and not abierto()
+
+
+## "●●○○" para los usos que quedan de `maximo`; "∞" sin límite.
+static func puntos(quedan: int, maximo: int) -> String:
+	if quedan < 0:
+		return "∞"
+	return "●".repeat(quedan) + "○".repeat(maxi(maximo - quedan, 0))
+
+
+func abrir() -> void:
+	if abierto():
+		return
+	_desde = Time.get_ticks_msec() / 1000.0
+	_bajo_mouse = -1
+	_ventana.visible = true
+	_indicador.visible = false
+	_mouse_antes = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_describir(_elegida)
+	Sonidos.tocar("clic")
+
+
+func cerrar() -> void:
+	if not abierto():
+		return
+	_ventana.visible = false
+	Input.mouse_mode = _mouse_antes
+	cerrado.emit()
+
+
+## Al soltar Tab: si se mantuvo, elige lo que está bajo el mouse y cierra.
+func soltar_tab() -> void:
+	if not abierto() or Time.get_ticks_msec() / 1000.0 - _desde < MANTENER:
+		return
+	if _bajo_mouse >= 0:
+		_elegir(_bajo_mouse)
+	else:
+		cerrar()
+
+
+func _elegir(k: int) -> void:
+	if k >= _disponibles.size() or not _disponibles[k]:
+		Sonidos.tocar("clic")
+		return
+	elegida.emit(k)
+	cerrar()
+
+
+func _describir(k: int) -> void:
+	var texto: String = CUERPO[_tipo] if k == CASILLAS - 1 else DESCRIPCIONES[k]
+	var nombre: String = Config.NOMBRES_ATAQUE[_tipo] if k == CASILLAS - 1 else NOMBRES[k]
+	if k < _disponibles.size() and not _disponibles[k]:
+		texto = "No te quedan usos, o no se eligió para esta partida."
+	_descripcion.text = "%s: %s" % [nombre, texto]
+
+
+func _armar_indicador() -> void:
+	_indicador.add_theme_stylebox_override("panel", _caja(true, false))
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 12)
+	_indicador.add_child(fila)
+	fila.add_child(_icono_actual)
+	_nombre_actual.add_theme_font_size_override("font_size", 22)
+	_usos_actual.add_theme_font_size_override("font_size", 18)
+	_usos_actual.add_theme_color_override("font_color", Estilo.AMARILLO)
+	var ayuda := Label.new()
+	ayuda.text = "Tab: armas"
+	ayuda.add_theme_font_size_override("font_size", 14)
+	ayuda.add_theme_color_override("font_color", Color(0.7, 0.74, 0.8))
+	for l: Label in [_nombre_actual, _usos_actual, ayuda]:
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		fila.add_child(l)
+	add_child(_indicador)
+	_indicador.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 14)
+	_indicador.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_indicador.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_indicador.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _armar_ventana() -> void:
+	_ventana.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ventana.mouse_filter = Control.MOUSE_FILTER_STOP   # un clic fuera de las casillas no dispara
+	_ventana.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			cerrar())
+	add_child(_ventana)
+	var fondo := PanelContainer.new()
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color(0.05, 0.07, 0.1, 0.92)
+	estilo.set_corner_radius_all(14)
+	estilo.set_content_margin_all(18)
+	estilo.border_color = Color(0.3, 0.34, 0.42)
+	estilo.set_border_width_all(2)
+	fondo.add_theme_stylebox_override("panel", estilo)
+	_ventana.add_child(fondo)
+	var columna := VBoxContainer.new()
+	columna.add_theme_constant_override("separation", 12)
+	fondo.add_child(columna)
+	var titulo := Label.new()
+	titulo.text = "ARMAS"
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.add_theme_font_size_override("font_size", 26)
+	titulo.add_theme_color_override("font_color", Estilo.AMARILLO)
+	columna.add_child(titulo)
+	var grilla := GridContainer.new()
+	grilla.columns = 3
+	grilla.add_theme_constant_override("h_separation", 8)
+	grilla.add_theme_constant_override("v_separation", 8)
+	columna.add_child(grilla)
+	for k in CASILLAS:
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(150, 118)
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_stylebox_override("pressed", _caja(true, true))
+		var dentro := VBoxContainer.new()
+		dentro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		dentro.alignment = BoxContainer.ALIGNMENT_CENTER
+		dentro.add_theme_constant_override("separation", 2)
+		dentro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var icono := Iconos.poner(TextureRect.new(), "fallo", 48)
+		icono.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		dentro.add_child(icono)
+		var nombre := Label.new()
+		nombre.add_theme_font_size_override("font_size", 17)
+		var usos := Label.new()
+		usos.add_theme_font_size_override("font_size", 15)
+		usos.add_theme_color_override("font_color", Estilo.AMARILLO)
+		var tecla := Label.new()
+		tecla.text = TECLAS[k]
+		tecla.add_theme_font_size_override("font_size", 13)
+		tecla.add_theme_color_override("font_color", Color(0.6, 0.64, 0.7))
+		tecla.position = Vector2(8, 4)
+		for l: Label in [nombre, usos]:
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			dentro.add_child(l)
+		b.add_child(dentro)
+		b.add_child(tecla)
+		b.mouse_entered.connect(func() -> void:
+			_bajo_mouse = k
+			_describir(k))
+		b.mouse_exited.connect(func() -> void:
+			if _bajo_mouse == k:
+				_bajo_mouse = -1)
+		b.pressed.connect(_elegir.bind(k))
+		grilla.add_child(b)
+		_casillas.append(b)
+		_nombres.append(nombre)
+		_usos.append(usos)
+	_descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_descripcion.custom_minimum_size = Vector2(466, 48)
+	_descripcion.add_theme_font_size_override("font_size", 15)
+	_descripcion.add_theme_color_override("font_color", Color(0.82, 0.85, 0.9))
+	columna.add_child(_descripcion)
+	var pie := Label.new()
+	pie.text = "Clic o tecla para elegir · Tab o Esc para cerrar · el turno sigue corriendo"
+	pie.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pie.add_theme_font_size_override("font_size", 13)
+	pie.add_theme_color_override("font_color", Color(0.55, 0.6, 0.66))
+	columna.add_child(pie)
+	_ventana.visible = false
+
+
+static func _caja(elegida_: bool, resaltada: bool) -> StyleBoxFlat:
+	var caja := StyleBoxFlat.new()
+	caja.bg_color = Color(0.3, 0.24, 0.05, 0.92) if elegida_ else Color(0.1, 0.12, 0.17, 0.85)
+	if resaltada:
+		caja.bg_color = caja.bg_color.lightened(0.12)
+	caja.border_color = Estilo.AMARILLO if elegida_ else (Color(0.55, 0.72, 1.0) if resaltada else Color(0.3, 0.34, 0.42))
+	caja.set_border_width_all(2)
+	caja.set_corner_radius_all(10)
+	caja.set_content_margin_all(8)
+	return caja

@@ -24,6 +24,8 @@ const Registro = preload("res://scripts/registro.gd")
 const RegistroVista = preload("res://scripts/registro_vista.gd")
 const Ajustes = preload("res://scripts/ajustes.gd")
 const Estilo = preload("res://scripts/estilo.gd")
+const Bitacora = preload("res://scripts/bitacora.gd")
+const SelectorArmas = preload("res://scripts/selector_armas.gd")
 
 const SENSIBILIDAD := 0.003
 const COLORES := {
@@ -72,6 +74,7 @@ var arma: int = Armas.Arma.BAZUCA
 var carga := -1.0                    # -1: no está cargando la bazuca
 var proyectil: Armas.Proyectil
 var rafaga: Armas.Rafaga
+var chorro := {}                     # lanzallamas encendido: { tiempo, tramos, quemado, danos, autor }
 var _cohete: MeshInstance3D
 var _guia: Array[MeshInstance3D] = []
 var _barra := ProgressBar.new()
@@ -80,12 +83,15 @@ var _mira := Label.new()
 var _ficha := Label.new()
 var _aviso := Label.new()
 var _ayuda := Label.new()
+var ver_controles := false            # F1: muestra u oculta la ayuda de controles
+const TURNOS_CON_AYUDA := 2           # los primeros turnos la ayuda se ve sola
 var _turno := Label.new()
 var _reloj := Label.new()
 var _final := Label.new()
 var _radar: Radar
 var _marcador := Marcador.new()
 var reloj_partida := 0.0             # segundos jugados
+var _turnos := 0                     # turnos jugados (para la bitácora)
 var _aviso_agua := false
 var _reloj_aviso := 0.0
 var _bajas := {}
@@ -116,13 +122,17 @@ var _granada_cuenta := Label3D.new()
 var aereo := {}                       # el ataque aéreo en curso
 var _marca := Vector3.ZERO            # dónde va a caer
 var _rumbo_aereo := 0.0               # hacia dónde pasa el avión
+const GIRO_AEREO_RUEDA := PI / 12.0    # 15° por paso de la rueda
 var _marcas: Array[MeshInstance3D] = []
+var _flecha: Array[MeshInstance3D] = []   # pasada del avión sobre el terreno, con punta
+var _flecha_material := StandardMaterial3D.new()
+var _avion_fantasma: Node3D                # dónde entra el avión
+# La flecha: [avance, costado] en bloques desde la marca. El cuerpo y la punta.
+const FLECHA := [[-7, 0], [-6, 0], [-5, 0], [-4, 0], [-3, 0], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0],
+	[3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0], [7, -1], [7, 1], [6, -2], [6, 2], [5, -3], [5, 3]]
 var _segundo_tiro := -1.0             # el segundo escopetazo del bot
 var _minas_vista := {}                # celda -> nodo
-var _casillas: Array[PanelContainer] = []
-var _caja_elegida := StyleBoxFlat.new()
-var _caja_normal := StyleBoxFlat.new()
-var _barra_armas := HBoxContainer.new()
+var selector := SelectorArmas.new()   # arma elegida abajo y ventana de armas (Tab)
 var _aviso_fuego := false
 var _tnt_por_fuego := false           # la cadena la empezó el fuego, nadie la disparó
 
@@ -154,7 +164,9 @@ func _ready() -> void:
 
 ## `tipos` alterna jugadores: 1, 2, 3..., 1, 2, 3...
 func nueva_partida(semilla: int, tipos: Array = []) -> void:
+	Bitacora.contexto = "armando la partida (semilla %d)" % semilla
 	mapa.generar(semilla)
+	Bitacora.anotar("Mapa: semilla %d, %s, %d de lado" % [semilla, Mapa.Estilo.keys()[mapa.estilo], Config.ANCHO])
 	for v in vistas:
 		v.queue_free()
 	vistas.clear()
@@ -171,6 +183,7 @@ func nueva_partida(semilla: int, tipos: Array = []) -> void:
 	_mecha = Config.TNT_MECHA
 	proyectil = null
 	rafaga = null
+	chorro = {}
 	granada = null
 	_granada_nodo.visible = false
 	_terminar_aereo()
@@ -195,6 +208,8 @@ func nueva_partida(semilla: int, tipos: Array = []) -> void:
 	_radar.insectos = insectos
 	_marcador.preparar(insectos)
 	registro.preparar(insectos)
+	historial.jugadores = equipos_bot.size()
+	historial.filtro = "todo"
 	reloj_partida = 0.0
 	_aviso_agua = false
 	partida = Partida.new(insectos)
@@ -214,6 +229,7 @@ func _seguir_turno() -> void:
 	_revisar_agua()
 	_avanzar_fuego()
 	registro.turno(reloj_partida, partida.actual())
+	_turnos += 1
 	giro = vistas[activo].cuerpo.rotation.y
 	inclinacion = -0.15
 	carga = -1.0
@@ -250,7 +266,7 @@ func _revisar_agua() -> void:
 	if subio:
 		Sonidos.tocar("agua")
 		_avisar("¡Sube el agua!")
-		registro.anotar(reloj_partida, "El agua subió (nivel %d)" % mapa.nivel_agua)
+		registro.anotar(reloj_partida, "El agua subió (nivel %d)" % mapa.nivel_agua, Registro.AGUA)
 	bot.agua_viene = reloj_partida + Config.TURNO_SEGUNDOS >= _hora_nivel(mapa.nivel_agua + 1)
 
 
@@ -265,8 +281,8 @@ func _avanzar_fuego() -> void:
 		efectos.escombros(Vector3(res.borrados[k]) + Vector3.ONE * 0.5, COLOR_FUEGO, 6)
 	for herido in res.heridos:
 		_mostrar_dano(herido.insecto, herido.dano)
-		registro.anotar(reloj_partida, "%s perdió %d de vida por el fuego" % [registro.nombre(herido.insecto),
-			herido.dano])
+		registro.dano_solo(reloj_partida, herido.insecto, herido.dano, "fuego",
+			"%s perdió %d de vida por el fuego" % [registro.nombre(herido.insecto), herido.dano])
 	if not mapa.detonadas.is_empty() and _autor_cadena == null:
 		_autor_cadena = partida.actual()
 		_tnt_por_fuego = true
@@ -324,7 +340,7 @@ func _physics_process(delta: float) -> void:
 		var avance := frente_en_suelo() * (_tecla(KEY_W) - _tecla(KEY_S))
 		var costado := Vector2(cos(giro), -sin(giro)) * (_tecla(KEY_D) - _tecla(KEY_A))
 		_mover_marca((avance + costado) * 14.0 * delta)
-	elif partida.puede_moverse() and not viendo_mapa and aereo.is_empty():
+	elif partida.puede_moverse() and not viendo_mapa and aereo.is_empty() and chorro.is_empty():
 		var x := _tecla(KEY_D) - _tecla(KEY_A)
 		var y := _tecla(KEY_W) - _tecla(KEY_S)
 		var derecha := Vector2(cos(giro), -sin(giro))
@@ -347,7 +363,7 @@ func _physics_process(delta: float) -> void:
 			es_activo and _quiere_saltar, subir if es_activo else 0.0)
 		if dano > 0:
 			_mostrar_dano(i, dano)
-			registro.anotar(reloj_partida, "%s perdió %d de vida al caer" % [registro.nombre(i), dano])
+			registro.dano_solo(reloj_partida, i, dano, "caida", "%s perdió %d de vida al caer" % [registro.nombre(i), dano])
 		for roto in i.rotos:
 			efectos.escombros(Vector3(roto[0]) + Vector3.ONE * 0.5, _color_de(roto[1]), 3)
 		i.rotos.clear()
@@ -365,16 +381,16 @@ func _physics_process(delta: float) -> void:
 	_caer_tnt(delta)
 	_impacto = maxf(_impacto - delta, 0.0)
 	var fase_antes := partida.fase
-	partida.avanzar(delta, proyectil != null or rafaga != null or _impacto > 0.0
+	partida.avanzar(delta, proyectil != null or rafaga != null or not chorro.is_empty() or _impacto > 0.0
 		or granada != null or not aereo.is_empty() or _segundo_tiro >= 0.0
 		or not _muertes.is_empty() or _tnt_cayendo or not mapa.detonadas.is_empty())
 	if not partida.puede_atacar():
 		carga = -1.0
 	if fase_antes == Partida.Fase.APUNTAR and partida.fase == Partida.Fase.RESOLVER and partida.tiempo <= 0.0:
-		registro.anotar(reloj_partida, "A %s se le acabó el tiempo" % registro.nombre(partida.actual()))
+		registro.anotar(reloj_partida, "A %s se le acabó el tiempo" % registro.nombre(partida.actual()), Registro.FALLO)
 	if partida.fase == Partida.Fase.FIN and fase_antes != Partida.Fase.FIN:
 		registro.anotar(reloj_partida, "Empate" if partida.resultado == Partida.EMPATE
-			else "Gana %s" % registro.equipo(partida.resultado))
+			else "Gana %s" % registro.equipo(partida.resultado), Registro.OTRO, {"equipo": partida.resultado})
 		Sonidos.tocar("fin")
 		viendo_mapa = true
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -422,6 +438,7 @@ func _jugar_bot(delta: float) -> Dictionary:
 		arma = Armas.Arma.LANZALLAMAS
 		giro = _giro_hacia(orden.llamas - _boca())
 		partida.gastar(arma)
+		_objetivo_bot = orden.llamas
 		_lanzar_llamas(orden.llamas - _boca())
 	elif orden.has("aereo") and partida.atacar():
 		arma = Armas.Arma.AEREO
@@ -447,7 +464,8 @@ func _jugar_bot(delta: float) -> Dictionary:
 		_quedarse_mirando(punto, punto + Vector3(5.0, 6.0, 5.0), 1.6)
 	elif orden.get("pasar", false):
 		_avisar("%s no tiene a nadie a tiro" % Config.NOMBRES_EQUIPO[partida.actual().equipo])
-		registro.anotar(reloj_partida, "%s no tiene a nadie a tiro y pasa" % registro.nombre(partida.actual()))
+		registro.anotar(reloj_partida, "%s no tiene a nadie a tiro y pasa" % registro.nombre(partida.actual()), Registro.FALLO,
+			{"autor": partida.actual()})
 		partida.pasar()
 	return orden
 
@@ -464,8 +482,9 @@ func _revisar_bajas() -> void:
 			continue
 		_bajas[i] = true
 		_anotar_rafaga(i)   # primero el daño y después la baja
+		_anotar_chorro(i)
 		_anotar_aereo(i)
-		registro.anotar(reloj_partida, "%s %s" % [registro.nombre(i), "se ahogó" if i.al_agua else "quedó fuera"])
+		registro.baja(reloj_partida, i, "agua" if i.al_agua else "fuera")
 		var motivo := "cayó al agua" if i.al_agua else "quedó fuera"
 		if i.al_agua:
 			Sonidos.tocar("agua")
@@ -479,7 +498,7 @@ func _revisar_bajas() -> void:
 func _avanzar_cadena(delta: float) -> void:
 	if mapa.detonadas.is_empty():
 		if _eslabon >= 2:
-			registro.anotar(reloj_partida, "¡Explotaron %d TNT en cadena!" % _eslabon)
+			registro.anotar(reloj_partida, "¡Explotaron %d TNT en cadena!" % _eslabon, Registro.EXPLOSION, {"causa": "tnt"})
 		_eslabon = 0
 		_autor_cadena = null
 		_tnt_por_fuego = false
@@ -496,7 +515,8 @@ func _avanzar_cadena(delta: float) -> void:
 		_autor_cadena = partida.actual()   # la picó al excavar
 	if _eslabon == 0:
 		registro.anotar(reloj_partida, "¡El fuego hizo estallar TNT!" if _tnt_por_fuego
-			else "¡%s hizo estallar TNT!" % registro.nombre(_autor_cadena))
+			else "¡%s hizo estallar TNT!" % registro.nombre(_autor_cadena), Registro.EXPLOSION,
+			{"causa": "tnt", "autor": null if _tnt_por_fuego else _autor_cadena})
 	var radio := Config.TNT_ALCANCE + Armas.extra_de_cadena(_eslabon)
 	var res := Armas.estallar_tnt(mapa, insectos, _eslabon)
 	_eslabon += 1
@@ -517,7 +537,8 @@ func _estallar_mina() -> void:
 		centro = h.insecto.pos
 	Sonidos.tocar("explosion")
 	_avisar("¡Mina!")
-	registro.anotar(reloj_partida, "¡Saltó una mina de %s!" % registro.nombre(dueno))
+	registro.anotar(reloj_partida, "¡Saltó una mina de %s!" % registro.nombre(dueno), Registro.EXPLOSION,
+		{"causa": "mina", "autor": dueno})
 	for k in range(0, res.escombros.size(), maxi(1, res.escombros.size() / 30)):
 		efectos.destello(Vector3(res.escombros[k][0]) + Vector3.ONE * 0.5, 0.6)
 		break
@@ -563,7 +584,7 @@ func _caer_tnt(delta: float) -> void:
 	for punto: Vector3 in res.al_agua:
 		Sonidos.tocar("agua")
 		efectos.escombros(punto, Color(0.6, 0.82, 1.0), 14)
-		registro.anotar(reloj_partida, "Un explosivo cayó al agua")
+		registro.anotar(reloj_partida, "Un explosivo cayó al agua", Registro.FALLO)
 
 
 # Dónde quedaría la TNT de la persona, según hacia dónde mira la mira.
@@ -575,7 +596,8 @@ func _dejar_tnt(celda: Vector3i) -> void:
 	mapa.poner(celda, Mapa.TNT)
 	_tnt_cayendo = true
 	Sonidos.tocar("salto")
-	registro.anotar(reloj_partida, "%s dejó una TNT" % registro.nombre(partida.actual()))
+	registro.anotar(reloj_partida, "%s dejó una TNT" % registro.nombre(partida.actual()), Registro.OTRO,
+		{"autor": partida.actual(), "causa": "tnt"})
 	partida.termino_disparo()
 
 
@@ -623,6 +645,7 @@ func _dibujar_fuego(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	Bitacora.contexto = _contexto()
 	_dibujar_encendidas(delta)
 	_dibujar_fuego(delta)
 	_dibujar_minas()
@@ -690,7 +713,7 @@ func _elegir_toma() -> Dictionary:
 		if proyectil != null:
 			var rumbo := Vector3(proyectil.vel.x, 0, proyectil.vel.z).normalized()
 			return {"posicion": _despejar(proyectil.pos - rumbo * 6.0 + Vector3.UP * 3.5), "mirar": proyectil.pos}
-		if rafaga != null or _segundo_tiro >= 0.0:
+		if rafaga != null or not chorro.is_empty() or _segundo_tiro >= 0.0:
 			return _toma_de_lejos(_boca(), _objetivo_bot)
 		if partida.puede_atacar() and bot.presentando() and bot.rival != null:
 			return _toma_de_lejos(_boca(), bot.rival.pos)
@@ -720,12 +743,17 @@ func _quedarse_mirando(punto: Vector3, desde: Vector3, segundos: float) -> void:
 
 func _unhandled_input(evento: InputEvent) -> void:
 	var capturado := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if _entrada_selector(evento):
+		return
 	if evento is InputEventKey and evento.pressed and not evento.echo:
 		if evento.physical_keycode == KEY_ESCAPE:
 			_pausar(true)
 			return
 		if evento.physical_keycode == KEY_H:
 			abrir_historial()
+			return
+		if evento.physical_keycode == KEY_F1:
+			ver_controles = not ver_controles
 			return
 	if partida.fase == Partida.Fase.FIN:
 		if evento is InputEventKey and evento.pressed and evento.physical_keycode == KEY_R:
@@ -760,11 +788,15 @@ func _unhandled_input(evento: InputEvent) -> void:
 			MOUSE_BUTTON_WHEEL_UP:
 				if viendo_mapa:
 					lejania = maxf(lejania - Config.ANCHO * 0.08, Config.ANCHO * 0.4)
+				elif apuntando_aereo():
+					_rumbo_aereo += GIRO_AEREO_RUEDA
 				else:
 					_rotar_arma(-1)
 			MOUSE_BUTTON_WHEEL_DOWN:
 				if viendo_mapa:
 					lejania = minf(lejania + Config.ANCHO * 0.08, Config.ANCHO * 2.0)
+				elif apuntando_aereo():
+					_rumbo_aereo -= GIRO_AEREO_RUEDA
 				else:
 					_rotar_arma(1)
 	elif evento is InputEventKey and evento.pressed and not evento.echo:
@@ -800,12 +832,42 @@ func _unhandled_input(evento: InputEvent) -> void:
 				_elegir_arma(Armas.Arma.CUERPO)
 
 
+# Tab abre el selector; con él abierto, Esc o Tab lo cierran y las teclas de arma eligen.
+# Devuelve true si el evento ya se usó.
+func _entrada_selector(evento: InputEvent) -> bool:
+	if not evento is InputEventKey or evento.echo:
+		return selector.abierto() and evento is InputEventMouseButton
+	var tecla: Key = evento.physical_keycode
+	if tecla == KEY_TAB:
+		if evento.pressed:
+			if selector.abierto():
+				selector.cerrar()
+			elif partida.fase != Partida.Fase.FIN and not es_turno_bot() and not capturando_selector_prohibido():
+				_dibujar_barra_armas(false)   # con los usos al día
+				selector.abrir()
+		else:
+			selector.soltar_tab()
+		return true
+	if not selector.abierto() or not evento.pressed:
+		return false
+	if tecla == KEY_ESCAPE:
+		selector.cerrar()
+		return true
+	var por_tecla := {KEY_1: 0, KEY_2: 1, KEY_3: 2, KEY_4: 3, KEY_5: 4, KEY_6: 5, KEY_7: 6, KEY_8: 7, KEY_F: 8}
+	if por_tecla.has(tecla):
+		_elegir_arma(por_tecla[tecla])
+		selector.cerrar()
+		return true
+	return false
+
+
 func _usar_habilidad() -> void:
 	var yo := partida.actual()
 	if partida.usar_habilidad(mapa, frente_en_suelo(), inclinacion):
 		Sonidos.tocar("habilidad")
 		_avisar("%s: %s" % [Config.NOMBRES[yo.tipo], Config.NOMBRES_HABILIDAD[yo.tipo].to_lower()])
-		registro.anotar(reloj_partida, "%s usó: %s" % [registro.nombre(yo), Config.NOMBRES_HABILIDAD[yo.tipo].to_lower()])
+		registro.anotar(reloj_partida, "%s usó: %s" % [registro.nombre(yo), Config.NOMBRES_HABILIDAD[yo.tipo].to_lower()],
+			Registro.HABILIDAD, {"autor": yo})
 	elif yo.tipo == Config.Tipo.HORMIGA and partida.puede_habilidad():
 		_avisar("No hay nada que excavar hacia ese lado")
 
@@ -816,7 +878,8 @@ func _pasar() -> void:
 	if es_turno_bot() or not partida.pasar():
 		return
 	if sin_atacar:
-		registro.anotar(reloj_partida, "%s pasó el turno sin atacar" % registro.nombre(partida.actual()))
+		registro.anotar(reloj_partida, "%s pasó el turno sin atacar" % registro.nombre(partida.actual()), Registro.FALLO,
+			{"autor": partida.actual()})
 	carga = -1.0
 	_avisar("%s terminó su turno" % Config.NOMBRES_EQUIPO[partida.actual().equipo])
 
@@ -830,6 +893,16 @@ func _disponible(cual: int) -> bool:
 
 func nombre_arma(cual: int) -> String:
 	return Config.NOMBRES_ATAQUE[partida.actual().tipo] if cual == Armas.Arma.CUERPO else Armas.NOMBRES[cual]
+
+
+## Para la bitácora: qué está pasando ahora en la partida.
+func _contexto() -> String:
+	if partida == null or activo < 0:
+		return "partida"
+	var i := partida.actual()
+	return "turno %d, %s de %s%s, fase %s, arma %s, %d:%02d de partida" % [_turnos, Config.NOMBRES[i.tipo],
+		Config.NOMBRES_EQUIPO[i.equipo], " (bot)" if es_turno_bot() else "", Partida.Fase.keys()[partida.fase],
+		nombre_arma(arma), int(reloj_partida) / 60, int(reloj_partida) % 60]
 
 
 func _elegir_arma(cual: int) -> void:
@@ -855,7 +928,7 @@ func _rotar_arma(sentido: int) -> void:
 
 
 func _ocupado() -> bool:
-	return proyectil != null or rafaga != null or granada != null or not aereo.is_empty()
+	return proyectil != null or rafaga != null or granada != null or not aereo.is_empty() or not chorro.is_empty()
 
 
 func _apretar_disparo() -> void:
@@ -915,7 +988,8 @@ func _tirar_escopeta(punto: Vector3) -> void:
 	efectos.destello(res.punto, 0.55)
 	_mostrar_explosion(res, tirador)
 	if res.heridos.is_empty():
-		registro.anotar(reloj_partida, "El escopetazo de %s no le dio a nadie" % registro.nombre(tirador))
+		registro.anotar(reloj_partida, "El escopetazo de %s no le dio a nadie" % registro.nombre(tirador), Registro.FALLO,
+			{"autor": tirador, "causa": "escopeta"})
 	if partida.escopetazos >= 2:
 		if partida.atacar():
 			partida.termino_disparo()
@@ -936,18 +1010,58 @@ func _avanzar_segundo_tiro(delta: float) -> void:
 		_quedarse_mirando(toma.mirar, toma.posicion, 1.4)
 
 
-func _lanzar_llamas(direccion: Vector3) -> void:
-	var tirador := partida.actual()
+## Enciende el lanzallamas: el chorro dura Config.LLAMA_DURACION y se avanza en _avanzar_chorro.
+func _lanzar_llamas(_direccion: Vector3) -> void:
+	chorro = {"tiempo": 0.0, "tramos": 0, "quemado": {}, "danos": {}, "anotados": {}, "autor": partida.actual(),
+		"sonido": 0.0}
+
+
+func _avanzar_chorro(delta: float) -> void:
+	if chorro.is_empty():
+		return
+	var tirador: Insecto = chorro.autor
+	chorro.tiempo += delta
 	var origen := _boca()
-	var res := Armas.lanzallamas(mapa, insectos, tirador, origen, direccion)
-	Sonidos.tocar("llamas")
-	efectos.llamarada(origen, direccion, Config.LLAMA_ALCANCE)
-	registro.anotar(reloj_partida, "%s usó el lanzallamas" % registro.nombre(tirador))
-	_mostrar_explosion(res, tirador)
-	partida.termino_disparo()
-	if es_turno_bot():
-		var toma := _toma_de_lejos(origen, origen + direccion.normalized() * Config.LLAMA_ALCANCE)
-		_quedarse_mirando(toma.mirar, toma.posicion, 1.6)
+	if es_turno_bot() and bot.rival != null and bot.rival.vivo:
+		_objetivo_bot = bot.rival.caja().get_center()   # el bot sigue a su blanco
+	var apunta := _objetivo_bot if es_turno_bot() else objetivo()
+	var direccion := (apunta - origen).normalized()
+	if direccion == Vector3.ZERO:
+		direccion = Vector3(frente_en_suelo().x, 0, frente_en_suelo().y)
+	if chorro.tiempo >= chorro.sonido:
+		Sonidos.tocar("llamas")
+		chorro.sonido += 0.9
+	efectos.llama(origen, direccion, Armas.largo_llama(mapa, origen, direccion))
+	var total := int(Config.LLAMA_DURACION / Config.LLAMA_TRAMO)
+	while chorro.tramos < total and chorro.tramos * Config.LLAMA_TRAMO <= chorro.tiempo:
+		chorro.tramos += 1
+		var res := Armas.lanzallamas(mapa, insectos, tirador, origen, direccion, 1.0 / total, chorro.quemado)
+		for herido in res.heridos:
+			chorro.danos[herido.insecto] = chorro.danos.get(herido.insecto, 0) + herido.dano
+		res.heridos = []   # el número de daño sale uno solo, al terminar el chorro
+		_mostrar_explosion(res, tirador, false)
+	if chorro.tramos >= total or not tirador.vivo:
+		var termino := chorro
+		chorro = {}
+		efectos.humo_llama(origen + direccion * 1.5)
+		for i: Insecto in termino.danos:
+			_mostrar_dano(i, termino.danos[i])
+			if not termino.anotados.has(i):
+				registro.dano(reloj_partida, tirador, i, termino.danos[i], "llamas")
+		if termino.danos.is_empty():
+			registro.anotar(reloj_partida, "El lanzallamas de %s no quemó a nadie" % registro.nombre(tirador), Registro.FALLO,
+			{"autor": tirador, "causa": "llamas"})
+		partida.termino_disparo()
+		if es_turno_bot():
+			var toma := _toma_de_lejos(origen, origen + direccion * Config.LLAMA_ALCANCE)
+			_quedarse_mirando(toma.mirar, toma.posicion, 1.4)
+
+
+# Si alguien queda fuera en pleno chorro, su daño se anota antes que la baja.
+func _anotar_chorro(victima: Insecto) -> void:
+	if not chorro.is_empty() and chorro.danos.has(victima) and not chorro.anotados.has(victima):
+		chorro.anotados[victima] = true
+		registro.dano(reloj_partida, chorro.autor, victima, chorro.danos[victima], "llamas")
 
 
 func _golpear(victima: Insecto) -> void:
@@ -987,13 +1101,15 @@ func _mover_granada(delta: float) -> void:
 		efectos.destello(punto, Config.GRANADA_CRATER)
 		_mostrar_explosion(res, autor)
 		if res.heridos.is_empty() and mapa.detonadas.is_empty():
-			registro.anotar(reloj_partida, "La granada de %s no hirió a nadie" % registro.nombre(autor))
+			registro.anotar(reloj_partida, "La granada de %s no hirió a nadie" % registro.nombre(autor), Registro.FALLO,
+			{"autor": autor, "causa": "granada"})
 		if es_turno_bot():
 			_quedarse_mirando(punto, punto + Vector3(6.0, 8.0, 6.0), 1.8)
 	elif granada.al_agua:
 		Sonidos.tocar("agua")
 		efectos.escombros(granada.pos, Color(0.6, 0.82, 1.0), 14)
-		registro.anotar(reloj_partida, "La granada de %s cayó al agua" % registro.nombre(autor))
+		registro.anotar(reloj_partida, "La granada de %s cayó al agua" % registro.nombre(autor), Registro.FALLO,
+			{"autor": autor, "causa": "granada"})
 	granada = null
 	_granada_nodo.visible = false
 
@@ -1002,7 +1118,8 @@ func _dejar_mina(celda: Vector3i) -> void:
 	Armas.poner_mina(mapa, celda, partida.actual())
 	_tnt_cayendo = true
 	Sonidos.tocar("mina")
-	registro.anotar(reloj_partida, "%s dejó una mina" % registro.nombre(partida.actual()))
+	registro.anotar(reloj_partida, "%s dejó una mina" % registro.nombre(partida.actual()), Registro.OTRO,
+		{"autor": partida.actual(), "causa": "mina"})
 	partida.termino_disparo()
 
 
@@ -1069,11 +1186,44 @@ func _mover_marca(cuanto: Vector2) -> void:
 func _dibujar_marcas() -> void:
 	var ver := apuntando_aereo()
 	var d := Vector3(-sin(_rumbo_aereo), 0, -cos(_rumbo_aereo))
+	_dibujar_flecha(ver, d)
 	for k in _marcas.size():
 		_marcas[k].visible = ver
 		if ver:
 			_marcas[k].position = Armas.blanco_aereo(mapa, _marca, d, k) + Vector3.UP * 0.15
 			_marcas[k].scale = Vector3.ONE * (1.0 + 0.12 * sin(_reloj_parpadeo * 8.0 - k))
+
+
+# Flecha sobre el terreno en el sentido de la pasada y el avión por donde entra.
+func _dibujar_flecha(ver: bool, d: Vector3) -> void:
+	var costado := Vector3(-d.z, 0, d.x)
+	for k in _flecha.size():
+		_flecha[k].visible = ver
+		if not ver:
+			continue
+		var p: Vector3 = _marca + d * FLECHA[k][0] + costado * FLECHA[k][1]
+		var alto := mapa.altura(floori(p.x), floori(p.z))
+		_flecha[k].position = Vector3(p.x, maxf(alto, Config.NIVEL_AGUA) + 0.08, p.z)
+		_flecha[k].rotation.y = _giro_hacia(d)
+	if ver:
+		var color: Color = Config.COLORES_EQUIPO[partida.actual().equipo]
+		color = color.lerp(Color.WHITE, 0.15)
+		color.a = 0.8 + 0.15 * sin(_reloj_parpadeo * 5.0)
+		_flecha_material.albedo_color = color
+		if _avion_fantasma == null:
+			_avion_fantasma = _crear_avion(Config.COLORES_EQUIPO[partida.actual().equipo])
+			_avion_fantasma.scale = Vector3.ONE * 0.4
+			add_child(_avion_fantasma)
+		var entrada := _marca - d * 10.0
+		var alto := 0
+		for paso in range(-12, -7):
+			var q := _marca + d * paso
+			alto = maxi(alto, mapa.altura(floori(q.x), floori(q.z)))
+		_avion_fantasma.position = Vector3(entrada.x, alto + 3.0, entrada.z)
+		_avion_fantasma.rotation.y = _giro_hacia(d)
+	elif _avion_fantasma != null:
+		_avion_fantasma.queue_free()
+		_avion_fantasma = null
 
 
 func _pedir_aereo(centro: Vector3, rumbo: Vector2) -> void:
@@ -1087,7 +1237,8 @@ func _pedir_aereo(centro: Vector3, rumbo: Vector2) -> void:
 		"recibido": {}, "danos": {}}
 	Sonidos.tocar("avion")
 	_avisar("¡Ataque aéreo!")
-	registro.anotar(reloj_partida, "%s pidió un ataque aéreo" % registro.nombre(partida.actual()))
+	registro.anotar(reloj_partida, "%s pidió un ataque aéreo" % registro.nombre(partida.actual()), Registro.OTRO,
+		{"autor": partida.actual(), "causa": "aereo"})
 
 
 func _avanzar_aereo(delta: float) -> void:
@@ -1133,7 +1284,8 @@ func _avanzar_aereo(delta: float) -> void:
 			for victima: Insecto in aereo.danos.keys():
 				_anotar_aereo(victima)
 			if not aereo.heridos:
-				registro.anotar(reloj_partida, "El ataque aéreo de %s no hirió a nadie" % registro.nombre(aereo.autor))
+				registro.anotar(reloj_partida, "El ataque aéreo de %s no hirió a nadie" % registro.nombre(aereo.autor), Registro.FALLO,
+			{"autor": aereo.autor, "causa": "aereo"})
 			_terminar_aereo()
 			partida.termino_disparo()
 
@@ -1221,7 +1373,8 @@ func _mover_proyectil(delta: float) -> void:
 	if impacto != null:
 		explotar(impacto, rumbo, proyectil.previo)
 	elif proyectil.terminado and proyectil.al_agua:
-		registro.anotar(reloj_partida, "El cohete de %s cayó al agua" % registro.nombre(proyectil.tirador))
+		registro.anotar(reloj_partida, "El cohete de %s cayó al agua" % registro.nombre(proyectil.tirador), Registro.FALLO,
+			{"autor": proyectil.tirador, "causa": "bazuca"})
 		Sonidos.tocar("agua")
 		efectos.escombros(proyectil.pos, Color(0.6, 0.82, 1.0), 14)
 	if proyectil.terminado:
@@ -1239,7 +1392,8 @@ func explotar(centro: Vector3, rumbo := Vector3.ZERO, origen: Variant = null) ->
 	var autor := proyectil.tirador if proyectil != null else partida.actual()
 	_mostrar_explosion(res, autor)
 	if res.heridos.is_empty() and mapa.detonadas.is_empty():
-		registro.anotar(reloj_partida, "La bazuca de %s no hirió a nadie" % registro.nombre(autor))
+		registro.anotar(reloj_partida, "La bazuca de %s no hirió a nadie" % registro.nombre(autor), Registro.FALLO,
+			{"autor": autor, "causa": "bazuca"})
 
 
 # De qué color saltan los pedazos.
@@ -1260,15 +1414,16 @@ func _mostrar_explosion(res: Dictionary, autor: Insecto, anotar := true) -> void
 		if not anotar:
 			continue
 		if _tnt_por_fuego and herido.causa == "tnt":
-			registro.anotar(reloj_partida, "%s perdió %d de vida con una TNT que prendió el fuego"
-				% [registro.nombre(herido.insecto), herido.dano])
+			registro.dano_solo(reloj_partida, herido.insecto, herido.dano, "tnt",
+				"%s perdió %d de vida con una TNT que prendió el fuego" % [registro.nombre(herido.insecto), herido.dano])
 		else:
 			registro.dano(reloj_partida, autor, herido.insecto, herido.dano, herido.causa)
 	if not mapa.fuego.is_empty() and not _aviso_fuego:
 		_aviso_fuego = true
 		Sonidos.tocar("fuego")
 		_avisar("¡La explosión prendió la madera!")
-		registro.anotar(reloj_partida, "La explosión de %s prendió la madera" % registro.nombre(autor))
+		registro.anotar(reloj_partida, "La explosión de %s prendió la madera" % registro.nombre(autor), Registro.OTRO,
+			{"autor": autor, "causa": "fuego"})
 	# Si encendió TNT, la cadena queda a su nombre.
 	if not mapa.detonadas.is_empty() and _autor_cadena == null:
 		_autor_cadena = autor
@@ -1287,6 +1442,7 @@ func objetivo() -> Vector3:
 func _avanzar_armas(delta: float) -> void:
 	if carga >= 0.0:
 		carga = minf(carga + delta / Config.BAZUCA_TIEMPO_CARGA, 1.0)
+	_avanzar_chorro(delta)
 	if rafaga == null:
 		return
 	var tirador := partida.actual()
@@ -1318,7 +1474,8 @@ func _avanzar_armas(delta: float) -> void:
 			_mostrar_dano(i, _dano_rafaga[i])
 			_anotar_rafaga(i)
 		if not _rafaga_hirio:
-			registro.anotar(reloj_partida, "La metralleta de %s no hirió a nadie" % registro.nombre(tirador))
+			registro.anotar(reloj_partida, "La metralleta de %s no hirió a nadie" % registro.nombre(tirador), Registro.FALLO,
+			{"autor": tirador, "causa": "metralleta"})
 		_dano_rafaga.clear()
 		_rafaga_anotada.clear()
 		_rafaga_hirio = false
@@ -1385,6 +1542,18 @@ func _crear_proyectil() -> void:
 		n.visible = false
 		add_child(n)
 		_marcas.append(n)
+	_flecha_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_flecha_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_flecha_material.no_depth_test = true
+	var baldosa := BoxMesh.new()
+	baldosa.size = Vector3(0.95, 0.08, 0.95)
+	baldosa.material = _flecha_material
+	for k in FLECHA.size():
+		var n := MeshInstance3D.new()
+		n.mesh = baldosa
+		n.visible = false
+		add_child(n)
+		_flecha.append(n)
 	_fuego_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_fuego_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_fuego_material.albedo_color = COLOR_FUEGO
@@ -1457,29 +1626,11 @@ func _crear_pantalla() -> void:
 	_barra.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_KEEP_SIZE, 92)
 	_ficha.offset_top -= 80.0
 	_ficha.offset_bottom -= 80.0
-	for caja: StyleBoxFlat in [_caja_normal, _caja_elegida]:
-		caja.bg_color = Color(0.05, 0.07, 0.1, 0.72)
-		caja.set_corner_radius_all(8)
-		caja.set_content_margin_all(3)
-		caja.set_border_width_all(2)
-		caja.border_color = Color(0.3, 0.34, 0.42)
-	_caja_elegida.bg_color = Color(0.3, 0.24, 0.05, 0.92)
-	_caja_elegida.border_color = Estilo.AMARILLO
-	_barra_armas.add_theme_constant_override("separation", 4)
-	_barra_armas.alignment = BoxContainer.ALIGNMENT_CENTER
-	capa.add_child(_barra_armas)
-	for k in Armas.Arma.CUERPO + 1:
-		var casilla := PanelContainer.new()
-		casilla.custom_minimum_size = Vector2(84, 62)
-		var texto := Label.new()
-		texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		texto.add_theme_font_size_override("font_size", 13)
-		casilla.add_child(texto)
-		_barra_armas.add_child(casilla)
-		_casillas.append(casilla)
-	_barra_armas.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 12)
-	_barra_armas.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_barra_armas.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var capa_armas := CanvasLayer.new()
+	capa_armas.layer = 2
+	add_child(capa_armas)
+	capa_armas.add_child(selector)
+	selector.elegida.connect(_elegir_arma)
 
 
 func _crear_paneles() -> void:
@@ -1595,22 +1746,27 @@ func _centrar(texto: Label, tamano: int) -> void:
 	texto.grow_vertical = Control.GROW_DIRECTION_BOTH
 
 
-# Las armas abajo, con los usos que quedan.
+# El arma elegida abajo y, si está abierto, el selector.
 func _dibujar_barra_armas(fin: bool) -> void:
-	_barra_armas.visible = not fin and not es_turno_bot()
-	if not _barra_armas.visible:
+	var ver := not fin and not es_turno_bot() and not capturando_selector_prohibido()
+	if not ver:
+		selector.cerrar()
+		selector.mostrar_indicador(false)
 		return
-	for k in _casillas.size():
-		var usos := partida.quedan(k)
-		var tecla := "F" if k == Armas.Arma.CUERPO else str(k + 1)
-		var cuantos := "sin límite" if usos < 0 else "quedan %d" % usos
-		if k != Armas.Arma.CUERPO and not Config.activa(k):
-			cuantos = "no"
-		var corto: String = {Armas.Arma.TNT: "TNT", Armas.Arma.LANZALLAMAS: "Llamas",
-			Armas.Arma.AEREO: "Aéreo"}.get(k, nombre_arma(k))
-		(_casillas[k].get_child(0) as Label).text = "%s\n%s\n%s" % [tecla, corto, cuantos]
-		_casillas[k].add_theme_stylebox_override("panel", _caja_elegida if k == arma else _caja_normal)
-		_casillas[k].modulate.a = 1.0 if _disponible(k) or k == arma else 0.4
+	var usos := []
+	var disponibles := []
+	var activas := []
+	for k in Armas.Arma.CUERPO + 1:
+		usos.append(-1 if k == Armas.Arma.CUERPO else partida.quedan(k))
+		disponibles.append(_disponible(k))
+		activas.append(k == Armas.Arma.CUERPO or Config.activa(k))
+	selector.mostrar(arma, partida.actual().tipo, usos, disponibles, activas)
+	selector.mostrar_indicador(not viendo_mapa)
+
+
+## Mientras corre un disparo (ráfaga, chorro, escopeta a medias) no se cambia de arma.
+func capturando_selector_prohibido() -> bool:
+	return carga >= 0.0 or partida.escopetazos > 0 or _ocupado()
 
 
 func _avisar(texto: String) -> void:
@@ -1664,13 +1820,17 @@ func _refrescar_pantalla(delta: float) -> void:
 	_ayuda.visible = not fin
 	if viendo_mapa:
 		_ayuda.text = "MAPA COMPLETO\nMouse o A/D/W/S: girar   Rueda: acercar\nM: volver"
-	else:
+	elif ver_controles or _turnos <= TURNOS_CON_AYUDA:
 		_ayuda.text = "Clic en la ventana: usar el mouse\nWASD: caminar   Espacio: saltar\n" \
-			+ "1-8 o rueda: armas   F: ataque sin arma\nQ: habilidad   M: mapa\n" \
-			+ "Enter: pasar turno   H: historial\nEsc: pausa / menú"
+			+ "Tab: elegir arma   1-8 o rueda: cambiar   F: sin arma\nQ: habilidad   M: mapa\n" \
+			+ "Enter: pasar turno   H: historial\nEsc: pausa / menú   F1: %s ayuda" % ("ocultar" if ver_controles else "fijar")
+	else:
+		_ayuda.text = "F1: controles   H: historial"
 	if apuntando_aereo():
-		_ayuda.text = "ATAQUE AÉREO\nMouse o WASD: mover la marca\nClic derecho: girar la línea\n" \
-			+ "Clic izquierdo: ¡bombardear!\n1-7, F o rueda: otra arma"
+		_ayuda.text = "ATAQUE AÉREO\nMouse o WASD: mover la marca\nRueda: girar 15°   Clic derecho: girar 45°\n" \
+			+ "La flecha muestra hacia dónde pasa el avión\nClic izquierdo: ¡bombardear!\nTab, 1-7 o F: otra arma"
+	# Los avisos del historial van justo debajo de la ayuda.
+	historial.arriba = (_ayuda.position.y + _ayuda.get_combined_minimum_size().y + 8.0) if _ayuda.visible else 12.0
 	_marcador.activo = activo
 	_marcador.tiempo = "Partida %s" % _minutos(int(reloj_partida))
 	_marcador.agua = _texto_agua()

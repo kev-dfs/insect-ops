@@ -3,6 +3,7 @@ extends Node
 ## Desde cualquier parte: Sonidos.tocar("explosion")
 
 const Config = preload("res://scripts/config.gd")
+const Bitacora = preload("res://scripts/bitacora.gd")
 
 const FRECUENCIA := 22050
 const AJUSTES := "user://ajustes.cfg"
@@ -28,7 +29,11 @@ func _ready() -> void:
 		_voces.append(voz)
 	var ajustes := ConfigFile.new()
 	if ajustes.load(AJUSTES) == OK:
-		volumen = clampi(ajustes.get_value("sonido", "volumen", volumen), 0, 100)
+		var guardado = ajustes.get_value("sonido", "volumen", volumen)
+		if guardado is int or guardado is float:
+			volumen = clampi(int(guardado), 0, 100)
+		else:
+			Bitacora.anotar("AVISO volumen guardado no válido (%s); se usa %d" % [guardado, volumen])
 	_aplicar()
 
 

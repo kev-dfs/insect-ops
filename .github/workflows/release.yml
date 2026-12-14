@@ -64,10 +64,12 @@ jobs:
           ETIQUETA: ${{ steps.version.outputs.etiqueta }}
           NUMERO: ${{ steps.version.outputs.numero }}
         run: |
+          ETAPA=$(sed -n 's/^config\/etapa="\(.*\)"/\1/p' project.godot)
+          TITULO="Insect Ops $NUMERO${ETAPA:+ ($ETAPA)}"
           PREVIA=""
           case "$NUMERO" in *-*) PREVIA="--prerelease" ;; esac
           if gh release view "$ETIQUETA" > /dev/null 2>&1; then
-            gh release edit "$ETIQUETA" --title "Bichos $NUMERO" --notes-file notas.md
+            gh release edit "$ETIQUETA" --title "$TITULO" --notes-file notas.md
           else
-            gh release create "$ETIQUETA" --title "Bichos $NUMERO" --notes-file notas.md --verify-tag $PREVIA
+            gh release create "$ETIQUETA" --title "$TITULO" --notes-file notas.md --verify-tag $PREVIA
           fi

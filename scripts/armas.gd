@@ -170,17 +170,27 @@ static func escopetazo(mapa: Mapa, insectos: Array, tirador: Insecto, origen: Ve
 	return res
 
 
-## Lengua de fuego: quema a los que tiene al frente, prende la madera y enciende
-## la TNT y las minas que ve.
+## Un tramo del chorro de fuego: quema a los que tiene al frente, los empuja
+## suave, prende la madera y enciende la TNT y las minas que ve.
+## `parte` es qué fracción del daño total toca en este tramo (1.0: todo de una vez).
+## `quemado` guarda, por insecto, el daño pendiente en decimales entre tramos.
 static func lanzallamas(mapa: Mapa, insectos: Array, tirador: Insecto, origen: Vector3,
-		direccion: Vector3) -> Dictionary:
+		direccion: Vector3, parte := 1.0, quemado := {}) -> Dictionary:
 	var d := direccion.normalized()
 	var res := _nada()
+	var plano := Vector3(d.x, 0, d.z).normalized()
 	for i: Insecto in insectos:
 		if not i.vivo or i == tirador or not _en_la_llama(mapa, origen, d, i.caja().get_center(), 0.3):
 			continue
-		res.heridos.append({"insecto": i, "dano": i.herir(Config.LLAMA_DANO), "causa": "llamas"})
-		i.empujar((Vector3(d.x, 0, d.z).normalized() + Vector3.UP * 0.8).normalized() * 4.0)
+		var debe: float = quemado.get(i, 0.0) + Config.LLAMA_DANO * parte
+		var ahora := floori(debe + 0.0001)
+		quemado[i] = debe - ahora
+		if ahora > 0:
+			res.heridos.append({"insecto": i, "dano": i.herir(ahora), "causa": "llamas"})
+		# Empujón suave: lo corre sin lanzarlo.
+		var hacia_afuera := (i.pos - origen) * Vector3(1, 0, 1)
+		var empuje := (plano + hacia_afuera.normalized() * 0.5).normalized()
+		i.empujar(empuje * Config.LLAMA_EMPUJE + Vector3.UP * 0.8, Config.LLAMA_EMPUJE * 1.4)
 	var largo := Vector3.ONE * Config.LLAMA_ALCANCE
 	var desde := Vector3i((origen - largo).floor())
 	var hasta := Vector3i((origen + largo).floor())
@@ -209,6 +219,12 @@ static func _en_la_llama(mapa: Mapa, origen: Vector3, d: Vector3, punto: Vector3
 		return false
 	var golpe := mapa.rayo(origen, hacia, maxf(largo - holgura, 0.0))
 	return golpe.is_empty() or (propio != null and golpe.bloque == propio)
+
+
+## Hasta dónde llega la llama antes de chocar con un bloque.
+static func largo_llama(mapa: Mapa, origen: Vector3, direccion: Vector3) -> float:
+	var golpe := mapa.rayo(origen, direccion, Config.LLAMA_ALCANCE)
+	return Config.LLAMA_ALCANCE if golpe.is_empty() else origen.distance_to(golpe.punto)
 
 
 ## Deja una mina; se arma cuando termina el turno.

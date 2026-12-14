@@ -1,12 +1,34 @@
 # Cambios
 
-Todo lo que cambia entre versiones de Bichos. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y numeración `MAYOR.MENOR.PARCHE` (ver la sección "Versiones" del [README](README.md#12-versiones)).
+Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y numeración `MAYOR.MENOR.PARCHE` (ver la sección "Versiones" del [README](README.md#12-versiones)).
 
 ## [Sin publicar]
 
+## [0.2.0] - 2026-12-14
+
+Primera beta: el prototipo pasa a llamarse Insect Ops.
+
+### Cambiado
+
+- El juego deja de ser un prototipo y pasa a llamarse **Insect Ops** (antes "Bichos", nombre provisorio). Cambia en el menú, la ventana y los Releases.
+- Los ajustes de sonido se guardan en una carpeta nueva: al abrir Insect Ops por primera vez, el volumen vuelve al valor inicial.
+
+- El lanzallamas ahora lanza un chorro de fuego por 3 segundos. Quema poco a poco (35 en total si el blanco no sale de la llama) y empuja suave. Se puede ir apuntando mientras dispara y los bloques lo detienen.
+- El historial ahora muestra avisos cortos con íconos, solo de lo importante (daño, bajas, estallidos, agua), de a lo más 4 y que se borran solos.
+- La ventana del historial (H) agrupa por turno, trae un resumen por jugador y filtros (Todo, Daño, Bajas, por jugador).
+- La ayuda de controles se ve sola los 2 primeros turnos; después se muestra u oculta con F1.
+
+### Agregado
+
+- Ventana de armas con **Tab**: íconos, usos que quedan y una descripción de cada arma. Abajo al centro se ve el arma elegida.
+- Ataque aéreo con rumbo visible: una flecha en el suelo muestra hacia dónde pasa el avión y un avión chico muestra por dónde entra. La rueda gira la pasada de a 15°.
+- Registro de errores en un archivo (`insect-ops.log`) con las últimas 10 partidas, y el botón **Ajustes → Abrir carpeta de registros**.
+- Si las opciones de la partida vienen con valores fuera de rango, se usan los valores normales y queda un aviso en el registro.
+- Release automático en GitHub con las notas del CHANGELOG al subir una etiqueta `vX.Y.Z`.
+
 ## [0.1.0] - 2026-12-13
 
-Primera versión numerada del prototipo.
+Primera versión numerada del prototipo, todavía con el nombre provisorio "Bichos".
 
 ### Agregado
 
@@ -20,5 +42,6 @@ Primera versión numerada del prototipo.
 - Radar, marcador, historial de la partida (H), sonido con volumen y pausa.
 - Versión visible en el menú principal.
 
-[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.1.0...HEAD
+[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/kev-dfs/insect-ops/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/kev-dfs/insect-ops/releases/tag/v0.1.0

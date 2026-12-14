@@ -10,4 +10,5 @@ set G=%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft
 "%G%" --headless --path "%~dp0." --script res://pruebas/probar_registro.gd
 "%G%" --headless --path "%~dp0." --script res://pruebas/probar_tnt.gd
 "%G%" --headless --path "%~dp0." --script res://pruebas/probar_arsenal.gd
+"%G%" --headless --path "%~dp0." --script res://pruebas/probar_bitacora.gd
 pause

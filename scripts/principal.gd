@@ -6,12 +6,16 @@ const Juego = preload("res://scripts/juego.gd")
 const Config = preload("res://scripts/config.gd")
 const Sonidos = preload("res://scripts/sonidos.gd")
 const VistaMapa = preload("res://scripts/vista_mapa.gd")
+const Bitacora = preload("res://scripts/bitacora.gd")
 
 var menu: Menu
 var juego: Juego
 
 
 func _ready() -> void:
+	Bitacora.iniciar()
+	if not OS.get_cmdline_user_args().is_empty():
+		Bitacora.anotar("Opciones: %s" % " ".join(OS.get_cmdline_user_args()))
 	add_child(Sonidos.new())
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--ver-mapa"):   # visor para decidir el tamaño del mapa
@@ -34,6 +38,8 @@ func _ready() -> void:
 
 func mostrar_menu() -> void:
 	get_tree().paused = false
+	Bitacora.contexto = "menú"
+	Bitacora.anotar("Menú principal")
 	if juego:
 		remove_child(juego)   # ya no procesa: el menú cambia las medidas del mapa
 		juego.queue_free()
@@ -44,6 +50,8 @@ func mostrar_menu() -> void:
 
 
 func jugar(opciones: Dictionary) -> void:
+	opciones = validar(opciones)
+	Bitacora.anotar("Partida nueva: %s" % JSON.stringify(opciones))
 	if menu:
 		remove_child(menu)    # ídem: la partida tiene otras medidas
 		menu.queue_free()
@@ -68,6 +76,37 @@ func jugar(opciones: Dictionary) -> void:
 			juego.tipos_elegidos.append(equipo[k])
 	juego.salir_al_menu.connect(mostrar_menu)
 	add_child(juego)
+
+
+## Revisa las opciones de la partida. Lo que venga mal se anota en la bitácora
+## y se reemplaza por el valor por defecto, en vez de seguir con un dato roto.
+static func validar(opciones: Dictionary) -> Dictionary:
+	var bien := Menu.por_defecto()
+	var malas: Array[String] = []
+	var o := opciones.duplicate(true)
+	var jugadores = o.get("jugadores")
+	if not (jugadores is Array and jugadores.size() >= 2 and jugadores.size() <= Menu.MAXIMO_JUGADORES
+			and jugadores.all(func(j) -> bool: return j is Dictionary and j.has("bot") and j.has("nivel"))):
+		malas.append("jugadores")
+		o.jugadores = bien.jugadores
+	var armas = o.get("armas")
+	if not (armas is Array and armas.size() == bien.armas.size() and armas.has(true)):
+		malas.append("armas")
+		o.armas = bien.armas
+	for clave in ["insectos", "vida", "segundos", "mapa", "agua", "cada"]:
+		var v = o.get(clave)
+		var rango: Vector2i = {"insectos": Vector2i(1, 4), "vida": Vector2i(10, 1000), "segundos": Vector2i(5, 300),
+			"mapa": Vector2i(0, Config.NOMBRES_MAPA.size() - 1), "agua": Vector2i(0, 36000),
+			"cada": Vector2i(1, 3600)}[clave]
+		if not (v is int or v is float) or v < rango.x or v > rango.y:
+			malas.append(clave)
+			o[clave] = bien[clave]
+	if not o.get("tnt") is bool:
+		malas.append("tnt")
+		o.tnt = bien.tnt
+	if not malas.is_empty():
+		Bitacora.anotar("AVISO opciones con valores raros, se usan los de por defecto: %s" % ", ".join(malas))
+	return o
 
 
 ## Parte de inmediato una partida de puros bots, para mirar y escuchar.

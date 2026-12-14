@@ -1,0 +1,138 @@
+extends RefCounted
+## Íconos pixelados de 12 × 12, dibujados por código (arte propio, como texturas.gd).
+## Los usan el selector de armas y el historial. Se muestran sin suavizado:
+##     var r := TextureRect.new(); Iconos.poner(r, "bazuca", 36)
+
+const LADO := 12
+
+const PALETA := {
+	"k": Color(0.08, 0.09, 0.11), "G": Color(0.36, 0.39, 0.44), "g": Color(0.62, 0.66, 0.72),
+	"w": Color(0.95, 0.95, 0.92), "r": Color(0.86, 0.2, 0.14), "o": Color(1.0, 0.55, 0.1),
+	"y": Color(1.0, 0.85, 0.2), "b": Color(0.55, 0.36, 0.2), "B": Color(0.2, 0.45, 0.9),
+	"c": Color(0.55, 0.85, 1.0), "v": Color(0.36, 0.6, 0.24), "V": Color(0.22, 0.4, 0.14),
+}
+
+const DIBUJOS := {
+	"bazuca": [
+		"", "", "..........o.", ".........ooy", "kkkkkkkkkkoo", "GgggggggggGk",
+		"GgggggggggGk", "kkkkkkkkkkkk", "...kG.......", "...kG.......",
+	],
+	"metralleta": [
+		"", "", ".kkkkkkkkkk.", "kGGGGGGGGGGy", "kggggggggGk.", ".kkkkGGkkk..",
+		"....kGk.....", "....kGk.....", "...kGGk.....",
+	],
+	"tnt": [
+		".......y....", "......o.....", ".....k......", ".kkkkkkkkkk.", ".krrrrrrrrk.", ".krrrrrrrrk.",
+		".kwwwwwwwwk.", ".kwkkwkwkkk.", ".kwwwwwwwwk.", ".krrrrrrrrk.", ".krrrrrrrrk.", ".kkkkkkkkkk.",
+	],
+	"granada": [
+		"......gg....", ".....g..g...", "....kGGk....", "...kvvvvk...", "..kvvVvvvk..", "..kvvvvvvk..",
+		"..kvVvvvVk..", "..kvvvvvvk..", "...kvvvvk...", "....kkkk....",
+	],
+	"escopeta": [
+		"", "", "", "kkkkkkkkk...", "GGGGGGGGGk..", "gggggggggbk.", "kkkkkkkkkbbk",
+		"........kbbk", ".........kbk", "..........k.",
+	],
+	"mina": [
+		"", "", ".....rr.....", ".....rr.....", ".....kk.....", "...kkGGkk...", "..kGggggGk..",
+		".kGggggggGk.", "kkkkkkkkkkkk", "kGGGGGGGGGGk", "kkkkkkkkkkkk",
+	],
+	"llamas": [
+		".....y......", "....yy......", "....yo...y..", "...yoo..yy..", "..yoooy.yo..", "..yorooyoo..",
+		".yoorrooroy.", ".yorrrrrroy.", ".yorryyrroy.", "..yoryyroy..", "...yoooyy...", "....yyyy....",
+	],
+	"aereo": [
+		".....gg.....", ".....gg.....", "....gGGg....", "ggggggGggggg", "GGGGGGGGGGGG", ".....gG.....",
+		".....gG.....", ".....gG.....", "....gGGg....", "...gGGGGg...",
+	],
+	"picada": [
+		".....cc.....", ".....cc.....", ".....cc.....", ".....cc.....", ".....cc.....", "..c..cc..c..",
+		"..cc.cc.cc..", "...cccccc...", "....cccc....", ".....cc.....",
+	],
+	"patada": [
+		"", "...bbbb.....", "...bbbb.....", "...bbbb.....", "...bbbb.....", "...bbbb.....",
+		"...bbbbbbb..", "...bbbbbbbb.", "...kkkkkkkk.",
+	],
+	"mordida": [
+		"", "..rrrrrrrr..", ".rwrwrwrwrr.", ".r.w.w.w..r.", ".r........r.", ".r........r.",
+		".r..w.w.w.r.", ".rrwrwrwrwr.", "..rrrrrrrr..",
+	],
+	"cornada": [
+		"..........y.", ".........yy.", "........yy..", ".......yyy..", "......yyy...", ".....yyyy...",
+		"....yyyy....", "...yyyyy....", "..yyyyyy....", "..ggggggg...", "..GGGGGGG...",
+	],
+	"calavera": [
+		"...wwwwww...", "..wwwwwwww..", ".wwwwwwwwww.", ".wwkkwwkkww.", ".wwkkwwkkww.", ".wwwwkkwwww.",
+		"..wwwwwwww..", "...wkwkwkw..", "...wwwwwww..",
+	],
+	"gota": [
+		".....B......", ".....B......", "....BBB.....", "....BBB.....", "...BBcBB....", "..BBcBBBB...",
+		"..BcBBBBB...", "..BBBBBBB...", "...BBBBB....", "....BBB.....",
+	],
+	"caida": [
+		".....ww.....", ".....ww.....", ".....ww.....", ".....ww.....", "..w..ww..w..", "..ww.ww.ww..",
+		"...wwwwww...", "....wwww....", ".....ww.....", "", "gggggggggggg", "GGGGGGGGGGGG",
+	],
+	"ola": [
+		"", "..cc....cc..", ".cBBc..cBBc.", "cBBBBccBBBBc", "BBBBBBBBBBBB", "",
+		"..cc....cc..", ".cBBc..cBBc.", "cBBBBccBBBBc", "BBBBBBBBBBBB",
+	],
+	"habilidad": [
+		"......yy....", ".....yy.....", "....yy......", "...yyyyyy...", "......yy....", ".....yy.....",
+		"....yy......", "...yy.......", "..y.........",
+	],
+	"explosion": [
+		"y....y....y.", ".y...o...y..", "..y.ooo.y...", "...ooyoo....", ".ooyywyyoo..", "ooyywwwyyoo.",
+		".ooyywyyoo..", "...ooyoo....", "..y.ooo.y...", ".y...o...y..", "y....y....y.",
+	],
+	"fallo": [
+		"", "..g......g..", "...g....g...", "....g..g....", ".....gg.....", ".....gg.....",
+		"....g..g....", "...g....g...", "..g......g..",
+	],
+}
+
+# Arma (en el orden de Armas.Arma) -> ícono. El ataque sin arma depende del insecto.
+const DE_ARMA := ["bazuca", "metralleta", "tnt", "granada", "escopeta", "mina", "llamas", "aereo"]
+const DE_CUERPO := ["picada", "patada", "mordida", "cornada"]
+# Causa de daño del registro -> ícono.
+const DE_CAUSA := {"bazuca": "bazuca", "metralleta": "metralleta", "tnt": "tnt", "muerte": "explosion",
+	"granada": "granada", "escopeta": "escopeta", "llamas": "llamas", "aereo": "aereo", "mina": "mina",
+	"picada": "picada", "patada": "patada", "mordida": "mordida", "cornada": "cornada", "caida": "caida",
+	"fuego": "llamas", "agua": "gota"}
+
+static var _hechas := {}
+
+
+static func textura(nombre: String) -> ImageTexture:
+	if not _hechas.has(nombre):
+		_hechas[nombre] = ImageTexture.create_from_image(_dibujar(DIBUJOS.get(nombre, DIBUJOS.fallo)))
+	return _hechas[nombre]
+
+
+## `arma` en el orden de Armas.Arma; `tipo` es el insecto (para el ataque sin arma).
+static func de_arma(arma: int, tipo: int) -> String:
+	return DE_ARMA[arma] if arma < DE_ARMA.size() else DE_CUERPO[tipo]
+
+
+## Deja `rect` listo para mostrar el ícono a `tam` píxeles, sin suavizado.
+static func poner(rect: TextureRect, nombre: String, tam: int) -> TextureRect:
+	rect.texture = textura(nombre)
+	rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.custom_minimum_size = Vector2(tam, tam)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return rect
+
+
+static func _dibujar(filas: Array) -> Image:
+	var img := Image.create(LADO, LADO, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	# Los dibujos más bajos que 12 se centran de arriba a abajo.
+	var arriba := (LADO - filas.size()) / 2
+	for y in filas.size():
+		var fila: String = filas[y]
+		for x in mini(fila.length(), LADO):
+			if PALETA.has(fila[x]):
+				img.set_pixel(x, y + arriba, PALETA[fila[x]])
+	return img

@@ -6,6 +6,7 @@ signal cerrar
 
 const Sonidos = preload("res://scripts/sonidos.gd")
 const Estilo = preload("res://scripts/estilo.gd")
+const Bitacora = preload("res://scripts/bitacora.gd")
 
 var botones := {}
 var _volumen := Label.new()
@@ -39,6 +40,15 @@ func _ready() -> void:
 	barra.custom_minimum_size = Vector2(320, 24)
 	barra.value_changed.connect(_cambiar)
 	columna.add_child(barra)
+	var registros := Button.new()
+	registros.text = "Abrir carpeta de registros"
+	registros.tooltip_text = "Ahí quedan godot.log e insect-ops.log, para revisar si algo falla"
+	registros.add_theme_font_size_override("font_size", 18)
+	registros.pressed.connect(Sonidos.tocar.bind("clic"))
+	registros.pressed.connect(abrir_registros)
+	Estilo.boton(registros, "registros")
+	columna.add_child(registros)
+	botones["registros"] = registros
 	var volver := Button.new()
 	volver.text = "Volver"
 	volver.add_theme_font_size_override("font_size", 26)
@@ -47,6 +57,13 @@ func _ready() -> void:
 	Estilo.boton(volver, "volver_ajustes")
 	columna.add_child(volver)
 	botones["volver_ajustes"] = volver
+
+
+## Abre la carpeta con los registros en el explorador de archivos.
+static func abrir_registros() -> void:
+	var carpeta := ProjectSettings.globalize_path(Bitacora.RUTA.get_base_dir())
+	DirAccess.make_dir_recursive_absolute(carpeta)
+	OS.shell_open(carpeta)
 
 
 func _cambiar(v: float) -> void:
