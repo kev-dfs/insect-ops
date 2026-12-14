@@ -4,6 +4,10 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Arreglado
+
+- La cámara muestra la explosión de los insectos que quedan fuera, y las de TNT y minas, también en el turno de una persona (antes solo en el de un bot: se escuchaban sin verse). Si son varias seguidas, va a cada una, y el turno cambia después de la última.
+
 ## [0.4.0] - 2026-12-14
 
 ### Agregado

@@ -151,7 +151,7 @@ const TNT_CAIDA := 0.08            # segundos que demora en bajar cada bloque
 const MUERTE_DANO := 25
 const MUERTE_ALCANCE := 2.5
 const MUERTE_CRATER := 1.0         # hueco que hace en tierra
-const MUERTE_ESPERA := 0.6         # segundos entre que cae y explota
+const MUERTE_ESPERA := 1.0         # segundos entre que cae y explota (la cámara alcanza a llegar)
 const MUERTE_PACIENCIA := 4.0      # si no termina de caer, explota igual
 
 # Turnos

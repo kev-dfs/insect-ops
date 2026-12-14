@@ -28,6 +28,7 @@ func _correr_todo() -> void:
 	_bot()
 	await _dejar()
 	await _muerte()
+	await _camara_muertes()
 	await _cadena()
 	await _colores()
 	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
@@ -212,6 +213,45 @@ func _muerte() -> void:
 	antes = otro.vida
 	_avanzar(juego, 2.0)
 	revisar(ahogado.al_agua and otro.vida == antes, "el que se ahoga no explota")
+	juego.queue_free()
+	await process_frame
+
+
+# Lo que el dueño vio: tras tu ataque, la cámara volvía a tu insecto y las explosiones de los que
+# quedaban fuera solo se escuchaban. Ahora va a cada uno, mira la explosión y recién después cambia el turno.
+func _camara_muertes() -> void:
+	print("La cámara muestra a los que explotan, también en tu turno")
+	var juego := _plana()
+	var yo: Insecto = juego.partida.actual()
+	var cae: Insecto = juego.insectos[1]
+	var vecino: Insecto = juego.insectos[3]
+	vecino.pos = cae.pos + Vector3(1.2, 0, 0)
+	vecino.vida = 5   # la explosión del primero lo deja fuera: explotan en cadena
+	juego.partida.atacar()
+	cae.herir(9999)
+	juego.partida._cerrar()   # tu ataque terminó: se espera a que todo pase
+	var vio_primero := false
+	var vio_segundo := false
+	var exploto_segundo := -1.0
+	var cambio := -1.0
+	var t := 0.0
+	while t < 12.0 and cambio < 0.0:
+		juego._physics_process(PASO)
+		t += PASO
+		var mira: Vector3 = juego._elegir_toma().mirar
+		if not vecino.vivo and not vecino.por_explotar and exploto_segundo < 0.0:
+			exploto_segundo = t
+		if cae.por_explotar and mira.distance_to(cae.pos) < 1.5:
+			vio_primero = true
+		if vecino.por_explotar and mira.distance_to(vecino.pos) < 1.5:
+			vio_segundo = true
+		if juego.partida.fase in [Partida.Fase.CAMBIO, Partida.Fase.FIN]:   # (aquí no quedan rivales: gana)
+			cambio = t
+	revisar(vio_primero, "antes de explotar, la cámara mira al primero (no a tu insecto)")
+	revisar(not vecino.vivo and vio_segundo, "la explosión alcanzó al vecino, y la cámara también fue a él")
+	revisar(exploto_segundo > 0.0 and cambio > exploto_segundo + 1.0,
+		"el turno (aquí, la partida) termina después de ver la última explosión (explotó a los %.1f s, cambió a los %.1f s)" % [exploto_segundo, cambio])
+	revisar(yo.vivo, "tu insecto, lejos, no recibió nada")
 	juego.queue_free()
 	await process_frame
 

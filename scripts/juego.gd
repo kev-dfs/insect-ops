@@ -61,6 +61,8 @@ var nivel_bot := 1
 var equipo_inicial := -1      # -1: se sortea quién parte
 var _impacto := 0.0          # segundos que la cámara se queda mirando el golpe
 var _toma_impacto := {}
+var _suceso := 0.0           # segundos que la cámara muestra algo que pasa solo (un insecto que explota, TNT, mina)
+var _toma_suceso := {}
 var _mirada := Vector3.ZERO  # punto que mira la cámara cuando se mueve suave
 const ESPERA_FINAL := 3.2     # segundos de celebración antes del panel final (un clic lo adelanta)
 var conquista: Conquista      # la bandera del ganador, mientras se celebra
@@ -77,6 +79,7 @@ var red: Node = null
 var _acciones: Array = []
 var semilla := -1             # la de la partida; -1: al azar
 var bots_quietos := false            # tutorial: los bots son muñecos que pasan su turno
+var mision: Node = null              # modo historia: la misión en curso (mision.gd), que tiene su propio panel final
 var direccion_forzada := Vector2.ZERO   # camina sola hacia acá (pruebas y tutorial)
 var _pausa: Control
 var _panel_final: Control
@@ -276,6 +279,7 @@ func _seguir_turno() -> void:
 	Sonidos.tocar("turno")
 	bot.nuevo_turno()
 	_impacto = 0.0
+	_suceso = 0.0
 
 
 # --- Agua ---
@@ -453,8 +457,9 @@ func paso(delta: float, mando: Dictionary) -> void:
 	_avanzar_muertes(delta)
 	_caer_tnt(delta)
 	_impacto = maxf(_impacto - delta, 0.0)
+	_suceso = maxf(_suceso - delta, 0.0)
 	var fase_antes := partida.fase
-	partida.avanzar(delta, proyectil != null or rafaga != null or not chorro.is_empty() or _impacto > 0.0
+	partida.avanzar(delta, proyectil != null or rafaga != null or not chorro.is_empty() or _impacto > 0.0 or _suceso > 0.0
 		or granada != null or not aereo.is_empty() or _segundo_tiro >= 0.0
 		or not _muertes.is_empty() or _tnt_cayendo or not mapa.detonadas.is_empty())
 	if not partida.puede_atacar():
@@ -598,8 +603,7 @@ func _avanzar_cadena(delta: float) -> void:
 	Sonidos.tocar("tnt")
 	for centro: Vector3 in res.tnt:
 		efectos.destello(centro, radio)
-		if es_turno_bot():
-			_quedarse_mirando(centro, centro + Vector3(7.0, 9.0, 7.0), 1.6)
+		_mirar_suceso(centro, centro + Vector3(7.0, 9.0, 7.0), 1.6)
 	_avisar("¡TNT!" if _eslabon == 1 else "¡TNT x%d!" % _eslabon)
 	_mostrar_explosion(res, _autor_cadena)
 
@@ -619,8 +623,7 @@ func _estallar_mina() -> void:
 		break
 	if centro != Vector3.ZERO:
 		efectos.destello(centro, Config.MINA_ALCANCE * 0.6)
-		if es_turno_bot():
-			_quedarse_mirando(centro, centro + Vector3(7.0, 9.0, 7.0), 1.6)
+		_mirar_suceso(centro, centro + Vector3(7.0, 9.0, 7.0), 1.6)
 	_mostrar_explosion(res, dueno)
 
 
@@ -633,6 +636,14 @@ func _avanzar_muertes(delta: float) -> void:
 	# Como en los juegos de gusanos: primero termina todo el ataque y después explotan.
 	if not mapa.detonadas.is_empty() or _atacando():
 		return
+	if not _muertes.is_empty():
+		# La cámara va al primero que va a explotar (y lo sigue si todavía va volando).
+		var siguiente: Insecto = _muertes[0].insecto
+		for m: Dictionary in _muertes:
+			if m.insecto.en_suelo or m.paciencia <= 0.0:
+				siguiente = m.insecto
+				break
+		_mirar_suceso(siguiente.pos, siguiente.pos + Vector3(5.0, 6.0, 5.0), 0.3)
 	for m: Dictionary in _muertes:
 		var i: Insecto = m.insecto
 		if not i.en_suelo and m.paciencia > 0.0:
@@ -646,6 +657,7 @@ func _avanzar_muertes(delta: float) -> void:
 		var res := Armas.explosion_muerte(mapa, insectos, centro)
 		Sonidos.tocar("explosion")
 		efectos.destello(centro, Config.MUERTE_ALCANCE)
+		_mirar_suceso(centro, centro + Vector3(5.0, 6.0, 5.0), 1.6)   # para ver a quién alcanzó
 		_mostrar_explosion(res, i)
 		return
 
@@ -802,7 +814,8 @@ func _mover_camara(delta: float) -> void:
 		return
 	var toma := _elegir_toma()
 	# En el turno del bot y al cambiar de turno, la cámara se desliza.
-	if es_turno_bot() or partida.fase == Partida.Fase.CAMBIO or not aereo.is_empty() or apuntando_aereo():
+	if es_turno_bot() or partida.fase == Partida.Fase.CAMBIO or not aereo.is_empty() or apuntando_aereo() \
+			or (_suceso > 0.0 and partida.fase != Partida.Fase.APUNTAR):
 		var k := 1.0 - exp(-5.0 * delta)
 		camara.position = camara.position.lerp(toma.posicion, k)
 		_mirada = _mirada.lerp(toma.mirar, k)
@@ -824,6 +837,9 @@ func _elegir_toma() -> Dictionary:
 	if apuntando_aereo():
 		var atras := frente_en_suelo()
 		return {"posicion": _marca - Vector3(atras.x, 0, atras.y) * 12.0 + Vector3.UP * 24.0, "mirar": _marca}
+	# Lo que pasa solo (insectos que explotan, TNT, minas) se muestra siempre, salvo mientras apuntas.
+	if _suceso > 0.0 and (es_turno_bot() or partida.fase != Partida.Fase.APUNTAR):
+		return _toma_suceso
 	if es_turno_bot():
 		if _impacto > 0.0:
 			return _toma_impacto
@@ -853,6 +869,13 @@ func _despejar(p: Vector3) -> Vector3:
 	while mapa.solido(Vector3i(p.floor())):
 		p.y += 1.0
 	return p
+
+
+## La cámara muestra algo que pasa solo, a cualquiera que juegue. Si ya mostraba algo, sigue con lo nuevo
+## y alarga la espera; el turno no cambia hasta que termine.
+func _mirar_suceso(punto: Vector3, desde: Vector3, segundos: float) -> void:
+	_toma_suceso = {"posicion": _despejar(desde), "mirar": punto}
+	_suceso = maxf(_suceso, segundos)
 
 
 func _quedarse_mirando(punto: Vector3, desde: Vector3, segundos: float) -> void:
@@ -1943,6 +1966,9 @@ func _pausar(si: bool) -> void:
 
 
 func _jugar_otra_vez() -> void:
+	if mision != null:
+		mision.reintentar()   # la misma isla y los mismos equipos
+		return
 	if red != null:
 		_avisar("En red, la revancha se arma desde la sala (pronto)")
 		return
@@ -2024,7 +2050,7 @@ func _refrescar_pantalla(delta: float) -> void:
 	ficha.visible = not fin
 
 	espera_final = maxf(espera_final - delta, 0.0)
-	_panel_final.visible = fin and espera_final <= 0.0
+	_panel_final.visible = fin and espera_final <= 0.0 and mision == null
 	# Con bandera, el panel va a la derecha para no taparla.
 	_panel_final.anchor_left = 0.5 if conquista != null else 0.0
 	if fin:
