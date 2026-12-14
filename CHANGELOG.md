@@ -4,6 +4,8 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+## [0.4.0] - 2026-12-14
+
 ### Agregado
 
 - El juego para Windows: con cada versión, GitHub arma un `.exe` que abre sin Godot instalado, con la misma calidad gráfica, y lo adjunta al Release. Si está configurado, también lo sube a una página privada de itch.io para pruebas con amigos.
@@ -14,6 +16,10 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 ### Cambiado
 
 - Los bots sin armas a distancia ya no pasan el turno: caminan hasta el rival más cercano y le pegan sin arma (tecla F para las personas). Si no alcanzan a llegar en un turno, siguen en el próximo. Antes, en una partida con solo ataque aéreo, se quedaban pasando el turno para siempre.
+
+### Arreglado
+
+- La ventana de armas se caía al pasar el mouse por el ataque sin arma de la Termita, la Abeja, la Araña o la Luciérnaga.
 
 ## [0.3.0] - 2026-12-14
 
@@ -80,7 +86,8 @@ Primera versión numerada del prototipo, todavía con el nombre provisorio "Bich
 - Radar, marcador, historial de la partida (H), sonido con volumen y pausa.
 - Versión visible en el menú principal.
 
-[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.3.0...HEAD
+[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/kev-dfs/insect-ops/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/kev-dfs/insect-ops/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/kev-dfs/insect-ops/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/kev-dfs/insect-ops/releases/tag/v0.1.0
