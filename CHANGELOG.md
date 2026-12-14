@@ -4,6 +4,8 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+## [0.10.0] - 2026-12-14
+
 ### Agregado
 
 - **Chat en línea:** en la Sala y en la partida, T abre la barra para escribir (Enter manda, Esc cierra), con 6 mensajes rápidos para tocar ("¡Buena!", "¡Nooo!", "Jajaja"…). Los mensajes salen abajo a la izquierda con el nombre en el color de cada uno y se van solos.
@@ -152,7 +154,8 @@ Primera versión numerada del prototipo, todavía con el nombre provisorio "Bich
 - Radar, marcador, historial de la partida (H), sonido con volumen y pausa.
 - Versión visible en el menú principal.
 
-[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.9.0...HEAD
+[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/kev-dfs/insect-ops/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/kev-dfs/insect-ops/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/kev-dfs/insect-ops/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/kev-dfs/insect-ops/compare/v0.6.0...v0.7.0
