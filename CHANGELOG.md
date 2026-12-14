@@ -4,6 +4,11 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Cambiado
+
+- Pantalla de inicio más compacta: la frase va bajo el nombre, Historia, Nueva partida y Tutorial quedan en una fila con ícono, y Ajustes y Salir pasan a íconos (engranaje y apagar) abajo a la derecha.
+- En la Sala, cada insecto muestra su vida (con una barrita para comparar) y su habilidad sin pasar el mouse. El botón "¡Listo!" se pone amarillo cuando el equipo está completo y, mientras falta, dice cuántos quedan por elegir.
+
 ### Agregado
 
 - Modo historia "La Gran Colonia" (botón **Historia** en el menú), capítulo 1 en la Llanura con 3 misiones: eliminar a las exploradoras, botar 2 hormigas al agua con la patada del saltamontes y proteger el hormiguero 6 turnos. Cada misión tiene diálogos con retrato (Esc los salta), un objetivo bajo el reloj y hasta 3 estrellas; ganar una abre la siguiente y el progreso queda guardado. Los capítulos 2 a 6 vienen después.

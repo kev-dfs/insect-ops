@@ -176,23 +176,65 @@ func _actualizar_fondo(delta: float) -> void:
 
 # --- Pantallas: inicio, jugadores, la partida ---
 
+## La pantalla de inicio: el nombre y la frase, el botón grande, las tres formas de jugar en fila
+## y abajo la versión con Ajustes y Salir como íconos.
 func _inicio() -> void:
-	var columna := _nueva_pantalla("INSECT OPS", Estilo.AMARILLO, 64, "Insectos en guerra por la isla")
+	var columna := _nueva_pantalla("INSECT OPS", Estilo.AMARILLO, 64)
+	var frase := Estilo.encabezado("Insectos en guerra por la isla", 15, Estilo.GRIS)
+	frase.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	columna.add_child(frase)
+	var aire := Control.new()   # separa el título de los botones
+	aire.custom_minimum_size.y = 16
+	columna.add_child(aire)
 	var opciones := VBoxContainer.new()
 	opciones.add_theme_constant_override("separation", 10)
 	opciones.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	opciones.custom_minimum_size.x = 380
+	opciones.custom_minimum_size.x = 492
 	columna.add_child(opciones)
 	opciones.add_child(_boton("rapida", "Partida rápida", _partida_rapida, 28))
 	opciones.add_child(_texto(_resumen(), 15, GRIS))
+	var aire_modos := Control.new()
+	aire_modos.custom_minimum_size.y = 4
+	opciones.add_child(aire_modos)
+	var modos := HBoxContainer.new()
+	modos.add_theme_constant_override("separation", 10)
+	opciones.add_child(modos)
+	modos.add_child(_baldosa("historia", "Historia", "bandera", abrir_historia))
+	modos.add_child(_baldosa("nueva", "Nueva partida", "bazuca", _jugadores))
+	modos.add_child(_baldosa("tutorial", "Tutorial", "diana", func() -> void: comenzar.emit(Tutorial.opciones())))
 	opciones.add_child(_separador())
-	opciones.add_child(_boton("historia", "Historia", abrir_historia, 22))
-	opciones.add_child(_boton("nueva", "Nueva partida", _jugadores, 22))
-	opciones.add_child(_boton("tutorial", "Tutorial", func() -> void: comenzar.emit(Tutorial.opciones()), 22))
-	opciones.add_child(_boton("ajustes", "Ajustes", _ver_ajustes, 22))
-	opciones.add_child(_boton("salir", "Salir", func() -> void: get_tree().quit(), 22))
+	var pie := HBoxContainer.new()
+	pie.add_theme_constant_override("separation", 8)
+	opciones.add_child(pie)
 	# La versión y la etapa se cambian en project.godot (ver CHANGELOG.md).
-	opciones.add_child(_texto(version_visible(), 14, Color(0.45, 0.49, 0.56)))
+	var version := _texto(version_visible(), 14, Color(0.45, 0.49, 0.56))
+	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	version.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pie.add_child(version)
+	pie.add_child(_boton_icono("ajustes", "engranaje", "Ajustes", _ver_ajustes))
+	pie.add_child(_boton_icono("salir", "apagar", "Salir del juego", func() -> void: get_tree().quit()))
+
+
+# Una forma de jugar: ícono arriba y nombre abajo; las tres van del mismo ancho.
+func _baldosa(nombre: String, texto: String, icono: String, accion: Callable) -> Button:
+	var b := _boton(nombre, texto, accion, 19)
+	b.icon = Iconos.grande(icono, 36)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	b.add_theme_constant_override("h_separation", 6)
+	b.custom_minimum_size = Vector2(0, 100)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return b
+
+
+# Botón cuadrado solo con ícono; el nombre sale al pasar el mouse.
+func _boton_icono(nombre: String, icono: String, ayuda: String, accion: Callable) -> Button:
+	var b := _boton(nombre, "", accion, 16)
+	b.icon = Iconos.grande(icono, 24)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.custom_minimum_size = Vector2(44, 44)
+	b.tooltip_text = ayuda
+	return b
 
 
 ## "v0.2.0 · beta": número y etapa de project.godot.
@@ -629,7 +671,7 @@ func _vista_sala() -> void:
 	var se_puede := _foco >= 0 and not _sala.completo(_foco)
 	for tipo in Config.NOMBRES.size():
 		var b := _boton("tipo%d" % tipo, "", _agregar.bind(tipo), 14)
-		b.custom_minimum_size = Vector2(112, 96)
+		b.custom_minimum_size = Vector2(112, 136)
 		b.disabled = not se_puede
 		b.tooltip_text = "%s · Vida %d\n%s" % [Config.NOMBRES[tipo], Config.vida_de(tipo), DESCRIPCIONES[tipo]]
 		var adentro := VBoxContainer.new()
@@ -641,6 +683,11 @@ func _vista_sala() -> void:
 		var nombre := _texto(Config.NOMBRES[tipo], 14)
 		nombre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		adentro.add_child(nombre)
+		adentro.add_child(_vida_en_ficha(tipo))
+		var habilidad := _texto(Config.NOMBRES_HABILIDAD[tipo], 12, Estilo.AMARILLO)   # su habilidad (tecla Q)
+		habilidad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		habilidad.clip_text = true
+		adentro.add_child(habilidad)
 		b.mouse_entered.connect(func() -> void:
 			_pista.text = "%s · Vida %d · %s" % [Config.NOMBRES[tipo], Config.vida_de(tipo), DESCRIPCIONES[tipo]])
 		b.mouse_exited.connect(func() -> void: _pista.text = pista)
@@ -735,9 +782,18 @@ func _columna_jugador(k: int) -> Control:
 	if j.bot:
 		dentro.add_child(_texto("Listo (equipo al azar)", 13, GRIS))
 	else:
-		var listo := _boton("listo%d" % k, "✓ ¡Listo!" if j.listo else "¡Listo!", _marcar_listo.bind(k), 15)
-		listo.custom_minimum_size = Vector2(0, 30)
-		Estilo.ficha(listo, j.listo)
+		# Tres caras: falta elegir (gris, dice cuántos), se puede (amarillo, como los botones principales)
+		# y ya listo (ficha encendida). Así se nota que hay que apretarlo para seguir.
+		var faltan: int = _sala.insectos - _sala.jugadores[k].equipo.size()
+		var texto := "✓ ¡Listo!" if j.listo else ("¡Listo!" if faltan <= 0 else "Elige %d más" % faltan)
+		var listo := _boton("listo%d" % k, texto, _marcar_listo.bind(k), 17)
+		listo.custom_minimum_size = Vector2(0, 36)
+		if j.listo:
+			Estilo.ficha(listo, true)
+		elif faltan <= 0:
+			Estilo.principal(listo)
+		else:
+			Estilo.ficha(listo, false)
 		listo.disabled = not _sala.completo(k)
 		dentro.add_child(listo)
 	return panel
@@ -978,3 +1034,30 @@ func _boton(nombre: String, contenido: String, accion: Callable, tamano := 30) -
 	Estilo.boton(b, nombre)
 	botones[nombre] = b
 	return b
+
+
+# La vida del insecto en su ficha del catálogo: el número y una barrita, para comparar de un vistazo
+# (la barra llena es el que más vida tiene).
+func _vida_en_ficha(tipo: int) -> Control:
+	var fila := HBoxContainer.new()
+	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila.add_theme_constant_override("separation", 6)
+	fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var numero := _texto("Vida %d" % Config.vida_de(tipo), 12, GRIS)
+	numero.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fila.add_child(numero)
+	var maxima := 0
+	for k in Config.NOMBRES.size():
+		maxima = maxi(maxima, Config.vida_de(k))
+	var fondo := ColorRect.new()
+	fondo.color = Estilo.BORDE
+	fondo.custom_minimum_size = Vector2(36, 5)
+	fondo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lleno := ColorRect.new()
+	lleno.color = Color(0.35, 0.8, 0.4)
+	lleno.size = Vector2(36.0 * Config.vida_de(tipo) / maxima, 5)
+	lleno.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fondo.add_child(lleno)
+	fila.add_child(fondo)
+	return fila

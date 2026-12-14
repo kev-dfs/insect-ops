@@ -28,6 +28,11 @@ static func boton(b: Button, nombre: String) -> void:
 		_pintar(b, Color(0.1, 0.13, 0.18, 0.9), BORDE.lightened(0.15), Color.WHITE, AMARILLO)
 
 
+## Pinta como botón principal (amarillo) uno que no está en PRINCIPALES: por ejemplo, "¡Listo!" cuando ya se puede.
+static func principal(b: Button) -> void:
+	_pintar(b, AMARILLO, AMARILLO, Color(0.1, 0.08, 0.02), AMARILLO.lightened(0.2))
+
+
 static func flecha(b: Button) -> void:
 	_pintar(b, Color(0, 0, 0, 0), Color(0, 0, 0, 0), AMARILLO, AMARILLO)
 

@@ -110,6 +110,23 @@ const DIBUJOS := {
 		"......yy....", ".....yy.....", "....yy......", "...yyyyyy...", "......yy....", ".....yy.....",
 		"....yy......", "...yy.......", "..y.........",
 	],
+	# Del menú principal.
+	"engranaje": [
+		"...g.gg.g...", "..gggggggg..", ".gggggggggg.", "..ggg..ggg..", "gggg....gggg", "ggg......ggg",
+		"ggg......ggg", "gggg....gggg", "..ggg..ggg..", ".gggggggggg.", "..gggggggg..", "...g.gg.g...",
+	],
+	"apagar": [
+		".....gg.....", ".....gg.....", "..g..gg..g..", ".gg..gg..gg.", "gg...gg...gg", "gg........gg",
+		"gg........gg", "gg........gg", ".gg......gg.", "..gg....gg..", "...gggggg...",
+	],
+	"bandera": [
+		"..g.........", "..gyyyyyy...", "..gyyyyyyy..", "..gyyyyyy...", "..gyyyyy....", "..g.........",
+		"..g.........", "..g.........", "..g.........", "..g.........", ".ggg........", "ggggg.......",
+	],
+	"diana": [
+		"....rrrr....", "..rrwwwwrr..", ".rwwrrrrwwr.", ".rwrwwwwrwr.", "rwrwwrrwwrwr", "rwrwrrrrwrwr",
+		"rwrwrrrrwrwr", "rwrwwrrwwrwr", ".rwrwwwwrwr.", ".rwwrrrrwwr.", "..rrwwwwrr..", "....rrrr....",
+	],
 	"explosion": [
 		"y....y....y.", ".y...o...y..", "..y.ooo.y...", "...ooyoo....", ".ooyywyyoo..", "ooyywwwyyoo.",
 		".ooyywyyoo..", "...ooyoo....", "..y.ooo.y...", ".y...o...y..", "y....y....y.",
@@ -137,6 +154,16 @@ static func textura(nombre: String) -> ImageTexture:
 	if not _hechas.has(nombre):
 		_hechas[nombre] = ImageTexture.create_from_image(_dibujar(DIBUJOS.get(nombre, DIBUJOS.fallo)))
 	return _hechas[nombre]
+
+
+## El ícono agrandado a `tam` píxeles, sin suavizar (para botones, que no lo agrandan solos).
+static func grande(nombre: String, tam: int) -> ImageTexture:
+	var clave := "%s@%d" % [nombre, tam]
+	if not _hechas.has(clave):
+		var img := _dibujar(DIBUJOS.get(nombre, DIBUJOS.fallo))
+		img.resize(tam, tam, Image.INTERPOLATE_NEAREST)
+		_hechas[clave] = ImageTexture.create_from_image(img)
+	return _hechas[clave]
 
 
 ## `arma` en el orden de Armas.Arma; `tipo` es el insecto (para el ataque sin arma).
