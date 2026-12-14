@@ -40,9 +40,12 @@ func _correr() -> void:
 	revisar(Config.AGUA_DESDE == 0.0, "el agua no sube")
 	await _hasta_mi_turno(j)
 	revisar(not j.es_turno_bot(), "un muñeco pasa su turno solo")
-	# 1. Caminar.
-	j.direccion_forzada = Vector2.UP
-	await _pasos(j, 90)
+	# 1. Caminar. Si hay una pared por un lado, prueba hacia otro (como haría quien juega).
+	for hacia in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+		j.direccion_forzada = hacia
+		await _pasos(j, 90)
+		if t.paso >= 1:
+			break
 	j.direccion_forzada = Vector2.ZERO
 	revisar(t.paso == 1, "caminar marca el primer paso")
 	# 2. Girar.
