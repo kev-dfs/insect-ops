@@ -7,9 +7,13 @@ const Config = preload("res://scripts/config.gd")
 const Sonidos = preload("res://scripts/sonidos.gd")
 const VistaMapa = preload("res://scripts/vista_mapa.gd")
 const Bitacora = preload("res://scripts/bitacora.gd")
+const Red = preload("res://scripts/red.gd")
+const PartidaRed = preload("res://scripts/partida_red.gd")
 
 var menu: Menu
 var juego: Juego
+var red: Red             # juego en red (null: en este computador)
+var _espera: Label       # "Esperando a un amigo…"
 
 
 func _ready() -> void:
@@ -30,6 +34,14 @@ func _ready() -> void:
 	if "--espectar" in OS.get_cmdline_user_args():
 		espectar()
 		return
+	# Prueba de juego en red con dos ventanas: una con --anfitrion y otra con --unirse=dirección.
+	for a in OS.get_cmdline_user_args():
+		if a == "--anfitrion":
+			abrir_red("")
+			return
+		if a.begins_with("--unirse="):
+			abrir_red(a.trim_prefix("--unirse="))
+			return
 	mostrar_menu()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--captura-menu="):
@@ -67,6 +79,15 @@ func jugar(opciones: Dictionary) -> void:
 	Config.AGUA_DESDE = float(opciones.agua)
 	Config.AGUA_CADA = float(opciones.cada)
 	juego = Juego.new()
+	juego.name = "Juego"   # el mismo camino en todos los computadores (la red lo usa)
+	if opciones.has("semilla"):
+		juego.semilla = int(opciones.semilla)
+	if red != null and opciones.has("duenos"):
+		var pr := PartidaRed.new(juego, opciones.duenos)
+		pr.desincronizado.connect(func(n: int) -> void:
+			Bitacora.anotar("ERROR la partida en red se desincronizó en el paso %d" % n))
+		juego.red = pr
+		juego.add_child(pr)
 	juego.equipos_bot = opciones.jugadores.map(func(j: Dictionary) -> bool: return j.bot)
 	juego.niveles_bot = opciones.jugadores.map(func(j: Dictionary) -> int: return j.nivel)
 	# En la partida van alternados: un insecto de cada jugador, y de nuevo.
@@ -104,6 +125,26 @@ static func validar(opciones: Dictionary) -> Dictionary:
 	if not o.get("tnt") is bool:
 		malas.append("tnt")
 		o.tnt = bien.tnt
+	# Cada jugador: nivel de bot y color que existan (si no, el de por defecto de su lugar).
+	for k in o.jugadores.size():
+		var j: Dictionary = o.jugadores[k]
+		var nivel = j.get("nivel")
+		if not nivel is int or nivel < 0 or nivel >= Config.NIVELES.size():
+			malas.append("nivel del jugador %d" % (k + 1))
+			j.nivel = 1
+		var color = j.get("color", k)
+		if not color is int or color < 0 or color >= Config.PALETA_COLORES.size():
+			malas.append("color del jugador %d" % (k + 1))
+			j.color = k
+	# Los insectos elegidos: uno por insecto de cada jugador, y que existan. Si no, se arman al azar.
+	if o.has("equipos"):
+		var equipos = o.equipos
+		var cuantos: int = o.insectos
+		var tipos := Config.NOMBRES.size()
+		if not (equipos is Array and equipos.size() == o.jugadores.size() and equipos.all(func(e) -> bool:
+				return e is Array and e.size() == cuantos and e.all(func(t) -> bool: return t is int and t >= 0 and t < tipos))):
+			malas.append("equipos")
+			o.erase("equipos")
 	if not malas.is_empty():
 		Bitacora.anotar("AVISO opciones con valores raros, se usan los de por defecto: %s" % ", ".join(malas))
 	return o
@@ -337,3 +378,56 @@ func _foto(carpeta: String, nombre: String, espera: float = 1.0) -> void:
 	await get_tree().create_timer(espera).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [carpeta, nombre])
+
+
+# --- Juego en red (prueba con dos ventanas; la pantalla "Jugar en línea" viene en la 0.6) ---
+
+## Con `direccion` vacía, este computador es el anfitrión y espera a un amigo; si no, se une.
+func abrir_red(direccion: String) -> void:
+	red = Red.new()
+	red.name = "Red"
+	add_child(red)
+	_espera = Label.new()
+	_espera.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_espera.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_espera.add_theme_font_size_override("font_size", 24)
+	add_child(_espera)
+	red.comenzar.connect(_partida_en_red)
+	red.fallo.connect(func(texto: String) -> void: _espera.text = texto)
+	if direccion == "":
+		var error := red.crear("Anfitrión")
+		_espera.text = "No se pudo abrir el puerto %d" % Red.PUERTO if error != OK else \
+			"Esperando a un amigo…\nTu dirección: %s (puerto %d)" % [", ".join(Red.direcciones()), Red.PUERTO]
+		red.entro.connect(func(_id: int, _nombre: String) -> void: _armar_partida_en_red())
+	else:
+		var error := red.unirse("Invitado", direccion)
+		_espera.text = "No se pudo conectar" if error != OK else "Conectando con %s…" % direccion
+
+
+# El anfitrión arma una partida rápida: él, el invitado y un bot, con equipos al azar.
+func _armar_partida_en_red() -> void:
+	var opciones := Menu.por_defecto()
+	var ids: Array = red.nombres.keys()
+	ids.sort()
+	opciones.jugadores = []
+	opciones.duenos = []
+	for id in ids:
+		opciones.jugadores.append({"bot": false, "nivel": 1, "color": opciones.jugadores.size()})
+		opciones.duenos.append(str(id))
+	opciones.jugadores.append({"bot": true, "nivel": 1, "color": opciones.jugadores.size()})
+	opciones.duenos.append("")
+	opciones.insectos = 2
+	opciones.semilla = randi()
+	var azar := RandomNumberGenerator.new()
+	azar.seed = opciones.semilla
+	opciones.equipos = opciones.jugadores.map(func(_j: Dictionary) -> Array:
+		return range(opciones.insectos).map(func(_n: int) -> int:
+			return azar.randi_range(0, Config.NOMBRES.size() - 1)))
+	red.empezar_partida(opciones)
+
+
+func _partida_en_red(opciones: Dictionary) -> void:
+	if _espera != null:
+		_espera.queue_free()
+		_espera = null
+	jugar(opciones)

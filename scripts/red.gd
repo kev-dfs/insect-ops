@@ -1,0 +1,113 @@
+extends Node
+## La conexión del juego en red. Crea una partida (anfitrión) o se une a una (invitado) y avisa
+## quién entra y sale. Lo demás (la Sala y la partida) usa la red de alto nivel de Godot (RPC) sobre
+## la "tubería" que se elija: hoy ENet, gratis y sin servidor; en Steam, la de GodotSteam
+## (ver `usar_tuberia`). El juego no sabe cuál tubería se está usando.
+
+signal entro(id: int, nombre: String)
+signal salio(id: int)
+signal conectado             # el invitado ya está adentro
+signal fallo(texto: String)
+signal comenzar(opciones: Dictionary)   # el anfitrión empezó la partida (llega a todos)
+
+const PUERTO := 24680
+const MAXIMO := 7            # invitados (8 jugadores en total)
+
+var nombres := {}            # id de red -> nombre que eligió cada uno
+var _mi_nombre := ""
+
+
+## Crea la partida en este computador, que pasa a ser el anfitrión. Devuelve OK o el error.
+func crear(nombre: String, puerto := PUERTO) -> Error:
+	var tuberia := ENetMultiplayerPeer.new()
+	var error := tuberia.create_server(puerto, MAXIMO)
+	if error != OK:
+		return error
+	usar_tuberia(tuberia)
+	nombres = {1: nombre}
+	return OK
+
+
+## Se une a la partida de `direccion` (por ejemplo "127.0.0.1" o la de Tailscale).
+func unirse(nombre: String, direccion: String, puerto := PUERTO) -> Error:
+	var tuberia := ENetMultiplayerPeer.new()
+	var error := tuberia.create_client(direccion, puerto)
+	if error != OK:
+		return error
+	_mi_nombre = nombre
+	usar_tuberia(tuberia)
+	return OK
+
+
+## Usa cualquier tubería de Godot (ENet, WebSocket o la de Steam).
+func usar_tuberia(tuberia: MultiplayerPeer) -> void:
+	_conectar_senales()
+	multiplayer.multiplayer_peer = tuberia
+
+
+func cerrar() -> void:
+	if multiplayer.multiplayer_peer != null:
+		multiplayer.multiplayer_peer.close()
+	multiplayer.multiplayer_peer = null
+	nombres.clear()
+
+
+func es_anfitrion() -> bool:
+	return multiplayer.is_server()
+
+
+func mi_id() -> int:
+	return multiplayer.get_unique_id()
+
+
+func _conectar_senales() -> void:
+	if multiplayer.peer_disconnected.is_connected(_se_fue):
+		return
+	multiplayer.peer_disconnected.connect(_se_fue)
+	multiplayer.connected_to_server.connect(_ya_conectado)
+	multiplayer.connection_failed.connect(func() -> void: fallo.emit("No se pudo conectar con el anfitrión"))
+	multiplayer.server_disconnected.connect(func() -> void: fallo.emit("El anfitrión cerró la partida"))
+
+
+func _ya_conectado() -> void:
+	_presentarse.rpc_id(1, _mi_nombre)
+	conectado.emit()
+
+
+func _se_fue(id: int) -> void:
+	if nombres.erase(id) and es_anfitrion():
+		_lista.rpc(nombres)
+	salio.emit(id)
+
+
+@rpc("any_peer", "reliable")
+func _presentarse(nombre: String) -> void:
+	if not es_anfitrion():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	nombres[id] = nombre.strip_edges().left(20) if nombre.strip_edges() != "" else "Jugador %d" % nombres.size()
+	_lista.rpc(nombres)
+	entro.emit(id, nombres[id])
+
+
+@rpc("authority", "reliable")
+func _lista(todos: Dictionary) -> void:
+	nombres = todos
+
+
+## El anfitrión empieza la partida en todos los computadores a la vez, con las mismas opciones
+## (incluida la semilla del mapa y el dueño de cada equipo).
+func empezar_partida(opciones: Dictionary) -> void:
+	if es_anfitrion():
+		_comenzar.rpc(opciones)
+
+
+@rpc("authority", "reliable", "call_local")
+func _comenzar(opciones: Dictionary) -> void:
+	comenzar.emit(opciones)
+
+
+## Las direcciones de este computador en la red local (para dictárselas a un amigo).
+static func direcciones() -> Array:
+	return Array(IP.get_local_addresses()).filter(func(d: String) -> bool:
+		return d.count(".") == 3 and not d.begins_with("127.") and not d.begins_with("169.254."))

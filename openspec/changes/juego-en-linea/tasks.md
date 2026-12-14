@@ -13,10 +13,10 @@
 
 ## 2. Versión 0.5: base de red
 
-- [ ] 2.1 `red.gd`: crear y unirse a una partida con ENet; cambiar de tubería sin tocar el juego
+- [x] 2.1 `red.gd`: crear y unirse a una partida con ENet; cambiar de tubería sin tocar el juego
 - [ ] 2.2 La Sala en línea: acciones como mensajes validados por el anfitrión
-- [ ] 2.3 Separar lo que decide el anfitrión de lo que se dibuja en `juego.gd`
-- [ ] 2.4 Partida entre dos ventanas en el mismo PC
+- [x] 2.3 Separar la simulación (`paso` con su mando) de lo que lee teclado y cámara (`mando_local`); partida "a la par" con `partida_red.gd` y huella
+- [x] 2.4 Partida entre dos ventanas en el mismo PC (`JUGAR_RED.bat`; prueba automática `probar_red.gd`)
 
 ## 3. Versión 0.6: pruebas con amigos
 

@@ -1,0 +1,158 @@
+extends SceneTree
+## Pruebas del juego en red: dos partidas en el mismo programa (anfitrión e invitado) conectadas por
+## ENet en este computador. Cada una tiene su propia red (dos "ramas" del árbol), como si fueran dos PC.
+
+const Config = preload("res://scripts/config.gd")
+const Juego = preload("res://scripts/juego.gd")
+const Partida = preload("res://scripts/partida.gd")
+const Armas = preload("res://scripts/armas.gd")
+const Red = preload("res://scripts/red.gd")
+const PartidaRed = preload("res://scripts/partida_red.gd")
+
+const PASO := 1.0 / 60.0
+const PUERTO := 24699
+var fallas := 0
+
+
+func _initialize() -> void:
+	_correr_todo()
+
+
+func _correr_todo() -> void:
+	await process_frame
+	var redes := await _conectar()
+	if redes.is_empty():
+		_fin()
+		return
+	await _partida(redes[0], redes[1])
+	redes[0].cerrar()
+	redes[1].cerrar()
+	_fin()
+
+
+func _fin() -> void:
+	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
+	quit(1 if fallas > 0 else 0)
+
+
+func revisar(condicion: bool, que: String) -> void:
+	print(("  ok    " if condicion else "  FALLA ") + que)
+	if not condicion:
+		fallas += 1
+
+
+# Una rama del árbol con su propia red, como un computador aparte.
+func _rama(nombre: String) -> Node:
+	var rama := Node.new()
+	rama.name = nombre
+	root.add_child(rama)
+	set_multiplayer(SceneMultiplayer.new(), rama.get_path())
+	return rama
+
+
+func _conectar() -> Array:
+	print("Conexión")
+	var red_a := Red.new()
+	red_a.name = "Red"
+	_rama("Anfitrion").add_child(red_a)
+	var red_b := Red.new()
+	red_b.name = "Red"
+	_rama("Invitado").add_child(red_b)
+	revisar(red_a.crear("Ana", PUERTO) == OK, "el anfitrión crea la partida")
+	var entraron := []
+	red_a.entro.connect(func(id: int, nombre: String) -> void: entraron.append([id, nombre]))
+	revisar(red_b.unirse("Beto", "127.0.0.1", PUERTO) == OK, "el invitado se une a 127.0.0.1")
+	for k in 300:
+		await process_frame
+		if not entraron.is_empty() and red_b.nombres.size() == 2:
+			break
+	revisar(entraron.size() == 1 and entraron[0][1] == "Beto", "el anfitrión ve entrar a Beto")
+	revisar(red_b.nombres.get(1, "") == "Ana" and red_a.es_anfitrion() and not red_b.es_anfitrion(),
+		"el invitado sabe que el anfitrión es Ana")
+	return [red_a, red_b] if entraron.size() == 1 else []
+
+
+func _juego(rama: Node, red: Node, duenos: Array) -> Juego:
+	var juego := Juego.new()
+	juego.name = "Juego"
+	juego.equipos_bot = duenos.map(func(d: String) -> bool: return d == "")
+	juego.niveles_bot = [1, 1, 1]
+	juego.semilla = 77
+	var pr := PartidaRed.new(juego, duenos)
+	juego.red = pr
+	juego.add_child(pr)
+	rama.add_child(juego)
+	juego.set_physics_process(false)
+	juego.set_process(false)
+	return juego
+
+
+func _partida(red_a: Node, red_b: Node) -> void:
+	print("Partida paso a paso a la par (anfitrión, invitado y un bot)")
+	Config.POR_EQUIPO = 1
+	Config.TURNO_SEGUNDOS = 12.0
+	Config.ARMAS_ACTIVAS = [true, true, true, true, true, true, true, true]
+	var duenos := ["1", str(red_b.mi_id()), ""]
+	var a := _juego(red_a.get_parent(), red_a, duenos)
+	var b := _juego(red_b.get_parent(), red_b, duenos)
+	revisar(a.huella() == b.huella(), "las dos islas y los insectos parten iguales")
+	var pr_a: PartidaRed = a.red
+	var pr_b: PartidaRed = b.red
+	# Cada persona, en su turno: camina, elige bazuca, carga y dispara.
+	var turnos_vistos := {}
+	var movio_invitado := false
+	var inicio_invitado := Vector3.ZERO
+	var reloj := 0.0
+	var tiro := 0
+	for k in 60 * 60:
+		var juegos := [a, b]
+		var quien: Juego = null
+		for j: Juego in juegos:
+			if j.me_toca():
+				quien = j
+		if quien != null and quien.partida.puede_atacar():
+			var yo := quien.partida.actual()
+			if not turnos_vistos.has(quien.activo):
+				turnos_vistos[quien.activo] = true
+				reloj = 0.0
+				tiro = 0
+				if quien == b:
+					inicio_invitado = yo.pos
+			reloj += PASO
+			quien.direccion_forzada = Vector2.UP if reloj < 1.0 else Vector2.ZERO
+			if reloj >= 1.2 and tiro == 0:
+				tiro = 1
+				quien.pedir(["arma", Armas.Arma.BAZUCA])
+				quien.pedir(["apretar"])
+			elif reloj >= 1.8 and tiro == 1:
+				tiro = 2
+				quien.pedir(["soltar"])
+		a._physics_process(PASO)
+		b._physics_process(PASO)
+		if b.me_toca() and b.partida.actual().pos.distance_to(inicio_invitado) > 1.0:
+			movio_invitado = true
+		await process_frame
+		if turnos_vistos.size() >= 3 and a.partida.fase == Partida.Fase.APUNTAR and a.activo == 0 \
+				and a.registro.lineas.size() > 6:
+			break
+	# El invitado se pone al día con todo lo que le llegó.
+	for k in 120:
+		await process_frame
+		b._physics_process(PASO)
+		if pr_b.pasos == pr_a.pasos:
+			break
+	revisar(pr_a.pasos > 300 and pr_b.pasos == pr_a.pasos, "el invitado dio los mismos pasos que el anfitrión (%d)" % pr_a.pasos)
+	revisar(movio_invitado, "el insecto del invitado caminó con su mando, en las dos pantallas")
+	var disparos_a := a.registro.lineas.filter(func(l: Dictionary) -> bool: return l.texto.contains("bazuca")).size()
+	revisar(disparos_a >= 1, "hubo disparos de bazuca (%d líneas en el historial)" % disparos_a)
+	revisar(a.huella() == b.huella() and pr_b.desfases == 0,
+		"las dos partidas calcularon exactamente lo mismo (huella igual, %d desfases)" % pr_b.desfases)
+	revisar(a.registro.lineas.map(func(l: Dictionary) -> String: return l.texto)
+		== b.registro.lineas.map(func(l: Dictionary) -> String: return l.texto),
+		"el historial es igual en las dos pantallas (%d líneas)" % a.registro.lineas.size())
+	var vidas_a := a.insectos.map(func(i) -> int: return i.vida)
+	var vidas_b := b.insectos.map(func(i) -> int: return i.vida)
+	revisar(vidas_a == vidas_b, "las vidas coinciden: %s" % [vidas_a])
+	a.queue_free()
+	b.queue_free()
+	await process_frame

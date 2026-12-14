@@ -8,6 +8,9 @@ Necesita **Godot 4.7.2** en Windows. Se instala una vez, desde una terminal: `wi
 - **Correr las pruebas automáticas:** doble clic en `PROBAR.bat` (demora unos minutos).
 - **Mirar el mapa grande:** doble clic en `VER_MAPA.bat`.
 - **Mirar una partida de puros bots:** doble clic en `VER_BOTS.bat`.
+- **Probar el juego en red (en prueba):** doble clic en `JUGAR_RED.bat`. Abre dos ventanas: el anfitrión y un invitado conectado a él, con un bot. Cada ventana juega solo sus turnos.
+  - Con un amigo, por una red local virtual (Tailscale o ZeroTier) o en la misma casa: tú abres `JUGAR_RED.bat anfitrion` y te sale tu dirección; tu amigo abre `JUGAR_RED.bat` seguido de esa dirección (por ejemplo `JUGAR_RED.bat 100.64.1.2`). Puerto 24680.
+  - Todavía no hay pantalla para armar la sala en red: parte una partida rápida (2 insectos al azar por jugador). Viene en la 0.6.
 
 ## Cómo se juega
 

@@ -12,10 +12,14 @@ La web obliga a cambiar el modo de dibujo a "Compatibilidad" (menos sombras y ef
 - El CI de GitHub arma el `.exe` en cada etiqueta, lo adjunta al Release y, si existe el secreto `BUTLER_API_KEY`, lo sube a itch.io con `butler`. Sin el secreto, ese paso se salta.
 - Los amigos usan la app de itch.io, que actualiza el juego sola.
 
-### 3. El anfitrión manda
-- Los invitados mandan solo sus acciones del turno (moverse, apuntar, disparar).
-- El anfitrión simula todo y manda a todos lo que pasó (bloques que cambian, insectos, daño, agua).
-- Nadie puede hacer trampa cambiando su copia, y todos ven lo mismo. Calcular en cada PC por separado es frágil: los cálculos tendrían que dar exactamente igual en todos.
+### 3. El anfitrión manda, todos calculan "a la par" (lockstep)
+**Decisión de la 0.5 (2026-12-14), cambia lo que decía el borrador:** en vez de mandar el estado entero (bloques, insectos, proyectiles, efectos), todos los computadores corren la misma simulación con los mismos mandos, como los juegos clásicos de gusanos.
+- `juego.paso(delta, mando)` es toda la simulación. No lee teclado ni cámara: lo que la persona hace llega en el `mando` (dirección, subir, giro, inclinación, punto de la mira, marca y rumbo del avión, y acciones como saltar, elegir arma, apretar y soltar el disparo).
+- `partida_red.gd`: el anfitrión da cada paso con el mando que corresponde (el suyo, el del invitado al que le toca, o nada si juega un bot) y se lo manda a todos. Los invitados dan los mismos pasos en el mismo orden.
+- Todo el azar sale de la semilla de la partida. Los efectos visuales usan azar propio, que no cambia nada del juego.
+- Cada 60 pasos el anfitrión manda una "huella" (`juego.huella()`); si un invitado saca otra, queda anotado como desincronizado.
+- Ventajas: se manda muy poco, y explosiones, sonidos y avisos salen solos en cada pantalla. El que juega ve su insecto con el retraso de ida y vuelta al anfitrión; su cámara y su mira responden al instante.
+- Riesgo: que algo de la simulación dependa de cada pantalla. La prueba `probar_red.gd` lo vigila: dos partidas conectadas deben terminar con la misma huella, el mismo historial y las mismas vidas.
 
 ### 4. Una sola lógica, tuberías intercambiables
 - Todo va por la red de alto nivel de Godot (`MultiplayerAPI`, RPC) sobre un `MultiplayerPeer`.

@@ -35,6 +35,7 @@ var veneno := 0              # turnos de veneno que le quedan
 var pegado := false          # en su próximo turno no camina ni salta
 var encandilado := false     # su próximo turno es más corto
 var resultado_habilidad := {}  # lo que hizo su última habilidad, para avisarlo
+var mirada := 0.0             # hacia dónde mira (ángulo); la simulación lo lleva, la vista lo sigue
 var _altura_salida := 0.0  # desde dónde empezó a caer
 
 

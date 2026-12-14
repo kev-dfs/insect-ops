@@ -68,6 +68,15 @@ var abanderado: Insecto       # el insecto que celebra junto a ella
 var espera_final := 0.0
 var _giro_conquista := 0.0
 var _objetivo_bot := Vector3.ZERO
+## Lo que la simulación sabe de la persona que juega: hacia dónde apunta su mira. Lo llena el mando
+## de cada paso (ver `paso`), así la partida no depende de la cámara de cada pantalla (juego en red).
+var punto_mira := Vector3.ZERO
+## En red, las acciones (saltar, disparar, elegir arma…) no se hacen al tiro: van en el próximo mando.
+## null: partida local, todo se hace en el momento.
+var red: Node = null
+var _acciones: Array = []
+var semilla := -1             # la de la partida; -1: al azar
+var direccion_forzada := Vector2.ZERO   # camina sola hacia acá (pruebas y tutorial)
 var _pausa: Control
 var _panel_final: Control
 var viendo_mapa := false
@@ -163,7 +172,7 @@ func _ready() -> void:
 			carpeta = a.trim_prefix("--captura=")
 	capturando = carpeta != ""
 	_crear_paneles()
-	nueva_partida(12345 if capturando else randi(), tipos_elegidos.duplicate())
+	nueva_partida(12345 if capturando else (semilla if semilla >= 0 else randi()), tipos_elegidos.duplicate())
 	if capturando:
 		var recorrido := Recorrido.new()
 		add_child(recorrido)
@@ -174,6 +183,9 @@ func _ready() -> void:
 func nueva_partida(semilla: int, tipos: Array = []) -> void:
 	Bitacora.contexto = "armando la partida (semilla %d)" % semilla
 	mapa.generar(semilla)
+	# Todo el azar de la partida sale de la semilla: así, en red, cada computador calcula lo mismo.
+	_azar.seed = semilla
+	bot.azar.seed = semilla
 	Bitacora.anotar("Mapa: semilla %d, %s, %d de lado" % [semilla, Mapa.Estilo.keys()[mapa.estilo], Config.ANCHO])
 	for v in vistas:
 		v.queue_free()
@@ -216,7 +228,8 @@ func nueva_partida(semilla: int, tipos: Array = []) -> void:
 		insectos.append(i)
 		var v := InsectoVista.new(i)
 		# Todos parten mirando al centro de la isla.
-		v.cuerpo.rotation.y = _giro_hacia(Vector3(Config.ANCHO / 2.0, 0, Config.ANCHO / 2.0) - i.pos)
+		i.mirada = _giro_hacia(Vector3(Config.ANCHO / 2.0, 0, Config.ANCHO / 2.0) - i.pos)
+		v.cuerpo.rotation.y = i.mirada
 		add_child(v)
 		vistas.append(v)
 	_radar.insectos = insectos
@@ -245,7 +258,7 @@ func _seguir_turno() -> void:
 	registro.turno(reloj_partida, partida.actual())
 	AvisosNuevos.al_empezar_turno(self)   # veneno, pegado y encandilado
 	_turnos += 1
-	giro = vistas[activo].cuerpo.rotation.y
+	giro = insectos[activo].mirada
 	inclinacion = -0.15
 	carga = -1.0
 	viendo_mapa = false
@@ -337,6 +350,48 @@ func frente_en_suelo() -> Vector2:
 
 
 func _physics_process(delta: float) -> void:
+	if red != null:
+		red.paso_de_red(delta)   # en red, el paso lo da partida_red.gd cuando llega el mando
+	else:
+		paso(delta, mando_local(delta))
+
+
+## Lo que la persona de esta pantalla quiere hacer en este paso: hacia dónde moverse, hacia dónde
+## apunta y lo que apretó. Lee teclado y cámara; la simulación (`paso`) no los lee nunca.
+func mando_local(delta: float) -> Dictionary:
+	var mando := {"giro": giro, "inclinacion": inclinacion, "direccion": Vector2.ZERO, "subir": 0.0,
+		"marca": _marca, "rumbo": _rumbo_aereo, "acciones": _acciones}
+	_acciones = []
+	if partida == null or partida.fase == Partida.Fase.FIN:
+		return mando
+	var yo := partida.actual()
+	if apuntando_aereo():
+		var avance := frente_en_suelo() * (_tecla(KEY_W) - _tecla(KEY_S))
+		var costado := Vector2(cos(giro), -sin(giro)) * (_tecla(KEY_D) - _tecla(KEY_A))
+		_mover_marca((avance + costado) * 14.0 * delta)
+		mando.marca = _marca
+	elif partida.puede_moverse() and not viendo_mapa and aereo.is_empty() and chorro.is_empty():
+		var x := _tecla(KEY_D) - _tecla(KEY_A)
+		var y := _tecla(KEY_W) - _tecla(KEY_S)
+		var derecha := Vector2(cos(giro), -sin(giro))
+		if yo.gran_salto:
+			y = 1.0 - _tecla(KEY_S)   # salta hacia adelante; S lo frena
+		if yo.volando > 0.0:
+			# Vuela hacia donde mira; con Espacio sube.
+			mando.direccion = frente_en_suelo() * y * cos(inclinacion) + derecha * x
+			mando.subir = y * sin(inclinacion) + _tecla(KEY_SPACE)
+		else:
+			mando.direccion = (frente_en_suelo() * y + derecha * x).limit_length(1.0)
+	if direccion_forzada != Vector2.ZERO and partida.puede_moverse():
+		mando.direccion = direccion_forzada
+	if partida.puede_atacar() and not es_turno_bot():
+		mando.mira = objetivo()
+	return mando
+
+
+## Un paso de la partida. Todo lo que cambia el juego pasa aquí, con lo que trae `mando`
+## (ver `mando_local`); en red, todos los computadores dan los mismos pasos con los mismos mandos.
+func paso(delta: float, mando: Dictionary) -> void:
 	if partida.fase != Partida.Fase.FIN:
 		reloj_partida += delta
 		# Un aviso cuando falta un minuto (o la mitad, si el plazo es corto).
@@ -352,22 +407,16 @@ func _physics_process(delta: float) -> void:
 		var orden := _jugar_bot(delta)
 		direccion = orden.get("direccion", Vector2.ZERO)
 		subir = orden.get("subir", 0.0)
-	elif apuntando_aereo():
-		var avance := frente_en_suelo() * (_tecla(KEY_W) - _tecla(KEY_S))
-		var costado := Vector2(cos(giro), -sin(giro)) * (_tecla(KEY_D) - _tecla(KEY_A))
-		_mover_marca((avance + costado) * 14.0 * delta)
-	elif partida.puede_moverse() and not viendo_mapa and aereo.is_empty() and chorro.is_empty():
-		var x := _tecla(KEY_D) - _tecla(KEY_A)
-		var y := _tecla(KEY_W) - _tecla(KEY_S)
-		var derecha := Vector2(cos(giro), -sin(giro))
-		if yo.gran_salto:
-			y = 1.0 - _tecla(KEY_S)   # salta hacia adelante; S lo frena
-		if yo.volando > 0.0:
-			# Vuela hacia donde mira; con Espacio sube.
-			direccion = frente_en_suelo() * y * cos(inclinacion) + derecha * x
-			subir = y * sin(inclinacion) + _tecla(KEY_SPACE)
-		else:
-			direccion = (frente_en_suelo() * y + derecha * x).limit_length(1.0)
+	elif not mando.is_empty():
+		giro = mando.giro
+		inclinacion = mando.inclinacion
+		_marca = mando.marca
+		_rumbo_aereo = mando.rumbo
+		punto_mira = mando.get("mira", punto_mira)
+		for a: Array in mando.acciones:
+			accion(a)
+		direccion = mando.direccion
+		subir = mando.subir
 	for k in insectos.size():
 		var i := insectos[k]
 		if not i.vivo and not i.por_explotar:
@@ -378,6 +427,13 @@ func _physics_process(delta: float) -> void:
 		var festeja := i == abanderado and conquista != null and conquista.tiempo > Conquista.SUBE
 		var dano := i.avanzar(delta, mapa, direccion if es_activo else Vector2.ZERO,
 			(es_activo and _quiere_saltar) or festeja, subir if es_activo else 0.0)
+		# Hacia dónde mira: hacia donde camina, cava o apunta.
+		if Vector2(i.vel.x, i.vel.z).length() > 0.1:
+			i.mirada = _giro_hacia(i.vel)
+		elif not i.tunel.is_empty():
+			i.mirada = _giro_hacia(i.tunel[0].destino - i.pos)
+		elif es_activo and partida.puede_moverse():
+			i.mirada = giro
 		if dano > 0:
 			_mostrar_dano(i, dano)
 			registro.dano_solo(reloj_partida, i, dano, "caida", "%s perdió %d de vida al caer" % [registro.nombre(i), dano])
@@ -615,7 +671,7 @@ func _caer_tnt(delta: float) -> void:
 
 # Dónde quedaría la TNT de la persona, según hacia dónde mira la mira.
 func _lugar_tnt() -> Variant:
-	return Armas.lugar_tnt(mapa, insectos, _boca(), objetivo() - _boca())
+	return Armas.lugar_tnt(mapa, insectos, _boca(), punto_mira - _boca())
 
 
 func _dejar_tnt(celda: Vector3i) -> void:
@@ -680,14 +736,7 @@ func _process(delta: float) -> void:
 		var i := insectos[k]
 		var camina := Vector2(i.vel.x, i.vel.z).length() > 0.1
 		vistas[k].actualizar(delta, camina, viendo_mapa, k == activo)
-		var destino := vistas[k].cuerpo.rotation.y
-		if camina:
-			destino = _giro_hacia(i.vel)
-		elif not i.tunel.is_empty():
-			destino = _giro_hacia(i.tunel[0].destino - i.pos)
-		elif k == activo and not viendo_mapa and partida.puede_moverse():
-			destino = giro
-		vistas[k].cuerpo.rotation.y = lerp_angle(vistas[k].cuerpo.rotation.y, destino, 1.0 - exp(-12.0 * delta))
+		vistas[k].cuerpo.rotation.y = lerp_angle(vistas[k].cuerpo.rotation.y, i.mirada, 1.0 - exp(-12.0 * delta))
 		var armado := k == activo and partida.fase in [Partida.Fase.APUNTAR, Partida.Fase.DISPARO]
 		vistas[k].mostrar_arma(arma if armado else -1, inclinacion)
 	if viendo_mapa:
@@ -836,7 +885,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 		if evento is InputEventKey and evento.pressed and evento.physical_keycode == KEY_R:
 			_jugar_otra_vez()
 		return
-	if es_turno_bot() and not viendo_mapa:
+	if not me_toca() and not viendo_mapa:
 		if not (evento is InputEventKey and evento.pressed and evento.physical_keycode == KEY_M):
 			return
 	if evento is InputEventMouseMotion and (capturado or capturando):
@@ -851,14 +900,15 @@ func _unhandled_input(evento: InputEvent) -> void:
 			inclinacion = clampf(inclinacion - evento.relative.y * SENSIBILIDAD, -1.1, 1.0)
 	elif evento is InputEventMouseButton and not evento.pressed:
 		if evento.button_index == MOUSE_BUTTON_LEFT and carga >= 0.0:
-			_soltar_bazuca()
+			pedir(["soltar"])
 	elif evento is InputEventMouseButton:
 		if not capturado and not capturando:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED  # el primer clic solo toma el mouse
 			return
 		match evento.button_index:
 			MOUSE_BUTTON_LEFT:
-				_apretar_disparo()
+				if not viendo_mapa:
+					pedir(["apretar"])
 			MOUSE_BUTTON_RIGHT:
 				if apuntando_aereo():
 					_rumbo_aereo += PI / 4.0
@@ -868,45 +918,46 @@ func _unhandled_input(evento: InputEvent) -> void:
 				elif apuntando_aereo():
 					_rumbo_aereo += GIRO_AEREO_RUEDA
 				else:
-					_rotar_arma(-1)
+					pedir(["rotar", -1])
 			MOUSE_BUTTON_WHEEL_DOWN:
 				if viendo_mapa:
 					lejania = minf(lejania + Config.ANCHO * 0.08, Config.ANCHO * 2.0)
 				elif apuntando_aereo():
 					_rumbo_aereo -= GIRO_AEREO_RUEDA
 				else:
-					_rotar_arma(1)
+					pedir(["rotar", 1])
 	elif evento is InputEventKey and evento.pressed and not evento.echo:
 		match evento.physical_keycode:
 			KEY_SPACE:
 				if not viendo_mapa and partida.puede_moverse() and not apuntando_aereo():
-					_quiere_saltar = true
+					pedir(["saltar"])
 			KEY_Q:
 				if not viendo_mapa and carga < 0.0:
-					_usar_habilidad()
+					pedir(["habilidad"])
 			KEY_ENTER, KEY_KP_ENTER:
-				_pasar()
+				pedir(["pasar"])
 			KEY_M:
 				viendo_mapa = not viendo_mapa
-				carga = -1.0
+				if carga >= 0.0:
+					pedir(["cancelar"])
 			KEY_1:
-				_elegir_arma(Armas.Arma.BAZUCA)
+				pedir(["arma", Armas.Arma.BAZUCA])
 			KEY_2:
-				_elegir_arma(Armas.Arma.METRALLETA)
+				pedir(["arma", Armas.Arma.METRALLETA])
 			KEY_3:
-				_elegir_arma(Armas.Arma.TNT)
+				pedir(["arma", Armas.Arma.TNT])
 			KEY_4:
-				_elegir_arma(Armas.Arma.GRANADA)
+				pedir(["arma", Armas.Arma.GRANADA])
 			KEY_5:
-				_elegir_arma(Armas.Arma.ESCOPETA)
+				pedir(["arma", Armas.Arma.ESCOPETA])
 			KEY_6:
-				_elegir_arma(Armas.Arma.MINA)
+				pedir(["arma", Armas.Arma.MINA])
 			KEY_7:
-				_elegir_arma(Armas.Arma.LANZALLAMAS)
+				pedir(["arma", Armas.Arma.LANZALLAMAS])
 			KEY_8:
-				_elegir_arma(Armas.Arma.AEREO)
+				pedir(["arma", Armas.Arma.AEREO])
 			KEY_F:
-				_elegir_arma(Armas.Arma.CUERPO)
+				pedir(["arma", Armas.Arma.CUERPO])
 
 
 # Tab abre el selector; con él abierto, Esc o Tab lo cierran y las teclas de arma eligen.
@@ -932,10 +983,57 @@ func _entrada_selector(evento: InputEvent) -> bool:
 		return true
 	var por_tecla := {KEY_1: 0, KEY_2: 1, KEY_3: 2, KEY_4: 3, KEY_5: 4, KEY_6: 5, KEY_7: 6, KEY_8: 7, KEY_F: 8}
 	if por_tecla.has(tecla):
-		_elegir_arma(por_tecla[tecla])
+		pedir(["arma", por_tecla[tecla]])
 		selector.cerrar()
 		return true
 	return false
+
+
+## Un número que resume la partida (insectos, turno, agua y bloques). En red, si dos computadores
+## sacan números distintos en el mismo paso, calcularon algo distinto.
+func huella() -> int:
+	var datos := [partida.activo, partida.fase, mapa.nivel_agua, hash(mapa.bloques), mapa.fuego.size()]
+	for i in insectos:
+		datos.append([i.pos.snapped(Vector3.ONE * 0.001), i.vida, i.vivo])
+	return hash(datos)
+
+
+## ¿Esta pantalla controla el turno de ahora? (No, si juega un bot o, en red, otra persona.)
+func me_toca() -> bool:
+	return not es_turno_bot() and (red == null or red.me_toca())
+
+
+## Lo que pide la persona de esta pantalla (saltar, disparar, elegir arma…). En una partida local se hace
+## al tiro; en red se guarda para el próximo mando, y lo hacen todos los computadores en el mismo paso.
+func pedir(a: Array) -> void:
+	if red != null and not red.me_toca():
+		return   # en red, solo pide quien juega
+	if red == null:
+		accion(a)
+	else:
+		_acciones.append(a)
+
+
+## Hace una acción de la persona que juega. Es parte de la simulación: no mira teclado ni cámara.
+func accion(a: Array) -> void:
+	match a[0]:
+		"saltar":
+			_quiere_saltar = true
+		"habilidad":
+			_usar_habilidad()
+		"pasar":
+			_pasar()
+		"arma":
+			_elegir_arma(a[1])
+		"rotar":
+			_rotar_arma(a[1])
+		"apretar":
+			_apretar_disparo()
+		"soltar":
+			if carga >= 0.0:
+				_soltar_bazuca()
+		"cancelar":
+			carga = -1.0
 
 
 func _usar_habilidad() -> void:
@@ -1010,7 +1108,7 @@ func _ocupado() -> bool:
 
 
 func _apretar_disparo() -> void:
-	if viendo_mapa or not partida.puede_atacar() or not partida.actual().tunel.is_empty() or _ocupado():
+	if not partida.puede_atacar() or not partida.actual().tunel.is_empty() or _ocupado():
 		return
 	match arma:
 		Armas.Arma.BAZUCA, Armas.Arma.GRANADA:
@@ -1033,9 +1131,9 @@ func _apretar_disparo() -> void:
 				partida.gastar(arma)
 				_dejar_mina(celda)
 		Armas.Arma.ESCOPETA:
-			_tirar_escopeta(objetivo())
+			_tirar_escopeta(punto_mira)
 		Armas.Arma.LANZALLAMAS:
-			var hacia := objetivo() - _boca()
+			var hacia := punto_mira - _boca()
 			if partida.atacar():
 				partida.gastar(arma)
 				_lanzar_llamas(hacia)
@@ -1102,7 +1200,7 @@ func _avanzar_chorro(delta: float) -> void:
 	var origen := _boca()
 	if es_turno_bot() and bot.rival != null and bot.rival.vivo:
 		_objetivo_bot = bot.rival.caja().get_center()   # el bot sigue a su blanco
-	var apunta := _objetivo_bot if es_turno_bot() else objetivo()
+	var apunta := _objetivo_bot if es_turno_bot() else punto_mira
 	var direccion := (apunta - origen).normalized()
 	if direccion == Vector3.ZERO:
 		direccion = Vector3(frente_en_suelo().x, 0, frente_en_suelo().y)
@@ -1531,7 +1629,7 @@ func _avanzar_armas(delta: float) -> void:
 		return
 	var tirador := partida.actual()
 	for n in rafaga.avanzar(delta):
-		var apunta := _objetivo_bot if es_turno_bot() else objetivo()
+		var apunta := _objetivo_bot if es_turno_bot() else punto_mira
 		var direccion := Armas.dispersar(apunta - _boca(), _azar)
 		var res := Armas.bala(mapa, insectos, tirador, _boca(), direccion)
 		Sonidos.tocar("bala")
@@ -1747,7 +1845,7 @@ func _crear_pantalla() -> void:
 	capa_armas.layer = 2
 	add_child(capa_armas)
 	capa_armas.add_child(selector)
-	selector.elegida.connect(_elegir_arma)
+	selector.elegida.connect(func(k: int) -> void: pedir(["arma", k]))
 
 
 func _crear_paneles() -> void:
@@ -1845,6 +1943,9 @@ func _pausar(si: bool) -> void:
 
 
 func _jugar_otra_vez() -> void:
+	if red != null:
+		_avisar("En red, la revancha se arma desde la sala (pronto)")
+		return
 	nueva_partida(randi(), tipos_elegidos.duplicate())
 
 
