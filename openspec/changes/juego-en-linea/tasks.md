@@ -1,23 +1,32 @@
 ## 0. Decisiones del dueño
 
-- [ ] 0.1 Plataformas: PC, Mac, navegador, celular
-- [ ] 0.2 Dónde se publica (Steam, itch.io…) y servicio de salas
-- [ ] 0.3 Presupuesto para servidor
-- [ ] 0.4 Personas y bots mezclados; máximo de jugadores en línea
+- [x] 0.1 Plataforma: PC (Windows), destino Steam; itch.io para pruebas
+- [x] 0.2 Sin servidor propio: Steam pone salas e invitaciones
+- [ ] 0.3 Personas y bots mezclados; máximo de jugadores en línea
 
-## 1. Portabilidad
+## 1. Versión 0.4: exportar
 
-- [ ] 1.1 Exportar a `.exe` para Windows y subirlo en cada versión
-- [ ] 1.2 Probar el modo de dibujo "Compatibilidad" para navegador
+- [ ] 1.1 `export_presets.cfg` para Windows (Forward+, ícono, versión)
+- [ ] 1.2 CI: armar el `.exe` en cada etiqueta y adjuntarlo al Release
+- [ ] 1.3 CI: subir a itch.io con `butler` si existe `BUTLER_API_KEY`
+- [ ] 1.4 Guía para crear la cuenta y la página de itch.io
 
-## 2. Base para jugar en red
+## 2. Versión 0.5: base de red
 
-- [ ] 2.1 Separar lo que decide el anfitrión de lo que se dibuja
-- [ ] 2.2 Partida entre dos ventanas en el mismo computador
+- [ ] 2.1 `red.gd`: crear y unirse a una partida con ENet; cambiar de tubería sin tocar el juego
+- [ ] 2.2 La Sala en línea: acciones como mensajes validados por el anfitrión
+- [ ] 2.3 Separar lo que decide el anfitrión de lo que se dibuja en `juego.gd`
+- [ ] 2.4 Partida entre dos ventanas en el mismo PC
 
-## 3. Salas en línea
+## 3. Versión 0.6: pruebas con amigos
 
-- [ ] 3.1 Crear sala con nombre, código y clave (cifrada)
-- [ ] 3.2 Entrar con código y clave, o desde la lista de salas abiertas
-- [ ] 3.3 El anfitrión fija las reglas; votación de mapa; echar a alguien
-- [ ] 3.4 Desconexión: lo reemplaza un bot y puede volver
+- [ ] 3.1 Pantalla "Jugar en línea": crear o unirse con dirección y puerto
+- [ ] 3.2 Reglas de solo lectura para invitados y votación de mapa en pantalla
+- [ ] 3.3 Guía de red local virtual (Tailscale o ZeroTier)
+
+## 4. Versión 0.7: Steam
+
+- [ ] 4.1 Registrar el juego (Steam Direct) y App ID propio
+- [ ] 4.2 GodotSteam y `SteamMultiplayerPeer`
+- [ ] 4.3 Salas e invitaciones de Steam
+- [ ] 4.4 Desconexión: lo reemplaza un bot y puede volver
