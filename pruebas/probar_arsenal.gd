@@ -279,6 +279,14 @@ func _selector() -> void:
 	var juego := _plana()
 	juego._dibujar_barra_armas(false)
 	revisar(juego.selector._indicador.visible and not juego.selector.abierto(), "abajo se ve el arma elegida")
+	# El ataque sin arma tiene descripción para los 8 insectos (antes fallaba con los nuevos).
+	var textos := []
+	for tipo in Config.NOMBRES.size():
+		juego.selector._tipo = tipo
+		juego.selector._describir(juego.selector.CASILLAS - 1)
+		textos.append(juego.selector._descripcion.text)
+	revisar(textos.all(func(t: String) -> bool: return t.contains("de daño")),
+		"el ataque sin arma se describe para los 8 insectos (%s)" % textos[5])
 	_tecla(juego, KEY_TAB)
 	_tecla(juego, KEY_TAB, false)
 	revisar(juego.selector.abierto(), "un toque de Tab lo deja abierto")

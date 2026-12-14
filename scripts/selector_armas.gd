@@ -25,8 +25,11 @@ const DESCRIPCIONES := [
 	"Chorro de fuego de 3 segundos hasta 5 bloques. Quema, empuja suave y prende la madera.",
 	"Un avión suelta 5 bombas en línea. Eliges el punto y desde dónde viene.",
 ]
-const CUERPO := ["Alcanza hasta 4 bloques más abajo. 30 de daño.", "15 de daño y lo lanza lejos: sirve para botarlo al agua.",
-	"35 de daño: el golpe que más quita.", "25 de daño; lo levanta y lo tira hacia atrás."]
+## Lo que hace el ataque sin arma de cada insecto (el daño sale de Config.ATAQUE_DANO).
+const EFECTO_CUERPO := ["Alcanza hasta 4 bloques más abajo.", "Lo lanza lejos: sirve para botarlo al agua.",
+	"El golpe que más quita.", "Lo levanta y lo tira hacia atrás.", "Triza los bloques que tiene alrededor.",
+	"Lo envenena: pierde vida al empezar sus próximos 3 turnos.", "Lo deja pegado en su próximo turno.",
+	"Prende la madera cerca del rival."]
 const MANTENER := 0.25                 # segundos de Tab para que cuente como mantenido
 
 var _ventana := CenterContainer.new()
@@ -128,7 +131,8 @@ func _elegir(k: int) -> void:
 
 
 func _describir(k: int) -> void:
-	var texto: String = CUERPO[_tipo] if k == CASILLAS - 1 else DESCRIPCIONES[k]
+	var texto: String = DESCRIPCIONES[k] if k < CASILLAS - 1 \
+		else "%d de daño. %s" % [Config.ATAQUE_DANO[_tipo], EFECTO_CUERPO[_tipo]]
 	var nombre: String = Config.NOMBRES_ATAQUE[_tipo] if k == CASILLAS - 1 else NOMBRES[k]
 	if k < _disponibles.size() and not _disponibles[k]:
 		texto = "No te quedan usos, o no se eligió para esta partida."
