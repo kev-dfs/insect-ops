@@ -6,6 +6,7 @@ Juego 3D por turnos en el que **insectos de 2 a 8 jugadores** se enfrentan en un
 - **Plataforma:** Windows (los atajos `.bat` asumen Windows; el código en sí es multiplataforma).
 - **Arte y sonido:** todo generado por código (texturas pixeladas, modelos de cubos y efectos de sonido). El proyecto no tiene archivos de imagen ni de audio.
 - **Nombre:** "Bichos" es provisorio.
+- **Versión actual:** 0.1.0 (se ve abajo en el menú principal). Historial en [CHANGELOG.md](CHANGELOG.md).
 
 > Este archivo es para quien va a **instalar, ejecutar o modificar** el proyecto. El reglamento completo para jugadores (tablas de daño, materiales, controles) está en [LEEME.md](LEEME.md).
 
@@ -24,6 +25,7 @@ Juego 3D por turnos en el que **insectos de 2 a 8 jugadores** se enfrentan en un
 9. [Especificaciones con OpenSpec](#9-especificaciones-con-openspec)
 10. [Problemas comunes](#10-problemas-comunes)
 11. [Estado y pendientes](#11-estado-y-pendientes)
+12. [Versiones](#12-versiones)
 
 ---
 
@@ -159,6 +161,7 @@ insect-ops/
 ├── JUGAR.bat · PROBAR.bat · VER_BOTS.bat · VER_MAPA.bat
 ├── LEEME.md               Reglamento para jugadores
 ├── README.md              Este archivo
+├── CHANGELOG.md           Qué cambió en cada versión
 ├── scripts/               Todo el código del juego (GDScript)
 ├── pruebas/               Pruebas automáticas (sin ventana)
 ├── vista_mapa/            Capturas que genera el visor de mapa (ignoradas por git)
@@ -274,3 +277,39 @@ Prototipo jugable con 4 insectos, 8 armas, 8 materiales, 6 tipos de mapa, bots e
 **Por validar (en `openspec/changes/*/tasks.md`):** que el dueño pruebe armas, materiales, agua que sube, alcances, sonidos, historial y terreno; actualizar `LEEME.md` y jugar una partida completa del cambio `partidas-grandes`.
 
 **Para otra versión:** cuatro insectos más (Termita, Abeja, Araña, Luciérnaga), velocidad del mouse configurable, viento, juego en línea, y arte y sonidos definitivos.
+
+## 12. Versiones
+
+Se usa **versionado semántico** (`MAYOR.MENOR.PARCHE`, ver [semver.org](https://semver.org/lang/es/)), adaptado a un juego:
+
+| Parte | Cuándo sube | Ejemplos en Bichos |
+|---|---|---|
+| **MAYOR** (`1.0.0`) | Cambio grande que rompe lo anterior: partidas guardadas o juego en línea incompatibles, rehacer las reglas. `1.0.0` es la primera versión "terminada". | Lanzamiento público; juego en línea. |
+| **MENOR** (`0.2.0`) | Algo nuevo que se nota al jugar. Normalmente, un cambio de `openspec/changes/` terminado. | Un insecto nuevo, un arma, un tipo de mapa, viento. |
+| **PARCHE** (`0.1.1`) | Arreglos y ajustes de balance, sin contenido nuevo. | Corregir un choque con bloques; bajar el daño de la bazuca. |
+
+Mientras la versión empiece con **0.**, el juego es un prototipo y cualquier cosa puede cambiar.
+
+Para versiones de prueba antes de una entrega se puede agregar un sufijo: `0.2.0-alfa.1`, `0.2.0-beta.1`, `0.2.0-rc.1` (rc = candidata final).
+
+### Cómo publicar una versión
+
+1. Mientras trabajas, anota cada cambio en `CHANGELOG.md`, bajo **[Sin publicar]**.
+2. Al cerrar la versión, cambia **[Sin publicar]** por el número y la fecha (deja un **[Sin publicar]** vacío arriba) y actualiza los enlaces del final.
+3. Cambia `config/version` en `project.godot`. Es el único lugar del código donde está el número; el menú lo lee de ahí.
+4. Corre `PROBAR.bat` y juega una partida.
+5. Haz commit y marca la versión con una etiqueta de git:
+
+```powershell
+git commit -am "Versión 0.2.0"
+```
+
+```powershell
+git tag -a v0.2.0 -m "Versión 0.2.0"
+```
+
+```powershell
+git push origin main --follow-tags
+```
+
+6. Opcional: en GitHub, en **Releases → Draft a new release**, elige la etiqueta y pega lo del CHANGELOG. Ahí se puede adjuntar un ejecutable exportado del juego.

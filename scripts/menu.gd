@@ -169,6 +169,8 @@ func _inicio() -> void:
 	opciones.add_child(_boton("nueva", "Nueva partida", _jugadores, 30))
 	opciones.add_child(_boton("ajustes", "Ajustes", _ver_ajustes, 24))
 	opciones.add_child(_boton("salir", "Salir", func() -> void: get_tree().quit(), 24))
+	# La versión se cambia en project.godot (ver CHANGELOG.md).
+	opciones.add_child(_texto("v" + str(ProjectSettings.get_setting("application/config/version", "")), 14, Color(0.6, 0.63, 0.68)))
 
 
 # Con qué parte la partida rápida.
