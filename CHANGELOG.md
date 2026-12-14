@@ -4,6 +4,8 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+## [0.8.0] - 2026-12-14
+
 ### Agregado
 
 - Botón **En línea** en el menú: "Crear partida" deja tu juego esperando y "Unirse" se conecta a la dirección que escribas, con o sin puerto (sirve la de playit.gg para jugar entre casas distintas sin tocar el router). Pueden entrar varios, hasta 8 personas en total, y el que creó la partida aprieta "¡Empezar!" cuando están todos. La espera tiene "Volver al menú" (o Esc).
@@ -127,7 +129,8 @@ Primera versión numerada del prototipo, todavía con el nombre provisorio "Bich
 - Radar, marcador, historial de la partida (H), sonido con volumen y pausa.
 - Versión visible en el menú principal.
 
-[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.7.0...HEAD
+[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/kev-dfs/insect-ops/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/kev-dfs/insect-ops/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/kev-dfs/insect-ops/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/kev-dfs/insect-ops/compare/v0.4.0...v0.5.0
