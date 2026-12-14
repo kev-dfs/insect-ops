@@ -4,6 +4,8 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+## [0.7.0] - 2026-12-14
+
 ### Cambiado
 
 - Pantalla de juego más despejada (la parte tapada baja de cerca del 19 % a cerca del 8 %): el radar es más chico (150 px) y semitransparente, salvo al apuntar; la tarjeta del insecto va en una fila, con la tecla Q a la derecha que se apaga al usar la habilidad, y el nombre de la habilidad solo en los 2 primeros turnos de cada insecto; el marcador lleva el tiempo y el agua en una línea.
@@ -121,7 +123,8 @@ Primera versión numerada del prototipo, todavía con el nombre provisorio "Bich
 - Radar, marcador, historial de la partida (H), sonido con volumen y pausa.
 - Versión visible en el menú principal.
 
-[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.6.0...HEAD
+[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/kev-dfs/insect-ops/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/kev-dfs/insect-ops/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/kev-dfs/insect-ops/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/kev-dfs/insect-ops/compare/v0.3.0...v0.4.0
