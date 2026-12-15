@@ -192,6 +192,7 @@ func _preparar_objetivo(o: Dictionary) -> void:
 			if c.x >= 0:
 				_construir(c, 2, 2, o.get("material", Mapa.TIERRA))
 				_marcar(o.get("nombre", "hormiguero").to_upper(), Estilo.AMARILLO, Vector3(c.x + 1, mapa.altura(c.x, c.y) + 2.4, c.y + 1))
+				juego.bot.estructura = bloques.duplicate()   # los bots también van por el hormiguero
 		"destruir":
 			var cuantos: int = o.get("cuantos", 3)
 			for k in cuantos:

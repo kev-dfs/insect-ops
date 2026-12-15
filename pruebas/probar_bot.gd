@@ -23,6 +23,7 @@ func _correr_todo() -> void:
 	# Las pruebas del bot miran bazuca, metralleta y TNT; las armas nuevas se prueban en probar_arsenal.gd.
 	Config.ARMAS_ACTIVAS = [true, true, true]
 	_decisiones()
+	_hormiguero()
 	_niveles()
 	_habilidades()
 	_caminata()
@@ -114,6 +115,43 @@ func _decisiones() -> void:
 	orden = _turno(_bot(0), yo, m, [rival, yo])
 	revisar(orden.has("bazuca"), "rival detrás de un muro: bazuca por arriba")
 	revisar(orden.segundos < 20.0, "decide a tiempo (%.1f s)" % orden.segundos)
+
+
+# Historia: el bot elige entre el hormiguero que defiendes y tus insectos.
+func _hormiguero() -> void:
+	print("El bot y el hormiguero")
+	var m := _llano()
+	var hormiguero: Array[Vector3i] = []
+	for x in [20, 21]:
+		for z in [10, 11]:
+			for y in [1, 2]:
+				var c := Vector3i(x, y, z)
+				m.poner(c, Mapa.TIERRA)
+				hormiguero.append(c)
+	var yo := _en(8.5, 10.5, 1)
+	var lejano := _en(8.5, 27.5, 0)   # tu insecto, lejos y fuera de tiro
+	var b := _bot(1)
+	b.estructura = hormiguero
+	var orden := _turno(b, yo, m, [lejano, yo])
+	var impacto: Variant = _caida(m, yo, orden.get("bazuca", Vector3.ZERO), [lejano, yo]) if orden.has("bazuca") else null
+	revisar(orden.has("bazuca") and impacto != null and (impacto as Vector3).distance_to(Vector3(21, 1.5, 11)) < 3.5,
+		"sin rivales a tiro, le dispara al hormiguero (cae a %s)" % str(impacto))
+	# Con un insecto tuyo débil a tiro, prefiere dejarlo fuera.
+	var debil := _en(14.5, 10.5, 0)
+	debil.vida = 20
+	yo = _en(8.5, 10.5, 1)
+	b = _bot(1)
+	b.estructura = hormiguero
+	orden = _turno(b, yo, m, [debil, lejano, yo])
+	impacto = _caida(m, yo, orden.get("bazuca", Vector3.ZERO), [debil, lejano, yo]) if orden.has("bazuca") else null
+	revisar(orden.has("metralleta") or (impacto != null and (impacto as Vector3).distance_to(debil.pos) < 2.5),
+		"con un insecto débil a tiro, va por el insecto")
+	# Valor: romper el hormiguero entero vale más que un rasguño.
+	revisar(b.valor_estructura(Vector3(21, 1.5, 11), m, Config.BAZUCA_CRATER, Config.BAZUCA_DANO) >= 4 * Bot.VALOR_BLOQUE,
+		"un bazucazo al centro rompe varios bloques del hormiguero")
+	var sin := _bot(1)
+	revisar(sin.valor_estructura(Vector3(21, 1.5, 11), m, Config.BAZUCA_CRATER, Config.BAZUCA_DANO) == 0.0,
+		"fuera de la historia (sin estructura) no cambia nada")
 
 
 # Cuánto daño esperan hacer 12 tiros por encima de un muro, en cada nivel.

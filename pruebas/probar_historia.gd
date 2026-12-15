@@ -213,6 +213,7 @@ func _mision_1_3() -> void:
 	var j = p.juego
 	m._dialogo.cerrar()
 	revisar(m.bloques.size() == 8 and m.en_pie() == 8, "hay un hormiguero de 8 bloques")
+	revisar(j.bot.estructura == m.bloques, "los bots saben dónde está el hormiguero (van por él)")
 	var lejos := true
 	for i in j.insectos:
 		for c: Vector3i in m.bloques:

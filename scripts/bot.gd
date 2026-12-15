@@ -23,6 +23,8 @@ const PRUEBAS_POR_PASO := 8
 const CARGAS_GRANADA := 9
 const AEREO_BUENO := 40.0           # puntaje desde el que vale la pena gastar el ataque aéreo
 const _TIC := 1.0 / 60.0            # el mismo paso que usa el juego
+const VALOR_BLOQUE := 9.0           # puntaje por bloque roto de la estructura (como 9 de daño)
+const VALOR_DERRIBO := 60.0         # de más, si con eso la estructura queda en el suelo
 
 var nivel := 1                      # 0 fácil, 1 normal, 2 difícil
 var azar := RandomNumberGenerator.new()
@@ -45,6 +47,11 @@ var quedan: Array = Config.ARMAS_USOS.duplicate()  # usos que le quedan de cada 
 var _aereo := {}                     # el mejor bombardeo de este turno
 var _con_granada := false            # ya está probando tiros de granada
 var _a_golpear := false              # sin armas a distancia: camina hasta pegarse al rival
+## Historia: los bloques que el bot quiere romper (el hormiguero que defiendes). Cada tiro se valora
+## por el daño a tus insectos y por los bloques que rompe; el bot elige el que más rinde.
+var estructura: Array[Vector3i] = []
+var _mapa: Mapa                      # el del turno (para saber qué queda de la estructura)
+var _senuelo: Insecto                # blanco de mentira en el centro de la estructura, para apuntarle
 
 
 func nuevo_turno() -> void:
@@ -82,6 +89,7 @@ func presentando() -> bool:
 ## escopeta (punto), llamas (punto), aereo (centro) con rumbo, mina (celda), cuerpo (insecto).
 func actualizar(delta: float, yo: Insecto, mapa: Mapa, insectos: Array) -> Dictionary:
 	var orden := {}
+	_mapa = mapa
 	_transcurrido += delta
 	# Se acaba el tiempo del turno: deja de buscar y decide con lo que tiene.
 	if paso in [Paso.BUSCAR, Paso.CAMINAR] and _transcurrido > Config.TURNO_SEGUNDOS - RESERVA \
@@ -168,7 +176,12 @@ func actualizar(delta: float, yo: Insecto, mapa: Mapa, insectos: Array) -> Dicti
 func _elegir_rival(yo: Insecto, insectos: Array, rutas: Dictionary = {}) -> Insecto:
 	var mejor: Insecto = null
 	var puntaje := INF
-	for i: Insecto in insectos:
+	var todos := insectos
+	# La estructura también es un blanco (si tiene con qué romperla de lejos).
+	var senuelo := senuelo_estructura(_mapa) if not sin_distancia() else null
+	if senuelo != null:
+		todos = insectos + [senuelo]
+	for i: Insecto in todos:
 		if not i.vivo or i.equipo == yo.equipo:
 			continue
 		# Prefiere al que está cerca (caminando) y al que tiene poca vida.
@@ -570,7 +583,42 @@ func _empezar_a_buscar(yo: Insecto, insectos: Array) -> void:
 			return _plano(yo.pos, a.pos) < _plano(yo.pos, b.pos))
 		candidatos = candidatos.slice(0, BLANCOS_DIFICIL)
 	_blancos = candidatos.filter(func(i: Insecto) -> bool: return _plano(yo.pos, i.pos) <= ALCANCE_TIRO)
+	var senuelo := senuelo_estructura(_mapa)
+	if senuelo != null and _plano(yo.pos, senuelo.pos) <= ALCANCE_TIRO:
+		_blancos.append(senuelo)
 	_con_granada = not _puede(Armas.Arma.BAZUCA)
+
+
+## Un insecto de mentira en el centro de lo que queda de la estructura, para apuntarle como a uno
+## más (null si no hay o ya cayó). No está en la lista de insectos: no recibe daño ni se cuenta.
+func senuelo_estructura(mapa: Mapa) -> Insecto:
+	var en_pie := estructura if mapa == null else estructura.filter(func(c: Vector3i) -> bool: return mapa.solido(c))
+	if en_pie.is_empty():
+		return null
+	var centro := Vector3.ZERO
+	for c: Vector3i in en_pie:
+		centro += Vector3(c) + Vector3(0.5, 0.0, 0.5)
+	centro /= en_pie.size()
+	if _senuelo == null:
+		_senuelo = Insecto.new(Config.Tipo.HORMIGA, -1, centro)
+	_senuelo.pos = centro
+	_senuelo.vivo = true
+	return _senuelo
+
+
+## Cuánto vale romper la estructura con una explosión en `centro`.
+func valor_estructura(centro: Vector3, mapa: Mapa, crater: float, dano: int) -> float:
+	if estructura.is_empty() or mapa == null:
+		return 0.0
+	var en_pie := 0
+	var rotos := 0
+	for c: Vector3i in estructura:
+		if not mapa.solido(c):
+			continue
+		en_pie += 1
+		if centro.distance_to(Vector3(c) + Vector3.ONE * 0.5) <= mapa.alcance_roto(mapa.tipo(c), crater, Config.balas_de(dano)):
+			rotos += 1
+	return rotos * VALOR_BLOQUE + (VALOR_DERRIBO if rotos > 0 and rotos == en_pie else 0.0)
 
 
 # Sin tiro, y con el rival a mano: le deja la TNT o la mina al lado (null si no puede).
@@ -634,7 +682,8 @@ func _probar_tiro(yo: Insecto, mapa: Mapa, insectos: Array) -> void:
 		impacto = tiro.avanzar(0.05, mapa, insectos)
 	if impacto == null:
 		return
-	var puntaje := valorar(impacto, yo, insectos, mapa, tiro.previo)
+	var puntaje := valorar(impacto, yo, insectos, mapa, tiro.previo) \
+		+ valor_estructura(impacto, mapa, Config.BAZUCA_CRATER, Config.BAZUCA_DANO)
 	if puntaje > _mejor.puntaje:
 		_mejor = {"puntaje": puntaje, "alza": alza, "carga": carga, "giro": giro, "blanco": blanco}
 
@@ -714,7 +763,11 @@ func _ir_a_golpear(yo: Insecto, mapa: Mapa, insectos: Array, orden: Dictionary) 
 # Prueba una línea de bombas sobre cada rival, en cuatro direcciones.
 func _planear_aereo(yo: Insecto, mapa: Mapa, insectos: Array) -> Dictionary:
 	var mejor := {"valor": 0.0}
-	for i: Insecto in insectos:
+	var blancos := insectos.duplicate()
+	var senuelo := senuelo_estructura(mapa)
+	if senuelo != null:
+		blancos.append(senuelo)
+	for i: Insecto in blancos:
 		if not i.vivo or i.equipo == yo.equipo:
 			continue
 		for k in 4:
@@ -724,7 +777,8 @@ func _planear_aereo(yo: Insecto, mapa: Mapa, insectos: Array) -> Dictionary:
 			for n in Config.AEREO_BOMBAS:
 				var punto := Armas.blanco_aereo(mapa, i.pos, d, n) + Vector3.UP * 0.2
 				valor += _valor_estallido(punto, punto, yo, insectos, mapa,
-					Config.AEREO_DANO, Config.AEREO_ALCANCE_DANO)
+					Config.AEREO_DANO, Config.AEREO_ALCANCE_DANO) \
+					+ valor_estructura(punto, mapa, Config.AEREO_CRATER, Config.AEREO_DANO)
 			if valor > mejor.valor:
 				mejor = {"valor": valor, "aereo": i.pos, "rumbo": rumbo, "blanco": i}
 	return mejor
@@ -744,8 +798,9 @@ func _probar_granada(yo: Insecto, mapa: Mapa, insectos: Array) -> void:
 		punto = tiro.avanzar(1.0 / 30.0, mapa)
 	if punto == null:
 		return
-	var puntaje := 0.9 * _valor_estallido(punto, punto, yo, insectos, mapa,
+	var puntaje := 0.9 * (_valor_estallido(punto, punto, yo, insectos, mapa,
 		Config.GRANADA_DANO, Config.GRANADA_ALCANCE_DANO)
+		+ valor_estructura(punto, mapa, Config.GRANADA_CRATER, Config.GRANADA_DANO))
 	if puntaje > _mejor.puntaje:
 		_mejor = {"puntaje": puntaje, "alza": alza, "carga": carga, "giro": giro, "blanco": blanco, "granada": true}
 
