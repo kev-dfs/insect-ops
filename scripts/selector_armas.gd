@@ -3,6 +3,8 @@ extends Control
 ## No sabe de reglas: el juego le dice qué hay con `mostrar` y escucha `elegida`.
 ## Tab mantenido: se elige la casilla bajo el mouse al soltar.
 ## Tab tocado: queda abierto hasta un clic, otra vez Tab o Esc.
+## Las armas van en 5 columnas por tipo. La tecla 1 a 5 elige la columna; apretarla otra vez
+## baja a la siguiente arma de esa columna (se salta las que no quedan).
 
 signal elegida(arma: int)
 signal cerrado
@@ -13,7 +15,14 @@ const Config = preload("res://scripts/config.gd")
 const Sonidos = preload("res://scripts/sonidos.gd")
 
 const CASILLAS := 14                   # 13 armas y el ataque sin arma (en el orden de Armas.Arma)
-const TECLAS := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Z", "X", "C", "F"]
+## Las columnas: [nombre, armas de arriba abajo] (números de Armas.Arma; 13 es el ataque sin arma).
+const GRUPOS := [
+	["Disparos", [0, 4, 1, 8]],         # bazuca, escopeta, metralleta, espina
+	["Lanzables", [3, 10, 11]],         # granada, piña, gota de rocío
+	["Trampas", [2, 5, 12]],            # TNT, mina, hormiga kamikaze
+	["De cerca", [13, 9, 6]],           # sin arma, ramazo, lanzallamas
+	["Desde el aire", [7]],             # ataque aéreo
+]
 const NOMBRES := ["Bazuca", "Metralleta", "TNT", "Granada", "Escopeta", "Mina", "Lanzallamas", "Ataque aéreo",
 	"Espina", "Ramazo", "Piña", "Gota de rocío", "Hormiga kamikaze"]
 const DESCRIPCIONES := [
@@ -93,6 +102,29 @@ func mostrar(arma: int, tipo: int, usos: Array, disponibles: Array, activas: Arr
 	_usos_actual.text = _usos[arma].text
 	if abierto():
 		_describir(_bajo_mouse if _bajo_mouse >= 0 else arma)
+
+
+## El arma que elige la tecla del grupo `g` (0 a 4): la siguiente de esa columna después de
+## `actual` (o la primera, si `actual` es de otra), saltándose las que no se pueden. -1 si ninguna.
+static func del_grupo(g: int, actual: int, disponibles: Array) -> int:
+	var lista: Array = GRUPOS[g][1]
+	var desde := lista.find(actual)
+	for i in range(1, lista.size() + 1):
+		var k: int = lista[(desde + i) % lista.size()]
+		if k < disponibles.size() and disponibles[k]:
+			return k
+	return -1
+
+
+## La tecla y la posición de un arma: "1", "1·2", ... (número de columna y, si no es la primera, cuántas veces).
+static func tecla_de(k: int) -> String:
+	for g in GRUPOS.size():
+		var i: int = GRUPOS[g][1].find(k)
+		if i == 0:
+			return str(g + 1)
+		if i > 0:
+			return "%d ×%d" % [g + 1, i + 1]
+	return ""
 
 
 ## Olvida lo mostrado: la próxima vez se rearma sí o sí.
@@ -209,14 +241,25 @@ func _armar_ventana() -> void:
 	titulo.add_theme_font_size_override("font_size", 26)
 	titulo.add_theme_color_override("font_color", Estilo.AMARILLO)
 	columna.add_child(titulo)
-	var grilla := GridContainer.new()
-	grilla.columns = 5
-	grilla.add_theme_constant_override("h_separation", 8)
-	grilla.add_theme_constant_override("v_separation", 8)
+	var grilla := HBoxContainer.new()
+	grilla.add_theme_constant_override("separation", 8)
 	columna.add_child(grilla)
+	var por_arma := {}
+	for g in GRUPOS.size():
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 8)
+		grilla.add_child(col)
+		var cabeza := Label.new()
+		cabeza.text = "%d  %s" % [g + 1, GRUPOS[g][0]]
+		cabeza.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cabeza.add_theme_font_size_override("font_size", 16)
+		cabeza.add_theme_color_override("font_color", Estilo.AMARILLO)
+		col.add_child(cabeza)
+		for k: int in GRUPOS[g][1]:
+			por_arma[k] = col
 	for k in CASILLAS:
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(150, 118)
+		b.custom_minimum_size = Vector2(150, 100)
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_stylebox_override("pressed", _caja(true, true))
 		var dentro := VBoxContainer.new()
@@ -233,7 +276,7 @@ func _armar_ventana() -> void:
 		usos.add_theme_font_size_override("font_size", 15)
 		usos.add_theme_color_override("font_color", Estilo.AMARILLO)
 		var tecla := Label.new()
-		tecla.text = TECLAS[k]
+		tecla.text = tecla_de(k)
 		tecla.add_theme_font_size_override("font_size", 13)
 		tecla.add_theme_color_override("font_color", Color(0.6, 0.64, 0.7))
 		tecla.position = Vector2(8, 4)
@@ -250,17 +293,21 @@ func _armar_ventana() -> void:
 			if _bajo_mouse == k:
 				_bajo_mouse = -1)
 		b.pressed.connect(_elegir.bind(k))
-		grilla.add_child(b)
+		(por_arma[k] as VBoxContainer).add_child(b)
 		_casillas.append(b)
 		_nombres.append(nombre)
 		_usos.append(usos)
+	for g in GRUPOS.size():   # cada columna en su orden de arriba abajo
+		for i in GRUPOS[g][1].size():
+			var c := _casillas[GRUPOS[g][1][i]]
+			c.get_parent().move_child(c, i + 1)
 	_descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_descripcion.custom_minimum_size = Vector2(466, 48)
 	_descripcion.add_theme_font_size_override("font_size", 15)
 	_descripcion.add_theme_color_override("font_color", Color(0.82, 0.85, 0.9))
 	columna.add_child(_descripcion)
 	var pie := Label.new()
-	pie.text = "Clic o tecla para elegir · Tab o Esc para cerrar · el turno sigue corriendo"
+	pie.text = "1 a 5: columna (otra vez: la de abajo) · clic para elegir · Tab o Esc cierra · el turno sigue corriendo"
 	pie.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pie.add_theme_font_size_override("font_size", 13)
 	pie.add_theme_color_override("font_color", Color(0.55, 0.6, 0.66))

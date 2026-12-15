@@ -89,7 +89,7 @@ const MISIONES := {
 		"estrellas": [{"tipo": "sin_bajas"}, {"tipo": "turnos", "max": 8}],
 		"antes": [
 			["Saltamontes", "Mi patada los manda lejos: más de 8 bloques. ¡Y esas hormigas están paradas en la orilla!"],
-			["cigarra", "Bota a 2 al agua. Con el Saltamontes, pégate a un rival y aprieta F y clic: es su ataque sin arma."],
+			["cigarra", "Bota a 2 al agua. Con el Saltamontes, pégate a un rival y aprieta 4 y clic: es su ataque sin arma."],
 			["cigarra", "La patada lo lanza hacia el otro lado de donde estás tú. Ponte entre el rival y la isla, mirando al mar."],
 			["cigarra", "Si estás lejos, el gran salto (Q) te deja cerca de una. Y un bazucazo a sus pies también lo empuja."],
 		],

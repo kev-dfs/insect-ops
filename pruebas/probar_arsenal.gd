@@ -9,6 +9,7 @@ const Insecto = preload("res://scripts/insecto.gd")
 const Armas = preload("res://scripts/armas.gd")
 const Partida = preload("res://scripts/partida.gd")
 const Juego = preload("res://scripts/juego.gd")
+const SelectorArmas = preload("res://scripts/selector_armas.gd")
 const Bot = preload("res://scripts/bot.gd")
 
 const PASO := 1.0 / 60.0
@@ -452,7 +453,20 @@ func _selector() -> void:
 	revisar(juego.arma == Armas.Arma.ESCOPETA and not juego.selector.abierto(), "clic en la escopeta: elegida y se cierra")
 	_tecla(juego, KEY_TAB)
 	_tecla(juego, KEY_2)
-	revisar(juego.arma == Armas.Arma.METRALLETA and not juego.selector.abierto(), "con el selector abierto, la tecla 2 elige y cierra")
+	revisar(juego.arma == Armas.Arma.GRANADA and not juego.selector.abierto(), "con el selector abierto, la tecla 2 elige la granada y cierra")
+	_tecla(juego, KEY_1)
+	revisar(juego.arma == Armas.Arma.BAZUCA, "la tecla 1: bazuca, la primera de los disparos")
+	_tecla(juego, KEY_1)
+	_tecla(juego, KEY_1)
+	revisar(juego.arma == Armas.Arma.METRALLETA, "1 otra vez baja: escopeta y después metralleta")
+	_tecla(juego, KEY_4)
+	revisar(juego.arma == Armas.Arma.CUERPO, "la tecla 4: el ataque sin arma, el primero de los de cerca")
+	_tecla(juego, KEY_5)
+	_tecla(juego, KEY_5)
+	revisar(juego.arma == Armas.Arma.AEREO, "la 5 tiene solo el ataque aéreo: apretarla otra vez lo deja")
+	revisar(SelectorArmas.del_grupo(0, Armas.Arma.ESPINA, [true, true, true, true, false, true, true, true, true, true, true, true, true, true]) == Armas.Arma.BAZUCA
+		and SelectorArmas.del_grupo(0, Armas.Arma.BAZUCA, [true, true, true, true, false, true, true, true, true, true, true, true, true, true]) == Armas.Arma.METRALLETA,
+		"después de la última vuelve arriba, y se salta las que no quedan (sin escopeta: bazuca → metralleta)")
 	_tecla(juego, KEY_TAB)
 	juego.selector._desde -= 1.0          # como si se hubiera mantenido Tab un segundo
 	juego.selector._bajo_mouse = Armas.Arma.GRANADA
@@ -479,7 +493,7 @@ func _en_partida() -> void:
 	var rival: Insecto = juego.insectos[1]
 	juego._elegir_arma(Armas.Arma.AEREO)
 	revisar(juego.apuntando_aereo() and juego._marca.distance_to(rival.pos) < 1.5,
-		"tecla 8: la marca parte sobre el rival más cercano")
+		"tecla 5: la marca parte sobre el rival más cercano")
 	var antes := juego._marca
 	juego._mover_marca(Vector2(0, 3.0))
 	revisar(juego._marca.z > antes.z + 2.9, "y se puede mover")

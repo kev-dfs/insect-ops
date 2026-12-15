@@ -4,6 +4,9 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Cambiado
+- Armas por tipo: el selector las ordena en 5 columnas (Disparos, Lanzables, Trampas, De cerca, Desde el aire) y las teclas **1 a 5** eligen la columna; apretar la misma otra vez baja a la siguiente. Ya no hay teclas 6 a 0 ni letras (Z, X, C, F).
+
 ### Arreglado
 - Los pasos de "Nueva partida" siempre caben en pantalla: con 13 armas (ahora en 5 columnas) se ven los botones de abajo, y con 8 equipos también se ve el paso 3. El encabezado dice solo "Paso N de 3", sin repetir el título.
 - La ventana de cantidades se llama **Munición** y sus − y + quedan en columna.

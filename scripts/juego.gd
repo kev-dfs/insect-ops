@@ -1126,8 +1126,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 				viendo_mapa = not viendo_mapa
 				if carga >= 0.0:
 					pedir(["cancelar"])
-			_ when TECLAS_ARMA.has(evento.physical_keycode):
-				pedir(["arma", TECLAS_ARMA[evento.physical_keycode]])
+			_ when TECLAS_GRUPO.has(evento.physical_keycode):
+				_elegir_del_grupo(TECLAS_GRUPO[evento.physical_keycode])
 
 
 # Clics y rueda: soltar o cargar el disparo, girar el avión, acercar el mapa o cambiar de arma.
@@ -1162,11 +1162,17 @@ func _entrada_mouse(evento: InputEventMouseButton, capturado: bool) -> void:
 				pedir(["rotar", 1])
 
 
-# La tecla de cada arma (las mismas que muestra el selector), en juego y con el selector abierto.
-const TECLAS_ARMA := {KEY_1: Armas.Arma.BAZUCA, KEY_2: Armas.Arma.METRALLETA, KEY_3: Armas.Arma.TNT,
-	KEY_4: Armas.Arma.GRANADA, KEY_5: Armas.Arma.ESCOPETA, KEY_6: Armas.Arma.MINA, KEY_7: Armas.Arma.LANZALLAMAS,
-	KEY_8: Armas.Arma.AEREO, KEY_9: Armas.Arma.ESPINA, KEY_0: Armas.Arma.RAMAZO, KEY_Z: Armas.Arma.PINA,
-	KEY_X: Armas.Arma.GOTA, KEY_C: Armas.Arma.KAMIKAZE, KEY_F: Armas.Arma.CUERPO}
+# Las teclas 1 a 5 eligen una columna del selector (ver SelectorArmas.GRUPOS); otra vez, la de abajo.
+const TECLAS_GRUPO := {KEY_1: 0, KEY_2: 1, KEY_3: 2, KEY_4: 3, KEY_5: 4}
+
+
+func _elegir_del_grupo(g: int) -> void:
+	var disponibles := range(Armas.Arma.CUERPO + 1).map(func(k: int) -> bool: return _disponible(k))
+	var k := SelectorArmas.del_grupo(g, arma, disponibles)
+	if k < 0:
+		Sonidos.tocar("clic")   # en esa columna no queda nada
+		return
+	pedir(["arma", k])
 
 
 # Tab abre el selector; con él abierto, Esc o Tab lo cierran y las teclas de arma eligen.
@@ -1190,8 +1196,8 @@ func _entrada_selector(evento: InputEvent) -> bool:
 	if tecla == KEY_ESCAPE:
 		selector.cerrar()
 		return true
-	if TECLAS_ARMA.has(tecla):
-		pedir(["arma", TECLAS_ARMA[tecla]])
+	if TECLAS_GRUPO.has(tecla):
+		_elegir_del_grupo(TECLAS_GRUPO[tecla])
 		selector.cerrar()
 		return true
 	return false
@@ -2466,14 +2472,14 @@ func _refrescar_pantalla(delta: float) -> void:
 		_ayuda.text = "MAPA COMPLETO\nMouse o A/D/W/S: girar   Rueda: acercar\nM: volver"
 	elif ver_controles or (_ayuda_en_este_turno and mision == null):   # la historia enseña los controles a su modo
 		_ayuda.text = "WASD: caminar   Shift: correr   Espacio: saltar   Q: habilidad\n" \
-			+ "Clic: disparar   Tab, 1-0 o Z X C: armas   F: sin arma\n" \
+			+ "Clic: disparar   Tab o 1-5: armas (otra vez: la siguiente)\n" \
 			+ "M: mapa   Enter: pasar   H / J: historial   Esc: pausa\n" \
 			+ "F1: %s   F2 (mantener): ver solo la isla" % ("ocultar" if ver_controles else "fijar esta ayuda")
 	else:
 		_ayuda.text = "F1: controles"
 	if apuntando_aereo():
 		_ayuda.text = "ATAQUE AÉREO\nMouse o WASD: mover la marca\nRueda: girar 15°   Clic derecho: girar 45°\n" \
-			+ "Las flechitas: hacia dónde pasa el avión\nClic izquierdo: ¡bombardear!\nTab, 1-0 o F: otra arma"
+			+ "Las flechitas: hacia dónde pasa el avión\nClic izquierdo: ¡bombardear!\nTab o 1-5: otra arma"
 	# Los avisos del historial van justo debajo de la ayuda.
 	historial.arriba = (_ayuda.position.y + _ayuda.get_combined_minimum_size().y + 8.0) if _ayuda.visible else 12.0
 	_marcador.activo = activo

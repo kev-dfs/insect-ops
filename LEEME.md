@@ -120,29 +120,37 @@ Se puede elegir el mismo insecto varias veces. Bajo el número de vida aparecen 
 
 Abajo a la izquierda está la tarjeta del insecto que juega: su retrato, la vida y la habilidad (Q), que se apaga cuando ya la usaste. Abajo al centro se ve el arma elegida; con **Tab** se abre la ventana de armas con los usos que te quedan. Los usos son por jugador y por partida.
 
-Las teclas 1 a 0 y Z, X y C eligen el arma directo.
+Las armas están ordenadas en 5 columnas por tipo, y las teclas **1 a 5** eligen la columna. Si aprietas la misma tecla otra vez, bajas a la siguiente arma de esa columna (las que no te quedan se saltan):
+
+| Tecla | Columna | Armas (de arriba abajo) |
+|---|---|---|
+| 1 | Disparos | Bazuca, Escopeta, Metralleta, Espina |
+| 2 | Lanzables | Granada, Piña, Gota de rocío |
+| 3 | Trampas | TNT, Mina, Hormiga kamikaze |
+| 4 | De cerca | Sin arma (el ataque de tu insecto), Ramazo, Lanzallamas |
+| 5 | Desde el aire | Ataque aéreo |
 
 En una partida nueva, en "La partida" → Armas, el botón **Munición…** abre una ventana para elegir cuántos usos trae cada arma: 1 a 10 o ∞ (sin límite).
 - "Todo ∞" deja todas sin límite. Por ejemplo, si enciendes solo el ataque aéreo y le das ∞, sale una partida de puros bombardeos.
 - "Como siempre" vuelve a los usos de la tabla.
 
-| Tecla | Arma | Usos | Qué hace |
+| Tecla (×2: apretarla dos veces) | Arma | Usos | Qué hace |
 |---|---|---|---|
 | 1 | Bazuca | sin límite | Llega a unos 20 bloques. Hasta 50 de daño, menos mientras más lejos explote (nada a 3 bloques). Empuja y también te daña. |
-| 2 | Metralleta | sin límite | Llega a 15 bloques. 24 balas de 2 de daño: 48 si entran todas, que de lejos no pasa porque se abren. |
+| 1 ×3 | Metralleta | sin límite | Llega a 15 bloques. 24 balas de 2 de daño: 48 si entran todas, que de lejos no pasa porque se abren. |
 | 3 | Dejar TNT | 3 | Pone un bloque de TNT a 4 bloques o menos; en el aire, cae. No explota hasta que algo la alcance. Hasta 55 de daño (más que la bazuca, porque hay que acercarse y son pocas). |
-| 4 | Granada | 4 | Rebota y explota a los 3 segundos. Hasta 45 de daño. |
-| 5 | Escopeta | 4 | Dos tiros por turno, 25 de daño cada uno, hasta 8 bloques. |
-| 6 | Mina | 2 | Se arma al terminar tu turno. Explota cuando cualquiera pasa cerca (tú también). Hasta 45 de daño. |
-| 7 | Lanzallamas | 2 | Chorro de fuego por 3 segundos, hasta 5 bloques. Quema poco a poco: 35 en total a quien quede dentro todo el rato, y lo empuja suave. Los bloques lo detienen. Prende la madera y enciende TNT y minas. |
-| 8 | Ataque aéreo | 1 | Un avión suelta 5 bombas en línea. A un mismo insecto le quita a lo más 60. |
-| 9 | Espina | 3 | Un tiro recto y certero hasta 40 bloques: 35 de daño. No explota ni atraviesa: hay que tener al rival a la vista. Contra un bloque, lo triza. |
-| 0 | Ramazo | 2 | Un palo al rival pegado a ti: quita solo 15, pero lo lanza lejos y alto (sirve para botarlo al agua). |
-| Z | Piña | 2 | Se lanza como la granada y estalla al tercer segundo: 20 de daño, y suelta 5 semillas que caen alrededor y estallan solas (15 cada una). Sirve para sacar a un grupo de su escondite. |
-| X | Gota de rocío | 2 | Vuela como el cohete de la bazuca. No quita vida ni rompe nada: empuja fuerte a los que moja (al agua, ojalá) y apaga el fuego. |
-| C | Hormiga kamikaze | 2 | Una hormiguita sale de tus pies y camina derecho hacia donde miras. Sube escalones de un bloque y cae por las orillas. Explota (hasta 45) al tocar a un insecto, al chocar con un muro de dos bloques o a los 7 segundos. Si se sale de la isla, se ahoga. |
+| 2 | Granada | 4 | Rebota y explota a los 3 segundos. Hasta 45 de daño. |
+| 1 ×2 | Escopeta | 4 | Dos tiros por turno, 25 de daño cada uno, hasta 8 bloques. |
+| 3 ×2 | Mina | 2 | Se arma al terminar tu turno. Explota cuando cualquiera pasa cerca (tú también). Hasta 45 de daño. |
+| 4 ×3 | Lanzallamas | 2 | Chorro de fuego por 3 segundos, hasta 5 bloques. Quema poco a poco: 35 en total a quien quede dentro todo el rato, y lo empuja suave. Los bloques lo detienen. Prende la madera y enciende TNT y minas. |
+| 5 | Ataque aéreo | 1 | Un avión suelta 5 bombas en línea. A un mismo insecto le quita a lo más 60. |
+| 1 ×4 | Espina | 3 | Un tiro recto y certero hasta 40 bloques: 35 de daño. No explota ni atraviesa: hay que tener al rival a la vista. Contra un bloque, lo triza. |
+| 4 ×2 | Ramazo | 2 | Un palo al rival pegado a ti: quita solo 15, pero lo lanza lejos y alto (sirve para botarlo al agua). |
+| 2 ×2 | Piña | 2 | Se lanza como la granada y estalla al tercer segundo: 20 de daño, y suelta 5 semillas que caen alrededor y estallan solas (15 cada una). Sirve para sacar a un grupo de su escondite. |
+| 2 ×3 | Gota de rocío | 2 | Vuela como el cohete de la bazuca. No quita vida ni rompe nada: empuja fuerte a los que moja (al agua, ojalá) y apaga el fuego. |
+| 3 ×3 | Hormiga kamikaze | 2 | Una hormiguita sale de tus pies y camina derecho hacia donde miras. Sube escalones de un bloque y cae por las orillas. Explota (hasta 45) al tocar a un insecto, al chocar con un muro de dos bloques o a los 7 segundos. Si se sale de la isla, se ahoga. |
 
-### Ataque sin arma (F)
+### Ataque sin arma (tecla 4)
 
 Siempre disponible, con un rival pegado a ti. Los bots que se quedan sin armas a distancia caminan hasta el rival más cercano y le pegan con este ataque; solo pasan el turno si no hay cómo llegar (por ejemplo, con agua al medio).
 
