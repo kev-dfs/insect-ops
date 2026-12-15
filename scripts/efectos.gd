@@ -1,6 +1,9 @@
 extends Node3D
 ## Pedacitos que saltan y destello de explosión (solo decoración).
 
+## Cada destello avisa dónde y de qué tamaño, para que la cámara tiemble (juego.gd).
+signal estallo(donde: Vector3, radio: float)
+
 var _piezas := []  # [nodo, velocidad, vida, peso] y, si es llama, [..., vida inicial]
 var _llamas_vivas := 0
 const COLORES_LLAMA := [Color(1.0, 0.92, 0.35), Color(1.0, 0.6, 0.12), Color(0.92, 0.25, 0.06), Color(0.35, 0.3, 0.3)]
@@ -24,6 +27,7 @@ func escombros(donde: Vector3, color: Color, cuantos: int = 1) -> void:
 
 
 func destello(donde: Vector3, radio: float) -> void:
+	estallo.emit(donde, radio)
 	var bola := MeshInstance3D.new()
 	var esfera := SphereMesh.new()
 	esfera.radius = radio
@@ -100,13 +104,14 @@ func _pieza(donde: Vector3, color: Color, velocidad: Vector3, vida: float, peso:
 
 
 ## Número que sube y se desvanece, por ejemplo "-25".
-func numero(donde: Vector3, texto: String, color: Color) -> void:
+## `escala`: más grande para los golpes fuertes.
+func numero(donde: Vector3, texto: String, color: Color, escala := 1.0) -> void:
 	var n := Label3D.new()
 	n.text = texto
 	n.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	n.fixed_size = true
 	n.no_depth_test = true
-	n.font_size = 56
+	n.font_size = roundi(56 * escala)
 	n.pixel_size = 0.0011
 	n.outline_size = 16
 	n.modulate = color

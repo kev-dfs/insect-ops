@@ -28,7 +28,7 @@ Para usar los atajos `.bat` de abajo hace falta **Godot 4.7.2** en Windows. Se i
 
 ## Cómo se juega
 
-El menú principal tiene **Partida rápida** (juega de una con lo último elegido desde que abriste el juego; al abrirlo, 1 persona contra 1 bot con 3 insectos en Colinas), **Historia**, **Nueva partida**, **En línea** y **Tutorial**. Abajo están **Trofeos**, **Ajustes** (volumen de Sonido y de Música, "Pantalla: completa / limpia" y "Abrir carpeta de registros"), **Salir** y la versión del juego. Una partida nueva se arma en tres pasos:
+El menú principal tiene **Partida rápida** (juega de una con lo último elegido desde que abriste el juego; al abrirlo, 1 persona contra 1 bot con 3 insectos en Colinas), **Historia**, **Nueva partida**, **En línea** y **Tutorial**. Abajo están **Trofeos**, **Ajustes** (volumen de Sonido y de Música, "Pantalla: completa / limpia", "Temblor de cámara: sí / no" y "Abrir carpeta de registros"), **Salir** y la versión del juego. Una partida nueva se arma en tres pasos:
 
 Los tres pasos usan el mismo panel, con la isla de fondo. Si lo de adentro no cabe, el panel sube para que siempre se vean los botones de abajo.
 

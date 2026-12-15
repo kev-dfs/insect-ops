@@ -11,6 +11,9 @@ const Bitacora = preload("res://scripts/bitacora.gd")
 var botones := {}
 ## Pantalla limpia: marcador, tarjeta y radar se esconden y aparecen solo un momento cuando pasa algo.
 static var pantalla_limpia := false
+## Temblor de la cámara con las explosiones y los golpes (se puede apagar si marea).
+static var temblor := true
+static var _temblor_leido := false
 static var _leido := false
 var _volumen := Label.new()
 var _musica := Label.new()
@@ -63,6 +66,17 @@ func _ready() -> void:
 	Estilo.boton(pantalla, "pantalla")
 	columna.add_child(pantalla)
 	botones["pantalla"] = pantalla
+	var sacudir := Button.new()
+	sacudir.add_theme_font_size_override("font_size", 18)
+	sacudir.tooltip_text = "La cámara tiembla con las explosiones y los golpes fuertes.\nApágalo si te marea."
+	sacudir.text = _texto_temblor()
+	sacudir.pressed.connect(Sonidos.tocar.bind("clic"))
+	sacudir.pressed.connect(func() -> void:
+		cambiar_temblor(not con_temblor())
+		sacudir.text = _texto_temblor())
+	Estilo.boton(sacudir, "temblor")
+	columna.add_child(sacudir)
+	botones["temblor"] = sacudir
 	var registros := Button.new()
 	registros.text = "Abrir carpeta de registros"
 	registros.tooltip_text = "Ahí quedan godot.log e insect-ops.log, para revisar si algo falla"
@@ -103,6 +117,30 @@ static func cambiar_pantalla(nueva: bool, guardar := true) -> void:
 		var ajustes := ConfigFile.new()
 		ajustes.load(Sonidos.AJUSTES)
 		ajustes.set_value("pantalla", "limpia", nueva)
+		ajustes.save(Sonidos.AJUSTES)
+
+
+static func _texto_temblor() -> String:
+	return "Temblor de cámara: sí" if con_temblor() else "Temblor de cámara: no"
+
+
+## Si la cámara tiembla con los golpes (se lee del archivo de ajustes la primera vez).
+static func con_temblor() -> bool:
+	if not _temblor_leido:
+		_temblor_leido = true
+		var ajustes := ConfigFile.new()
+		if ajustes.load(Sonidos.AJUSTES) == OK:
+			temblor = ajustes.get_value("pantalla", "temblor", true) == true
+	return temblor
+
+
+static func cambiar_temblor(nuevo: bool, guardar := true) -> void:
+	_temblor_leido = true
+	temblor = nuevo
+	if guardar:
+		var ajustes := ConfigFile.new()
+		ajustes.load(Sonidos.AJUSTES)
+		ajustes.set_value("pantalla", "temblor", nuevo)
 		ajustes.save(Sonidos.AJUSTES)
 
 

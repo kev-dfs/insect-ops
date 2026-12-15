@@ -52,6 +52,7 @@ func _correr() -> void:
 	await _fin_y_otra_vez()
 	await _muerte_subita()
 	await _secretos_de_luz()
+	await _golpes_que_se_sienten()
 	await _pantalla_quieta()
 	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
 	quit(1 if fallas > 0 else 0)
@@ -164,6 +165,31 @@ func _muerte_subita() -> void:
 		await process_frame
 	Config.AGUA_DESDE = agua
 	Config.SUBITA_DESDE = 0.0
+
+
+func _golpes_que_se_sienten() -> void:
+	print("Golpes que se sienten (solo se ve: no cambia la partida)")
+	var j := _juego()
+	await process_frame
+	var escala := Engine.time_scale
+	j.congelar(0.1)
+	revisar(j._pausa_golpe > 0.0, "un golpe congela un instante jugando en este PC")
+	j._mostrar_dano(j.insectos[0], 50)
+	revisar(j._temblor > 0.5, "un golpe fuerte hace temblar la cámara")
+	j.camara_lenta(0.5)
+	revisar(is_equal_approx(Engine.time_scale, escala * 0.35), "una baja pone cámara lenta")
+	j._sentir_golpes(1.0)
+	revisar(is_equal_approx(Engine.time_scale, escala), "la cámara lenta termina sola y vuelve a la velocidad de antes")
+	j._pausa_golpe = 0.0
+	j.red = Node.new()
+	j.congelar(0.1)
+	j.camara_lenta(0.5)
+	revisar(j._pausa_golpe == 0.0 and Engine.time_scale == escala, "en línea no se congela ni va lento")
+	j.red.free()
+	j.red = null
+	j.queue_free()
+	await process_frame
+	revisar(Engine.time_scale == escala, "al cerrar la partida la velocidad queda normal")
 
 
 func _secretos_de_luz() -> void:

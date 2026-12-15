@@ -210,6 +210,9 @@ static func crear_todos() -> Dictionary:
 		"sirena": _crear(azar, 1.20, 0.22, 600.0, 900.0, 0.0, 1.0, true),
 		"enojo": _crear(azar, 0.22, 0.30, 150.0, 110.0, 0.10, 0.5, true),
 		"risa": _notas([880.0, 740.0, 880.0, 740.0], 0.06, 0.22),
+		# Alguien quedó fuera: un golpe grave y tres notas que caen.
+		"fuera": _notas([392.0, 311.1, 196.0], 0.13, 0.34),
+		"remate": _crear(azar, 0.45, 0.9, 120.0, 38.0, 0.55, 0.15),
 		"mmm": _coro([196.0], 0.6, 0.20),
 	}
 

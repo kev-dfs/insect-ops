@@ -51,6 +51,12 @@ const COLOR_FUEGO := Color(1.0, 0.52, 0.08)
 
 var mapa := Mapa.new()
 var efectos := Efectos.new()
+# Que los golpes se sientan (solo se ve y se oye: no cambia la partida).
+var _temblor := 0.0          # cuánto tiembla la cámara (0 a 1); baja solo
+var _pausa_golpe := 0.0      # segundos que la partida queda quieta tras un golpe (fuera de red)
+var _lento := 0.0            # segundos de verdad que quedan de cámara lenta
+var _escala_antes := 1.0     # la velocidad del juego antes de la cámara lenta
+var _azar_temblor := RandomNumberGenerator.new()   # propio: no mueve el azar de la partida
 var camara := Camera3D.new()
 var insectos: Array[Insecto] = []
 var vistas: Array[InsectoVista] = []
@@ -191,6 +197,7 @@ func _ready() -> void:
 	add_child(MapaVista.new(mapa))
 	add_child(AguaVista.new(mapa))
 	add_child(efectos)
+	efectos.estallo.connect(_al_estallar)
 	add_child(camara)
 	camara.fov = 70.0
 	_crear_pantalla()
@@ -478,6 +485,8 @@ func frente_en_suelo() -> Vector2:
 func _physics_process(delta: float) -> void:
 	if red != null:
 		red.paso_de_red(delta)   # en red, el paso lo da partida_red.gd cuando llega el mando
+	elif _pausa_golpe > 0.0:
+		_pausa_golpe -= delta    # el golpe congela un instante (lo que se apretó espera en la cola)
 	else:
 		paso(delta, mando_local(delta))
 
@@ -684,7 +693,63 @@ func _uso_del_bot(orden: Dictionary) -> Dictionary:
 
 func _mostrar_dano(i: Insecto, dano: int) -> void:
 	Sonidos.tocar("dano")
-	efectos.numero(i.pos + Vector3.UP * 1.2, "-%d" % dano, Config.COLORES_EQUIPO[i.equipo])
+	var fuerza := clampf(dano / 50.0, 0.0, 1.0)   # 50: un bazucazo de lleno
+	efectos.numero(i.pos + Vector3.UP * 1.2, "-%d" % dano, Config.COLORES_EQUIPO[i.equipo], 0.85 + 0.65 * fuerza)
+	sacudir(0.25 + 0.55 * fuerza)
+	if dano >= 10:
+		congelar(0.03 + 0.09 * fuerza)
+	if dano >= 40:
+		Sonidos.tocar("remate")
+
+
+## La cámara tiembla con `fuerza` (0 a 1). Si ya temblaba más, sigue igual.
+func sacudir(fuerza: float) -> void:
+	_temblor = maxf(_temblor, clampf(fuerza, 0.0, 1.0))
+
+
+## La partida queda quieta un instante, como si el golpe la frenara. Solo jugando en este
+## computador: en red todos tienen que avanzar igual.
+func congelar(segundos: float) -> void:
+	if red == null:
+		_pausa_golpe = maxf(_pausa_golpe, segundos)
+
+
+## Cámara lenta por unos segundos de verdad (no de juego). No en red, por lo mismo.
+func camara_lenta(segundos: float) -> void:
+	if red != null or _lento > 0.0:
+		return
+	_escala_antes = Engine.time_scale
+	Engine.time_scale = _escala_antes * 0.35
+	_lento = segundos
+
+
+func _quitar_lento() -> void:
+	if _lento > 0.0:
+		_lento = 0.0
+		Engine.time_scale = _escala_antes
+
+
+# Cada explosión hace temblar la cámara según su tamaño y lo cerca que está.
+func _al_estallar(donde: Vector3, radio: float) -> void:
+	var cerca := clampf(1.0 - (camara.global_position.distance_to(donde) - 8.0) / 40.0, 0.2, 1.0)
+	sacudir(clampf((radio - 0.5) / 3.0, 0.0, 1.0) * cerca)
+
+
+# El temblor y la cámara lenta, con el tiempo de verdad.
+func _sentir_golpes(delta: float) -> void:
+	if _lento > 0.0:
+		_lento -= delta / maxf(Engine.time_scale, 0.01)
+		if _lento <= 0.0:
+			_lento = 0.0
+			Engine.time_scale = _escala_antes
+	_temblor = maxf(_temblor - delta * 2.2, 0.0)
+	var t := _temblor * _temblor if Ajustes.con_temblor() else 0.0
+	camara.h_offset = _azar_temblor.randf_range(-1.0, 1.0) * 0.35 * t
+	camara.v_offset = _azar_temblor.randf_range(-1.0, 1.0) * 0.35 * t
+
+
+func _exit_tree() -> void:
+	_quitar_lento()
 
 
 # Avisa una sola vez por cada insecto que queda fuera.
@@ -699,6 +764,9 @@ func _revisar_bajas() -> void:
 			if not curso.is_empty():
 				curso.junto.anotar(registro, reloj_partida, i)
 		registro.baja(reloj_partida, i, "agua" if i.al_agua else "fuera")
+		Sonidos.tocar("fuera")
+		sacudir(0.7)
+		camara_lenta(0.7)   # se celebra: un momento en cámara lenta
 		var motivo := "cayó al agua" if i.al_agua else "quedó fuera"
 		if i.al_agua:
 			Sonidos.tocar("agua")
@@ -901,6 +969,7 @@ func _process(delta: float) -> void:
 		giro_mapa += (_tecla(KEY_D) - _tecla(KEY_A)) * delta * 1.6
 		inclinacion_mapa = clampf(inclinacion_mapa + (_tecla(KEY_W) - _tecla(KEY_S)) * delta, 0.3, 1.5)
 	_mover_camara(delta)
+	_sentir_golpes(delta)
 	_dibujar_guia()
 	_refrescar_pantalla(delta)
 
@@ -2357,6 +2426,7 @@ func _pausar(si: bool) -> void:
 	_ver_solo_isla(false)
 	get_tree().paused = si
 	_pausa.visible = si
+	_quitar_lento()
 	carga = -1.0
 	if si:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
