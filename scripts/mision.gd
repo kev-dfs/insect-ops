@@ -587,7 +587,8 @@ func _decidir() -> void:
 	for d: Dictionary in datos.estrellas:
 		estrellas.append(ganada and cumple(d))
 	if ganada:
-		Historia.registrar(id, estrellas.count(true))
+		var progreso := Historia.registrar(id, estrellas.count(true))
+		Historia.dar_trofeos(progreso, id, tuyos().all(func(i) -> bool: return i.vivo))
 
 
 func cumple(desafio: Dictionary) -> bool:

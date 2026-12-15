@@ -168,6 +168,16 @@ La bala es la unidad de daño a los bloques. Un bazucazo vale 25 balas en el cen
 - En cada cambio de turno el fuego pasa a la madera pegada y lo que ardía desaparece.
 - Quita 10 de vida a quien esté pegado a un bloque que arde, y enciende la TNT que toque.
 
+## Trofeos
+
+En el menú, el botón **Trofeos** muestra cuántos llevas de 32 y abre la lista:
+- 24 de partidas (por ejemplo "Mordida de gracia": deja fuera a un rival con la mordida de la hormiga) y 8 de la historia.
+- Los ganados salen con su fecha. Los que se juntan de a poco (mapas jugados, insectos con que ganaste, bloques excavados) muestran su avance.
+- Los ocultos dicen "???" hasta que los ganas.
+- Al ganar uno, sale un aviso a la derecha sin pausar la partida.
+- Solo ganan las personas: lo que hace un bot no cuenta. En línea, cada uno gana en su computador.
+- Se guardan en este PC. Cuando el juego esté en Steam, serán de tu cuenta de Steam.
+
 ## Presentación
 
 Al empezar una partida, la cámara pasa volando sobre la isla y termina detrás del insecto que parte. Mientras, un panel muestra el mapa y los jugadores en el orden de los turnos:

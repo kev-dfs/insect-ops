@@ -13,6 +13,9 @@ const SalaRed = preload("res://scripts/sala_red.gd")
 const SalaRedVista = preload("res://scripts/sala_red_vista.gd")
 const PartidaRed = preload("res://scripts/partida_red.gd")
 const Chat = preload("res://scripts/chat.gd")
+const Trofeos = preload("res://scripts/trofeos.gd")
+const TrofeosPartida = preload("res://scripts/trofeos_partida.gd")
+const TrofeoAviso = preload("res://scripts/trofeo_aviso.gd")
 const Tutorial = preload("res://scripts/tutorial.gd")
 const Historia = preload("res://scripts/historia.gd")
 const Mision = preload("res://scripts/mision.gd")
@@ -31,6 +34,10 @@ func _ready() -> void:
 	if not OS.get_cmdline_user_args().is_empty():
 		Bitacora.anotar("Opciones: %s" % " ".join(OS.get_cmdline_user_args()))
 	add_child(Sonidos.new())
+	var aviso_trofeo := TrofeoAviso.new()
+	add_child(aviso_trofeo)
+	Trofeos.servicios = Trofeos.servicios.filter(func(s: Callable) -> bool: return s.is_valid())
+	Trofeos.servicios.append(aviso_trofeo.mostrar)   # con Steam, aquí se suma el que avisa a Steam
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--ver-mapa"):   # visor para decidir el tamaño del mapa
 			add_child(VistaMapa.new())
@@ -136,6 +143,8 @@ func jugar(opciones: Dictionary) -> void:
 	add_child(juego)
 	if tutorial:
 		juego.add_child(Tutorial.new(juego))
+	else:
+		juego.add_child(TrofeosPartida.new(juego))
 	if mision != "":
 		var m := Mision.new(juego, mision)
 		# Diferido: el botón que lo pide es parte de la partida que se va a borrar.

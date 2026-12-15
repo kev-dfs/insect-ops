@@ -139,6 +139,14 @@ const DIBUJOS := {
 		"", "..g......g..", "...g....g...", "....g..g....", ".....gg.....", ".....gg.....",
 		"....g..g....", "...g....g...", "..g......g..",
 	],
+	"trofeo": [
+		"..yyyyyyyy..", "yyywyyyyyyyy", "y.ywyyyyyy.y", "y.ywyyyyyy.y", ".yyyyyyyyyy.", "...yyyyyy...",
+		"....oyyo....", ".....oo.....", ".....oo.....", "...kyyyyk...", "..kkkkkkkk..",
+	],
+	"candado": [
+		"....gggg....", "...g....g...", "...g....g...", "...g....g...", "..kkkkkkkk..", "..kGGGGGGk..",
+		"..kGGkkGGk..", "..kGGkkGGk..", "..kGGGGGGk..", "..kkkkkkkk..",
+	],
 }
 
 # Arma (en el orden de Armas.Arma) -> ícono. El ataque sin arma depende del insecto.

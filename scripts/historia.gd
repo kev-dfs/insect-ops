@@ -6,6 +6,7 @@ extends RefCounted
 const Config = preload("res://scripts/config.gd")
 const Misiones = preload("res://scripts/misiones.gd")
 const Bitacora = preload("res://scripts/bitacora.gd")
+const Trofeos = preload("res://scripts/trofeos.gd")
 
 const COLOR_TUYO := 8       # Verde
 const COLOR_COLONIA := 10   # Café
@@ -104,7 +105,24 @@ static func dar_muda(tipo: int) -> bool:
 	datos.mudas[str(tipo)] = mudas(datos, tipo) + 1
 	guardar(datos)
 	Bitacora.anotar("Historia: muda para %s (ahora %d)" % [Config.NOMBRES[tipo], mudas(datos, tipo)])
+	if mudas(datos, tipo) >= MUDAS_POR_INSECTO:
+		Trofeos.ganar("MUDA_COMPLETA")
 	return true
+
+
+## Los trofeos de la historia, con el progreso recién guardado. `sin_bajas`: la misión se ganó sin
+## perder insectos.
+static func dar_trofeos(datos: Dictionary, id: String, sin_bajas: bool) -> void:
+	var lista := Misiones.orden()
+	for par in [["1-3", "HORMIGUERO_EN_PIE"], ["3-3", "MEDIO_CAMINO"], ["5-3", "DESHIELO"], [lista.back(), "LA_ISLA_ES_NUESTRA"]]:
+		if ganada(datos, par[0]):
+			Trofeos.ganar(par[1])
+	if estrellas(datos, id) >= 3:
+		Trofeos.ganar("TRES_DE_TRES")
+	if sin_bajas:
+		Trofeos.ganar("NI_UN_RASGUNO")
+	if lista.all(func(m: String) -> bool: return estrellas(datos, m) >= 3):
+		Trofeos.ganar("COLECCIONISTA")
 
 
 ## Los insectos que ya se sumaron al equipo: los de las misiones que ganaste.

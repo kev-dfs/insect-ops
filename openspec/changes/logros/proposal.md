@@ -66,6 +66,19 @@ Reglas de cada trofeo, para que no haya dudas al programarlos:
 - Una TNT encendida por una mina o por fuego cuenta para el que causó la primera explosión.
 - En partidas con un solo jugador humano y bots, se ganan igual (salvo que la regla diga otra cosa).
 
+### Lo que se decidió al hacerlo (2026-12-15)
+
+- **Lista aprobada** por el dueño.
+- **Perfil:**
+  - Hoy los trofeos son del perfil del PC y se guardan en `user://guardado/perfiles/pc/trofeos.json`.
+  - El código ya trabaja con un perfil (`Trofeos.perfil`). Con Steam, el perfil pasa a ser la cuenta de Steam y se suma un "servicio" que avisa cada trofeo a Steam.
+- **Algunas reglas, más simples:**
+  - "Dos pájaros de un tiro" cuenta 2 bajas en el mismo turno.
+  - "Asado de domingo" es solo con el lanzallamas: la madera ardiendo no tiene autor.
+  - "Pegado como chicle": dejar fuera a un rival que está pegado.
+  - "Con el agua al cuello": el mar subió 5 veces.
+- **En línea,** cada computador gana solo con los equipos de su persona.
+
 ## Capabilities
 
 ### New Capabilities

@@ -658,7 +658,8 @@ func _revisar_bajas() -> void:
 func _avanzar_cadena(delta: float) -> void:
 	if mapa.detonadas.is_empty():
 		if _eslabon >= 2:
-			registro.anotar(reloj_partida, "¡Explotaron %d TNT en cadena!" % _eslabon, Registro.EXPLOSION, {"causa": "tnt"})
+			registro.anotar(reloj_partida, "¡Explotaron %d TNT en cadena!" % _eslabon, Registro.EXPLOSION,
+				{"causa": "tnt", "cuantas": _eslabon, "autor": _autor_cadena})
 		_eslabon = 0
 		_autor_cadena = null
 		_tnt_por_fuego = false

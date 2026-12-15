@@ -27,6 +27,8 @@ const FALLO := "fallo"
 const OTRO := "otro"
 const IMPORTANTES := [DANO, BAJA, EXPLOSION, AGUA]
 
+signal anotada(linea: Dictionary)   # cada línea nueva (la escuchan los trofeos)
+
 var lineas: Array[Dictionary] = []
 var _nombres := {}                   # insecto -> "Hormiga 2 (Rojo)"
 var _cortos := {}                    # insecto -> "Hormiga 2"
@@ -73,6 +75,7 @@ func anotar(segundos: float, texto: String, tipo := OTRO, datos := {}) -> void:
 	var linea := {"segundos": int(segundos), "texto": texto, "tipo": tipo}
 	linea.merge(datos)
 	lineas.append(linea)
+	anotada.emit(linea)
 	Bitacora.anotar("%d:%02d %s" % [int(segundos) / 60, int(segundos) % 60, _sin_colores(texto)])
 
 
@@ -96,7 +99,8 @@ func vidas() -> Array[int]:
 func dano(segundos: float, autor: Insecto, victima: Insecto, cuanto: int, causa: String) -> void:
 	if autor != null and autor.equipo != victima.equipo:
 		_ultimo_que_pego[victima] = autor
-	var datos := {"autor": autor, "victima": victima, "cuanto": cuanto, "causa": causa}
+	var datos := {"autor": autor, "victima": victima, "cuanto": cuanto, "causa": causa, "en_aire": not victima.en_suelo,
+		"distancia": autor.pos.distance_to(victima.pos) if autor != null else 0.0}
 	if autor == victima:
 		anotar(segundos, "%s se quitó %d de vida con %s" % [nombre(victima), cuanto, CON[causa]], DANO, datos)
 	else:

@@ -25,6 +25,8 @@ const Sala = preload("res://scripts/sala.gd")
 const Historia = preload("res://scripts/historia.gd")
 const HistoriaVista = preload("res://scripts/historia_vista.gd")
 const Red = preload("res://scripts/red.gd")
+const Trofeos = preload("res://scripts/trofeos.gd")
+const TrofeosVista = preload("res://scripts/trofeos_vista.gd")
 
 const DESCRIPCIONES := ["Vuela 3 segundos", "Salta alto y lejos", "Excava túneles", "Caparazón: mitad de daño",
 	"Roe madera y se cura", "Vuela recto y envenena", "Trepa con su tela", "Encandila y ve minas"]
@@ -217,6 +219,10 @@ func _inicio() -> void:
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	version.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pie.add_child(version)
+	var trofeos := _boton("trofeos", "Trofeos %d/%d" % [Trofeos.cuantos_ganados(), Trofeos.LISTA.size()], abrir_trofeos, 16)
+	trofeos.icon = Iconos.grande("trofeo", 24)
+	trofeos.custom_minimum_size.y = 44
+	pie.add_child(trofeos)
 	pie.add_child(_boton_icono("ajustes", "engranaje", "Ajustes", _ver_ajustes))
 	pie.add_child(_boton_icono("salir", "apagar", "Salir del juego", func() -> void: get_tree().quit()))
 
@@ -271,6 +277,16 @@ func abrir_historia() -> void:
 	_volver = _inicio
 	vista.cerrar.connect(_inicio)
 	vista.jugar.connect(func(id: String) -> void: comenzar.emit(Historia.opciones(id)))
+	botones.merge(vista.botones)
+
+
+func abrir_trofeos() -> void:
+	_limpiar()
+	var vista := TrofeosVista.new()
+	_capa.add_child(vista)
+	_pantalla = vista
+	_volver = _inicio
+	vista.cerrar.connect(_inicio)
 	botones.merge(vista.botones)
 
 
