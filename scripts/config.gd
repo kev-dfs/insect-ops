@@ -48,7 +48,7 @@ const FUEGO_DANO := 10             # por turno, al que lo está tocando
 
 # Armas
 const BAZUCA_CRATER := 2.0      # radio del hueco, en bloques
-const METRALLETA_BALAS := 30
+const METRALLETA_BALAS := 24
 const METRALLETA_DURACION := 1.5
 
 # Insectos (el orden es: libélula, saltamontes, hormiga, escarabajo, termita, abeja, araña, luciérnaga).
@@ -93,7 +93,7 @@ const BAZUCA_ELEVACION := 0.35     # el tiro sale un poco más arriba que la mir
 
 # Metralleta
 const METRALLETA_DANO := 2
-const METRALLETA_DISPERSION := 0.02  # radianes
+const METRALLETA_DISPERSION := 0.05  # radianes
 const METRALLETA_ALCANCE := 15.0     # bloques
 # En el orden de Armas.Arma: bazuca, metralleta, TNT, granada, escopeta, mina, lanzallamas, aéreo,
 # espina, ramazo.

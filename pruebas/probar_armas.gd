@@ -142,17 +142,26 @@ func _metralleta() -> void:
 	while rafaga.restantes > 0:
 		balas += rafaga.avanzar(PASO)
 		tiempo += PASO
-	revisar(balas == 30 and absf(tiempo - 1.5) < 0.08, "30 balas en 1,5 segundos (%d en %.2f)" % [balas, tiempo])
+	revisar(balas == Config.METRALLETA_BALAS and absf(tiempo - Config.METRALLETA_DURACION) < 0.08,
+		"%d balas en 1,5 segundos (%d en %.2f)" % [Config.METRALLETA_BALAS, balas, tiempo])
 	var azar := RandomNumberGenerator.new()
 	azar.seed = 4
 	var m := _llano()
 	var tirador := _en(10.5, 10.5)
-	var blanco := _en(17.5, 10.5, 1)
+	var blanco := _en(14.5, 10.5, 1)
 	var origen := tirador.pos + Vector3.UP * Armas.BOCA
 	var apunta := blanco.caja().get_center() - origen
-	for k in 30:
+	for k in Config.METRALLETA_BALAS:
 		Armas.bala(m, [tirador, blanco], tirador, origen, Armas.dispersar(apunta, azar))
-	revisar(blanco.vida == 40, "a 7 bloques entran las 30 balas y quitan 60 (vida %d)" % blanco.vida)
+	revisar(blanco.vida == 100 - Config.METRALLETA_BALAS * Config.METRALLETA_DANO,
+		"a 4 bloques entran todas las balas (vida %d)" % blanco.vida)
+	# De lejos se abre: a 13 bloques entra menos de la mitad.
+	var lejano := _en(23.5, 10.5, 1)
+	apunta = lejano.caja().get_center() - origen
+	for k in Config.METRALLETA_BALAS:
+		Armas.bala(m, [tirador, lejano], tirador, origen, Armas.dispersar(apunta, azar))
+	revisar(lejano.vida > 100 - Config.METRALLETA_BALAS * Config.METRALLETA_DANO / 2,
+		"a 13 bloques la ráfaga se abre y quita menos de la mitad (%d)" % (100 - lejano.vida))
 	revisar(tirador.vida == 100, "las balas no tocan al que dispara")
 	blanco = _en(17.5, 10.5, 1)
 	for y in range(1, 4):

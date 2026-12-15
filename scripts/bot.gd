@@ -21,6 +21,7 @@ const ALZAS := [-0.3, -0.1, 0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95, 1.1, 1.25]
 const CARGAS := 21
 const PRUEBAS_POR_PASO := 8
 const CARGAS_GRANADA := 9
+const PRUEBA_GRANADA := 0.3         # aunque la bazuca rinda, a veces compara con la granada
 const AEREO_BUENO := 40.0           # puntaje desde el que vale la pena gastar el ataque aéreo
 const _TIC := 1.0 / 60.0            # el mismo paso que usa el juego
 const VALOR_BLOQUE := [3.0, 5.0, 8.0]   # puntaje por bloque roto de la estructura, por nivel (como ese daño)
@@ -723,9 +724,11 @@ func _decidir(yo: Insecto, mapa: Mapa, insectos: Array, orden: Dictionary) -> vo
 			return
 	if sin_distancia() and _ir_a_golpear(yo, mapa, insectos, orden):
 		return
-	if _mejor.get("puntaje", 0.0) < TIRO_BUENO and not _con_granada and _puede(Armas.Arma.GRANADA) \
-			and not _blancos.is_empty() and _transcurrido < Config.TURNO_SEGUNDOS - RESERVA:
-		# La bazuca no rinde: prueba con la granada, que pasa por arriba y rebota.
+	if (_mejor.get("puntaje", 0.0) < TIRO_BUENO or azar.randf() < PRUEBA_GRANADA) and not _con_granada \
+			and _puede(Armas.Arma.GRANADA) and not _blancos.is_empty() \
+			and _transcurrido < Config.TURNO_SEGUNDOS - RESERVA:
+		# La bazuca no rinde (o, a veces, para variar): prueba con la granada, que pasa por arriba y
+		# rebota, y se queda con el mejor de los dos tiros.
 		_con_granada = true
 		_prueba = 0
 		paso = Paso.BUSCAR

@@ -6,7 +6,12 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ### Agregado
 
+- Los bots a veces prefieren la granada aunque la bazuca sirva: más variedad.
 - Los bots usan la Espina (de lejos, si te ven sin nada al medio) y el Ramazo (para botarte al agua si estás en la orilla).
+
+### Cambiado
+
+- Metralleta: 24 balas y la ráfaga se abre con la distancia. De cerca quita 48; a 12 bloques, unos 23. Antes quitaba 60 a cualquier distancia, más que un bazucazo directo y sin límite de usos.
 
 ## [0.12.1] - 2026-12-15
 

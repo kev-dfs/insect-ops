@@ -18,7 +18,7 @@ const NOMBRES := ["Bazuca", "Metralleta", "TNT", "Granada", "Escopeta", "Mina", 
 	"Espina", "Ramazo"]
 const DESCRIPCIONES := [
 	"Hasta 50 de daño, menos mientras más lejos explote. Unos 20 bloques. Mantén el clic para cargar.",
-	"30 balas de 2 de daño, hasta 15 bloques. Puedes corregir mientras dispara.",
+	"24 balas de 2 de daño. Fuerte de cerca; de lejos se abre. Puedes corregir mientras dispara.",
 	"Déjala a 4 bloques o menos. Estalla (hasta 55) cuando algo la alcanza.",
 	"Rebota y explota a los 3 segundos. Hasta 45 de daño.",
 	"Dos tiros por turno de 25 cada uno, hasta 8 bloques.",

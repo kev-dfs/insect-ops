@@ -75,7 +75,7 @@ Haz un clic dentro de la ventana para que tome el mouse.
 | Elegir arma | **Tab** abre la ventana de armas (clic o tecla para elegir; Tab o Esc la cierra; mantener Tab y soltar también sirve). También 1 a 9, 0 o la rueda del mouse |
 | Atacar sin arma | F y clic izquierdo |
 | Bazuca y granada | Mantener clic izquierdo para cargar y soltar |
-| Metralleta | Un clic (30 balas; puedes corregir mientras dispara) |
+| Metralleta | Un clic (24 balas; fuerte de cerca, de lejos se abre; puedes corregir mientras dispara) |
 | Escopeta | Dos clics: son dos tiros por turno |
 | Lanzallamas | Un clic: lanza fuego por 3 segundos; mueve el mouse para seguir al blanco |
 | Dejar TNT o mina (donde marca el cubo rojo) | Un clic |
