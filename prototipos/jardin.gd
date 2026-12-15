@@ -15,7 +15,12 @@ func _initialize() -> void:
 func _fotos(vista, carpeta: String) -> void:
 	DirAccess.make_dir_recursive_absolute(carpeta)
 	for caso in [["jardin_cerca", true, true], ["clasico_cerca", false, true],
-			["jardin_isla", true, false], ["clasico_isla", false, false]]:
+			["jardin_isla", true, false], ["clasico_isla", false, false], ["jardin_crater", true, true],
+			["clasico_crater", false, true], ["jardin_insecto", true, true], ["clasico_insecto", false, true]]:
+		vista.lejos = 0.32 if caso[0].ends_with("insecto") else 1.0
+		if caso[0] == "jardin_crater":
+			vista.bombazo()
+			vista.bombazo()
 		vista.en_jardin = caso[1]
 		vista.cerca = caso[2]
 		vista._mostrar()

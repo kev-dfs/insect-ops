@@ -34,6 +34,10 @@ var _sol_jardin := DirectionalLight3D.new()
 var _foto := CameraAttributesPractical.new()
 var _vistas: Array = []
 var _lugares_insectos: Array[Vector3] = []
+var _terreno_clasico: MapaVista
+var _malla_suave: MeshInstance3D
+var _pasto: MultiMeshInstance3D
+var _bombazos := 0
 var _texto := Label.new()
 var _azar := RandomNumberGenerator.new()
 var _suave := PackedFloat32Array()   # altura del terreno suave en cada punto de la grilla fina
@@ -86,6 +90,7 @@ func _armar_clasico() -> void:
 	_clasico.add_child(_sol_clasico)
 	var sucios := mapa.trozos_sucios.duplicate()
 	var terreno := MapaVista.new(mapa)
+	_terreno_clasico = terreno
 	terreno.set_process(false)
 	_clasico.add_child(terreno)
 	terreno.actualizar()
@@ -134,7 +139,8 @@ func _armar_jardin() -> void:
 	_foto.dof_blur_amount = 0.05
 
 	_alturas_suaves()
-	_jardin.add_child(_terreno_suave())
+	_malla_suave = _terreno_suave()
+	_jardin.add_child(_malla_suave)
 	_poner_pasto()
 	_poner_cosas()
 
@@ -377,6 +383,7 @@ void fragment() {
 }
 """
 	nodo.material_override = pintura
+	_pasto = nodo
 	_jardin.add_child(nodo)
 
 
@@ -550,21 +557,47 @@ func _ramita(n: Node3D) -> void:
 # --- Insectos (los mismos en los dos estilos) ---
 
 func _poner_insectos() -> void:
-	for k in _lugares_insectos.size():
-		var i := Insecto.new([2, 5, 0, 3, 6, 7][k], k % 3, _lugares_insectos[k])
-		var v := InsectoVista.new(i)
-		v.cuerpo.rotation.y = _azar.randf() * TAU
-		add_child(v)
-		_vistas.append(v)
+	# Dos juegos de insectos: de cubos para el estilo de siempre y redondeados para el jardín.
+	for jardin in [false, true]:
+		InsectoVista.redondo = jardin
+		for k in _lugares_insectos.size():
+			var i := Insecto.new([2, 5, 0, 3, 6, 7][k], k % 3, _lugares_insectos[k])
+			var v := InsectoVista.new(i)
+			v.cuerpo.rotation.y = 0.9 + k * 1.3
+			(_jardin if jardin else _clasico).add_child(v)
+			_vistas.append(v)
+	InsectoVista.redondo = false
 	foco = _lugares_insectos[0]
 
 
-# En el jardín los insectos se apoyan en la loma; en el de siempre, en su bloque.
+# En el jardín los insectos se apoyan en la loma; en el de siempre, en lo alto de su columna.
 func _apoyar_insectos() -> void:
-	for v in _vistas:
-		var p: Vector3 = v.insecto.pos
-		var y := altura_suave(p.x, p.z) if en_jardin else p.y
-		v.insecto.pos = Vector3(p.x, y, p.z)
+	var n := _lugares_insectos.size()
+	for k in _vistas.size():
+		var p := _lugares_insectos[k % n]
+		var y := altura_suave(p.x, p.z) if k >= n else float(mapa.altura(int(p.x), int(p.z)))
+		_vistas[k].insecto.pos = Vector3(p.x, y, p.z)
+
+
+# X: un bazucazo cerca del insecto marcado, con las mismas reglas del juego. Los dos estilos
+# rompen lo mismo; en el jardín el agujero se ve como un cráter redondo.
+func bombazo() -> void:
+	_bombazos += 1
+	var a := 2.0 + _bombazos * 2.1
+	var x := clampf(foco.x + cos(a) * 3.0, 2.0, Config.ANCHO - 3.0)
+	var z := clampf(foco.z + sin(a) * 3.0, 2.0, Config.ANCHO - 3.0)
+	var centro := Vector3(x, mapa.altura(int(x), int(z)), z)
+	mapa.explotar(centro, 3.0)
+	var sucios := mapa.trozos_sucios.duplicate()
+	_terreno_clasico.actualizar()
+	mapa.trozos_sucios = sucios
+	_alturas_suaves()
+	_malla_suave.queue_free()
+	_malla_suave = _terreno_suave()
+	_jardin.add_child(_malla_suave)
+	_pasto.queue_free()
+	_poner_pasto()
+	_apoyar_insectos()
 
 
 # --- Cámara y teclas ---
@@ -592,6 +625,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 			KEY_TAB:
 				en_jardin = not en_jardin
 				_mostrar()
+			KEY_X:
+				bombazo()
 			KEY_V:
 				cerca = not cerca
 				lejos = 1.0
@@ -605,12 +640,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 
 func _mostrar() -> void:
-	for k in _vistas.size():
-		_vistas[k].insecto.pos = _lugares_insectos[k]
 	_apoyar_insectos()
 	_clasico.visible = not en_jardin
 	_jardin.visible = en_jardin
 	_mundo.environment = _ambiente_jardin if en_jardin else _ambiente_clasico
 	_camara.attributes = _foto if en_jardin else null
-	_texto.text = "PROTOTIPO · %s\nTab: ver el %s   V: cerca o toda la isla   Flechas: girar   Rueda: acercar   Esc: salir" % [
+	_texto.text = "PROTOTIPO · %s\nTab: ver el %s   V: cerca o toda la isla   X: explosión   Flechas: girar   Rueda: acercar   Esc: salir" % [
 		"El jardín" if en_jardin else "Estilo de siempre", "de siempre" if en_jardin else "jardín"]

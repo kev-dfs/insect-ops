@@ -12,6 +12,11 @@ const ALIENTO_ALTO := 3           # bajo la barra de vida, el aliento mientras c
 const COLOR_ALIENTO := Color(0.55, 0.9, 1.0)
 const PIXEL := 0.00075            # tamaño de un píxel del número y de la barra (se ven igual de cerca que de lejos)
 
+## Estilo jardín (en prueba, prototipos/jardin_vista.gd): las piezas del cuerpo son redondeadas y
+## brillan un poco, como caparazón. Las armas siguen siendo cajas. Apagado en el juego.
+static var redondo := false
+static var _elipses := {}
+
 var insecto: Insecto
 var cuerpo := Node3D.new()
 var etiqueta := Label3D.new()
@@ -249,13 +254,21 @@ func embestir(donde: Vector3) -> void:
 
 func _caja(donde: Vector3, tam: Vector3, color: Color, padre: Node3D = cuerpo) -> MeshInstance3D:
 	var n := MeshInstance3D.new()
-	var malla := BoxMesh.new()
-	malla.size = tam
-	n.mesh = malla
+	var suave := redondo and padre != self and padre != armas and not armas.is_ancestor_of(padre)
+	if suave:
+		n.mesh = _elipse(tam)
+	else:
+		var malla := BoxMesh.new()
+		malla.size = tam
+		n.mesh = malla
 	if not _materiales.has(color):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = color
 		m.roughness = 0.8
+		if redondo:
+			m.roughness = 0.35   # caparazón con un poco de brillo
+			m.rim_enabled = true
+			m.rim = 0.3
 		if color.a < 1.0:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -264,6 +277,30 @@ func _caja(donde: Vector3, tam: Vector3, color: Color, padre: Node3D = cuerpo) -
 	n.position = donde
 	padre.add_child(n)
 	return n
+
+
+# Una esfera estirada al tamaño de la caja (la misma medida, sin esquinas).
+static func _elipse(tam: Vector3) -> ArrayMesh:
+	if _elipses.has(tam):
+		return _elipses[tam]
+	var esfera := SphereMesh.new()
+	esfera.radius = 0.5
+	esfera.height = 1.0
+	esfera.radial_segments = 16
+	esfera.rings = 8
+	var datos := esfera.get_mesh_arrays()
+	var puntos: PackedVector3Array = datos[Mesh.ARRAY_VERTEX]
+	var normales: PackedVector3Array = datos[Mesh.ARRAY_NORMAL]
+	for k in puntos.size():
+		puntos[k] *= tam
+		normales[k] = (normales[k] / tam.max(Vector3.ONE * 0.001)).normalized()
+	datos[Mesh.ARRAY_VERTEX] = puntos
+	datos[Mesh.ARRAY_NORMAL] = normales
+	datos[Mesh.ARRAY_TANGENT] = null
+	var malla := ArrayMesh.new()
+	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, datos)
+	_elipses[tam] = malla
+	return malla
 
 
 # Estirarse al despegar y aplastarse al caer, en el cuerpo entero (las patas, en actualizar).
