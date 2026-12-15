@@ -5,7 +5,7 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 ## [Sin publicar]
 
 ### Agregado
-
+- Tres armas nuevas: **Piña** (Z), que estalla y suelta 5 semillas que estallan solas; **Gota de rocío** (X), que no quita vida pero empuja fuerte y apaga el fuego; y **Hormiga kamikaze** (C), que camina sola derecho y explota al llegar. Los bots usan la piña y la hormiga.
 - Música según la isla: tres temas nuevos para Valles, Ruinas y Pueblo, y Nevado.
 - Los insectos tienen más vida en el cuerpo: rebotan al caminar, se inclinan y levantan polvo al correr, respiran quietos y se sacuden y ponen rojos al recibir daño.
 - Cómo termina la partida, en "Mapa y agua": **Sube el agua** (como antes, por defecto), **Muerte súbita** (a la hora elegida todos quedan con 1 de vida y el agua no sube) o **Nada** (hasta que quede un equipo). Reemplaza a "Nunca" en el agua.

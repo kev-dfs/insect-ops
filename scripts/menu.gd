@@ -409,8 +409,10 @@ func _reglas() -> void:
 	_paginas.clear()
 
 	var activas := range(partida.armas.size()).filter(func(k: int) -> bool: return partida.armas[k]).size()
-	if not partida.get("usos") is Array or partida.usos.size() != Config.USOS_NORMALES.size():
-		partida.usos = Config.USOS_NORMALES.duplicate()   # lo guardado de una versión anterior
+	if not partida.get("usos") is Array or partida.usos.size() > Config.USOS_NORMALES.size():
+		partida.usos = Config.USOS_NORMALES.duplicate()   # lo guardado que no sirve
+	while partida.usos.size() < Config.USOS_NORMALES.size():
+		partida.usos.append(Config.USOS_NORMALES[partida.usos.size()])   # armas nuevas: como siempre
 	while partida.armas.size() < Config.USOS_NORMALES.size():
 		partida.armas.append(true)                       # armas nuevas: encendidas
 	if not partida.get("final") in FINALES:              # antes: agua 0 era "nunca"

@@ -173,10 +173,15 @@ static func validar(opciones: Dictionary) -> Dictionary:
 		malas.append("jugadores")
 		o.jugadores = bien.jugadores
 	var armas = o.get("armas")
+	if armas is Array and armas.size() < bien.armas.size():   # de una versión anterior: las nuevas encendidas
+		armas = armas + bien.armas.slice(armas.size())
+		o.armas = armas
 	if not (armas is Array and armas.size() == bien.armas.size() and Menu.hay_arma(armas)):
 		malas.append("armas")
 		o.armas = bien.armas
 	var usos = o.get("usos", bien.usos)
+	if usos is Array and usos.size() < bien.usos.size():
+		usos = usos + bien.usos.slice(usos.size())
 	if not (usos is Array and usos.size() == bien.usos.size()
 			and usos.all(func(u) -> bool: return (u is int or u is float) and (u == -1 or (u >= 1 and u <= 99)))):
 		malas.append("usos")

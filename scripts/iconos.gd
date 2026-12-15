@@ -41,6 +41,18 @@ const DIBUJOS := {
 		"..........bb", ".........bbb", "........bbb.", ".......bbb..", "......bbbv..", ".....bbb.vv.",
 		"....bbb.....", "...bbb......", "..bbb.......", ".kbb........", "kkb.........",
 	],
+	"pina": [
+		".....vv.....", "....vVVv....", ".....vv.....", "...kkkkkk...", "..kbobobok..", "..kobobobk..",
+		"..kbobobok..", "..kobobobk..", "..kbobobok..", "...kkkkkk...",
+	],
+	"rocio": [
+		".....c......", "....cc......", "....cBc.....", "...cBBBc....", "..cBwBBBc...", "..cBwBBBc...",
+		"..cBBBBBc...", "...cBBBc....", "....ccc.....", "", "..vVVVVVv...", ".vV.....Vv..",
+	],
+	"kamikaze": [
+		"......y.....", "......o.....", ".....rrr....", ".....rrr....", "", "GG..GGG..GGG",
+		"GG.GGGGG.GGG", "..G.GGG.GGG.", ".G..G.G.G.G.", "G..G..G..G..",
+	],
 	"mina": [
 		"", "", ".....rr.....", ".....rr.....", ".....kk.....", "...kkGGkk...", "..kGggggGk..",
 		".kGggggggGk.", "kkkkkkkkkkkk", "kGGGGGGGGGGk", "kkkkkkkkkkkk",
@@ -170,11 +182,13 @@ const DIBUJOS := {
 }
 
 # Arma (en el orden de Armas.Arma) -> ícono. El ataque sin arma depende del insecto.
-const DE_ARMA := ["bazuca", "metralleta", "tnt", "granada", "escopeta", "mina", "llamas", "aereo", "espina", "ramazo"]
+const DE_ARMA := ["bazuca", "metralleta", "tnt", "granada", "escopeta", "mina", "llamas", "aereo", "espina", "ramazo",
+	"pina", "rocio", "kamikaze"]
 const DE_CUERPO := ["picada", "patada", "mordida", "cornada", "mordisco", "aguijon", "atrapar", "chispazo"]
 # Causa de daño del registro -> ícono.
 const DE_CAUSA := {"bazuca": "bazuca", "metralleta": "metralleta", "tnt": "tnt", "muerte": "explosion",
 	"granada": "granada", "escopeta": "escopeta", "llamas": "llamas", "aereo": "aereo", "mina": "mina", "espina": "espina", "ramazo": "ramazo",
+	"pina": "pina", "gota": "rocio", "kamikaze": "kamikaze",
 	"picada": "picada", "patada": "patada", "mordida": "mordida", "cornada": "cornada", "caida": "caida",
 	"fuego": "llamas", "agua": "gota",
 	"mordisco": "mordisco", "aguijón": "aguijon", "atrapar": "atrapar", "chispazo": "chispazo", "veneno": "veneno"}

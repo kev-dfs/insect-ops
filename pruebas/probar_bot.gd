@@ -449,7 +449,7 @@ func _con_agua() -> void:
 	Config.TNT_ENTERRADA = true
 	Config.AGUA_DESDE = 120.0
 	Config.AGUA_CADA = 30.0
-	Config.ARMAS_ACTIVAS = [true, true, true, true, true, true, true, true, true, true]
+	Config.ARMAS_ACTIVAS = [true, true, true, true, true, true, true, true, true, true, true, true, true]
 	for estilo in Mapa.Estilo.AL_AZAR:
 		Config.ESTILO_MAPA = estilo
 		var juego := _nuevo_juego(4, [true, true, true, true], 1)
@@ -568,7 +568,7 @@ func _armas_nuevas() -> void:
 	print("Espina y Ramazo")
 	var antes: Array = Config.ARMAS_ACTIVAS
 	# Solo la espina: rival lejos (25 bloques) pero a la vista.
-	Config.ARMAS_ACTIVAS = [false, false, false, false, false, false, false, false, true, false]
+	Config.ARMAS_ACTIVAS = [false, false, false, false, false, false, false, false, true, false, false, false, false]
 	var m := _llano()
 	var aciertos := 0
 	for semilla in 10:
@@ -587,7 +587,7 @@ func _armas_nuevas() -> void:
 	var b2 := _bot(1)
 	revisar(b2.blanco_espina(_en(3.5, 15.5, 1), m, [_en(28.5, 15.5, 0)]) == null, "tras un muro no hay blanco para la espina")
 	# Ramazo: pegado a un rival en la orilla, lo empuja al agua.
-	Config.ARMAS_ACTIVAS = [false, false, false, false, false, false, false, false, false, true]
+	Config.ARMAS_ACTIVAS = [false, false, false, false, false, false, false, false, false, true, false, false, false]
 	m = _llano()
 	var yo := _en(26.5, 15.5, 1)
 	var rival := _en(27.6, 15.5, 0)

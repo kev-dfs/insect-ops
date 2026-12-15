@@ -156,6 +156,13 @@ var _llamas: Array[MeshInstance3D] = []  # una sobre cada bloque que arde
 var _fuego_material := StandardMaterial3D.new()
 var _reloj_chispas := 0.0
 var granada: Armas.Granada
+var semillas: Array = []              # las semillas de la piña que todavía vuelan (Armas.Granada)
+var _semillas_vista: Array[Node3D] = []
+var kamikaze: Armas.Kamikaze          # la hormiga kamikaze mientras camina
+var _kamikaze_nodo := Node3D.new()
+var _gota_nodo := Node3D.new()
+var _granada_forma := Node3D.new()
+var _pina_forma := Node3D.new()
 var _granada_nodo := Node3D.new()
 var _granada_cuenta := Label3D.new()
 var aereo := {}                       # el ataque aéreo en curso
@@ -558,6 +565,8 @@ func paso(delta: float, mando: Dictionary) -> void:
 	_mover_proyectil(delta)
 	_avanzar_armas(delta)
 	_mover_granada(delta)
+	_mover_semillas(delta)
+	_mover_kamikaze(delta)
 	_avanzar_aereo(delta)
 	_avanzar_segundo_tiro(delta)
 	if partida.fase != Partida.Fase.FIN:
@@ -633,6 +642,10 @@ func _uso_del_bot(orden: Dictionary) -> Dictionary:
 		return {"arma": Armas.Arma.BAZUCA, "a": orden.bazuca, "giro": orden.giro}
 	if orden.has("granada"):
 		return {"arma": Armas.Arma.GRANADA, "a": orden.granada, "giro": orden.giro}
+	if orden.has("pina"):
+		return {"arma": Armas.Arma.PINA, "a": orden.pina, "giro": orden.giro}
+	if orden.has("kamikaze"):
+		return {"arma": Armas.Arma.KAMIKAZE, "giro": orden.kamikaze}
 	if orden.has("escopeta"):
 		return {"arma": Armas.Arma.ESCOPETA, "a": orden.escopeta, "giro": Seguimiento.giro_hacia(orden.escopeta - boca),
 			"objetivo": orden.escopeta}
@@ -968,6 +981,9 @@ func _elegir_toma() -> Dictionary:
 			return _toma_impacto
 		if granada != null:
 			return {"posicion": vista_libre(granada.pos, granada.pos + Vector3(4.0, 5.0, 4.0)), "mirar": granada.pos}
+		if kamikaze != null:
+			return {"posicion": vista_libre(kamikaze.pos, kamikaze.pos - kamikaze.rumbo * 4.0 + Vector3.UP * 3.0),
+				"mirar": kamikaze.pos}
 		if proyectil != null:
 			var rumbo := Vector3(proyectil.vel.x, 0, proyectil.vel.z).normalized()
 			return {"posicion": _despejar(proyectil.pos - rumbo * 6.0 + Vector3.UP * 3.5), "mirar": proyectil.pos}
@@ -1141,6 +1157,12 @@ func _unhandled_input(evento: InputEvent) -> void:
 				pedir(["arma", Armas.Arma.ESPINA])
 			KEY_0:
 				pedir(["arma", Armas.Arma.RAMAZO])
+			KEY_Z:
+				pedir(["arma", Armas.Arma.PINA])
+			KEY_X:
+				pedir(["arma", Armas.Arma.GOTA])
+			KEY_C:
+				pedir(["arma", Armas.Arma.KAMIKAZE])
 			KEY_F:
 				pedir(["arma", Armas.Arma.CUERPO])
 
@@ -1167,7 +1189,7 @@ func _entrada_selector(evento: InputEvent) -> bool:
 		selector.cerrar()
 		return true
 	var por_tecla := {KEY_1: 0, KEY_2: 1, KEY_3: 2, KEY_4: 3, KEY_5: 4, KEY_6: 5, KEY_7: 6, KEY_8: 7, KEY_9: 8, KEY_0: 9,
-		KEY_F: Armas.Arma.CUERPO}
+		KEY_Z: Armas.Arma.PINA, KEY_X: Armas.Arma.GOTA, KEY_C: Armas.Arma.KAMIKAZE, KEY_F: Armas.Arma.CUERPO}
 	if por_tecla.has(tecla):
 		pedir(["arma", por_tecla[tecla]])
 		selector.cerrar()
@@ -1312,14 +1334,15 @@ func _rotar_arma(sentido: int) -> void:
 ## ¿Hay un disparo en el aire (cohete, ráfaga, granada, bombas del avión o llamas)? Mientras, no
 ## se puede disparar otro. Es la base de `_atacando` y `_algo_pasa`.
 func _ocupado() -> bool:
-	return proyectil != null or rafaga != null or granada != null or not aereo.is_empty() or not chorro.is_empty()
+	return proyectil != null or rafaga != null or granada != null or not aereo.is_empty() or not chorro.is_empty() \
+		or not semillas.is_empty() or kamikaze != null
 
 
 func _apretar_disparo() -> void:
 	if not partida.puede_atacar() or not partida.actual().tunel.is_empty() or _ocupado():
 		return
 	match arma:
-		Armas.Arma.BAZUCA, Armas.Arma.GRANADA:
+		Armas.Arma.BAZUCA, Armas.Arma.GRANADA, Armas.Arma.PINA, Armas.Arma.GOTA:
 			carga = 0.0   # se carga mientras se mantiene apretado; sale en _soltar_bazuca
 		Armas.Arma.TNT, Armas.Arma.MINA:
 			var celda: Variant = _lugar_tnt()
@@ -1336,7 +1359,7 @@ func _apretar_disparo() -> void:
 			else:
 				_ejecutar(arma, victima)
 		_:
-			_ejecutar(arma, punto_mira)   # metralleta, escopeta, lanzallamas y espina: hacia la mira
+			_ejecutar(arma, punto_mira)   # metralleta, escopeta, lanzallamas, espina y kamikaze: hacia la mira
 
 
 ## El único camino para usar un arma, para la persona y para el bot: empieza el ataque, gasta el uso
@@ -1370,6 +1393,12 @@ func _ejecutar(cual: int, a: Variant = null, b: Variant = null) -> bool:
 			_pedir_aereo(a, b)
 		Armas.Arma.ESPINA:
 			_tirar_espina(a)
+		Armas.Arma.PINA:
+			_lanzar_granada(a, true)
+		Armas.Arma.GOTA:
+			_lanzar(a, true)
+		Armas.Arma.KAMIKAZE:
+			_soltar_kamikaze()
 		Armas.Arma.CUERPO, Armas.Arma.RAMAZO:
 			_golpear(a, cual == Armas.Arma.RAMAZO)
 	return true
@@ -1513,8 +1542,11 @@ func _golpear(victima: Insecto, con_ramazo := false) -> void:
 		_quedarse_mirando(victima.pos, victima.pos + Vector3(4.0, 4.5, 4.0), 1.6)
 
 
-func _lanzar_granada(velocidad: Vector3) -> void:
+func _lanzar_granada(velocidad: Vector3, pina := false) -> void:
 	granada = Armas.Granada.new(_boca(), velocidad, partida.actual())
+	granada.pina = pina
+	_granada_forma.visible = not pina
+	_pina_forma.visible = pina
 	_granada_nodo.position = granada.pos
 	_granada_nodo.visible = true
 	Sonidos.tocar("salto")
@@ -1526,27 +1558,97 @@ func _mover_granada(delta: float) -> void:
 		return
 	var punto: Variant = granada.avanzar(delta, mapa)
 	_granada_nodo.position = granada.pos
-	_granada_cuenta.text = str(maxi(ceili(Config.GRANADA_MECHA - granada.tiempo), 1))
+	_granada_cuenta.text = str(maxi(ceili(granada.mecha - granada.tiempo), 1))
 	if not granada.terminado:
 		return
 	var autor := granada.tirador
+	var que := "La piña" if granada.pina else "La granada"
+	var causa := "pina" if granada.pina else "granada"
 	if punto != null:
-		var res := Armas.explotar_granada(mapa, insectos, punto)
+		var res := Armas.explotar_pina(mapa, insectos, punto, autor) if granada.pina \
+			else Armas.explotar_granada(mapa, insectos, punto)
 		Sonidos.tocar("explosion")
-		efectos.destello(punto, Config.GRANADA_CRATER)
+		efectos.destello(punto, Config.PINA_CRATER if granada.pina else Config.GRANADA_CRATER)
 		_mostrar_explosion(res, autor)
-		if res.heridos.is_empty() and mapa.detonadas.is_empty():
-			registro.anotar(reloj_partida, "La granada de %s no hirió a nadie" % registro.nombre(autor), Registro.FALLO,
-			{"autor": autor, "causa": "granada"})
+		for s: Armas.Granada in res.get("semillas", []):
+			semillas.append(s)
+			var n := _cubo(Vector3(0.14, 0.18, 0.14), Color(0.5, 0.32, 0.14), Vector3.ZERO)
+			n.position = s.pos
+			add_child(n)
+			_semillas_vista.append(n)
+		if res.heridos.is_empty() and mapa.detonadas.is_empty() and not granada.pina:
+			registro.anotar(reloj_partida, "%s de %s no hirió a nadie" % [que, registro.nombre(autor)], Registro.FALLO,
+			{"autor": autor, "causa": causa})
 		if es_turno_bot():
 			_quedarse_mirando(punto, punto + Vector3(6.0, 8.0, 6.0), 1.8)
 	elif granada.al_agua:
 		Sonidos.tocar("agua")
 		efectos.escombros(granada.pos, Color(0.6, 0.82, 1.0), 14)
-		registro.anotar(reloj_partida, "La granada de %s cayó al agua" % registro.nombre(autor), Registro.FALLO,
-			{"autor": autor, "causa": "granada"})
+		registro.anotar(reloj_partida, "%s de %s cayó al agua" % [que, registro.nombre(autor)], Registro.FALLO,
+			{"autor": autor, "causa": causa})
 	granada = null
 	_granada_nodo.visible = false
+
+
+# Las semillas de la piña: rebotan un poco y estallan una tras otra.
+func _mover_semillas(delta: float) -> void:
+	for k in range(semillas.size() - 1, -1, -1):
+		var s: Armas.Granada = semillas[k]
+		var punto: Variant = s.avanzar(delta, mapa)
+		_semillas_vista[k].position = s.pos
+		if not s.terminado:
+			continue
+		if punto != null:
+			var res := Armas.explotar_semilla(mapa, insectos, punto)
+			Sonidos.tocar("explosion")
+			efectos.destello(punto, Config.SEMILLA_CRATER)
+			_mostrar_explosion(res, s.tirador)
+		elif s.al_agua:
+			efectos.escombros(s.pos, Color(0.6, 0.82, 1.0), 4)
+		_semillas_vista[k].queue_free()
+		_semillas_vista.remove_at(k)
+		semillas.remove_at(k)
+
+
+## Suelta la hormiga kamikaze a los pies, mirando hacia donde mira el insecto.
+func _soltar_kamikaze() -> void:
+	var yo := partida.actual()
+	var frente := Seguimiento.frente(giro, 0.0)
+	frente.y = 0.0
+	kamikaze = Armas.Kamikaze.new(yo.pos + frente.normalized() * 0.6 + Vector3.UP * 0.05, frente, yo)
+	_kamikaze_nodo.position = kamikaze.pos
+	_kamikaze_nodo.visible = true
+	Sonidos.tocar("mina")
+	_avisar("¡Corre, hormiguita!")
+	partida.termino_disparo()
+
+
+func _mover_kamikaze(delta: float) -> void:
+	if kamikaze == null:
+		return
+	var punto: Variant = kamikaze.avanzar(delta, mapa, insectos)
+	_kamikaze_nodo.position = kamikaze.pos + Vector3.UP * absf(sin(kamikaze.tiempo * 18.0)) * 0.04
+	_kamikaze_nodo.rotation.y = Seguimiento.giro_hacia(kamikaze.rumbo)
+	if not kamikaze.terminado:
+		return
+	var autor := kamikaze.tirador
+	if punto != null:
+		var res := Armas.explotar_kamikaze(mapa, insectos, punto)
+		Sonidos.tocar("explosion")
+		efectos.destello(punto, Config.KAMIKAZE_CRATER)
+		_mostrar_explosion(res, autor)
+		if res.heridos.is_empty() and mapa.detonadas.is_empty():
+			registro.anotar(reloj_partida, "La hormiga kamikaze de %s no hirió a nadie" % registro.nombre(autor),
+				Registro.FALLO, {"autor": autor, "causa": "kamikaze"})
+		if es_turno_bot():
+			_quedarse_mirando(punto, punto + Vector3(6.0, 8.0, 6.0), 1.8)
+	elif kamikaze.al_agua:
+		Sonidos.tocar("agua")
+		efectos.escombros(kamikaze.pos, Color(0.6, 0.82, 1.0), 10)
+		registro.anotar(reloj_partida, "La hormiga kamikaze de %s se cayó al agua" % registro.nombre(autor),
+			Registro.FALLO, {"autor": autor, "causa": "kamikaze"})
+	kamikaze = null
+	_kamikaze_nodo.visible = false
 
 
 func _dejar_mina(celda: Vector3i) -> void:
@@ -1785,16 +1887,19 @@ func _velocidad_granada(cuanta_carga: float) -> Vector3:
 func _soltar_bazuca() -> void:
 	var potencia := carga
 	carga = -1.0
-	if arma == Armas.Arma.GRANADA:
+	if arma in [Armas.Arma.GRANADA, Armas.Arma.PINA]:   # la piña se lanza como la granada
 		_ejecutar(arma, _velocidad_granada(potencia))
 	else:
 		_ejecutar(arma, _velocidad_tiro(potencia))
 
 
-func _lanzar(velocidad: Vector3) -> void:
+func _lanzar(velocidad: Vector3, gota := false) -> void:
 	proyectil = Armas.Proyectil.new(_boca(), velocidad, partida.actual())
+	proyectil.gota = gota
 	_cohete.position = proyectil.pos
-	_cohete.visible = true
+	_cohete.visible = not gota
+	_gota_nodo.position = proyectil.pos
+	_gota_nodo.visible = gota
 	Sonidos.tocar("bazuca")
 	partida.termino_disparo()
 
@@ -1805,14 +1910,18 @@ func _mover_proyectil(delta: float) -> void:
 	var rumbo := proyectil.vel
 	var impacto: Variant = proyectil.avanzar(delta, mapa, insectos)
 	_cohete.position = proyectil.pos
+	_gota_nodo.position = proyectil.pos
 	if proyectil.vel.length() > 0.1:
 		_cohete.look_at(proyectil.pos + proyectil.vel,
 			Vector3.UP if absf(proyectil.vel.normalized().y) < 0.99 else Vector3.RIGHT)
-	if impacto != null:
+	if impacto != null and proyectil.gota:
+		_salpicar(proyectil.previo)
+	elif impacto != null:
 		explotar(impacto, rumbo, proyectil.previo)
 	elif proyectil.terminado and proyectil.al_agua:
-		registro.anotar(reloj_partida, "El cohete de %s cayó al agua" % registro.nombre(proyectil.tirador), Registro.FALLO,
-			{"autor": proyectil.tirador, "causa": "bazuca"})
+		var que := "La gota" if proyectil.gota else "El cohete"
+		registro.anotar(reloj_partida, "%s de %s cayó al agua" % [que, registro.nombre(proyectil.tirador)], Registro.FALLO,
+			{"autor": proyectil.tirador, "causa": "gota" if proyectil.gota else "bazuca"})
 		Sonidos.tocar("agua")
 		efectos.escombros(proyectil.pos, Color(0.6, 0.82, 1.0), 14)
 	if proyectil.terminado:
@@ -1821,6 +1930,25 @@ func _mover_proyectil(delta: float) -> void:
 			_quedarse_mirando(proyectil.pos, proyectil.pos - atras * 7.0 + Vector3.UP * 8.0, 2.2)
 		proyectil = null
 		_cohete.visible = false
+		_gota_nodo.visible = false
+
+
+## La gota de rocío al chocar: salpica, empuja y apaga el fuego. No daña.
+func _salpicar(centro: Vector3) -> void:
+	var autor := proyectil.tirador if proyectil != null else partida.actual()
+	var res := Armas.salpicar(mapa, insectos, centro)
+	Sonidos.tocar("agua")
+	efectos.escombros(centro, Color(0.6, 0.85, 1.0), 18)
+	var texto := "La gota de %s " % registro.nombre(autor)
+	if res.empujados.is_empty() and res.apagados == 0:
+		registro.anotar(reloj_partida, texto + "no mojó a nadie", Registro.FALLO, {"autor": autor, "causa": "gota"})
+		return
+	var partes := []
+	if not res.empujados.is_empty():
+		partes.append("empujó a " + ", ".join(res.empujados.map(func(i: Insecto) -> String: return registro.nombre(i))))
+	if res.apagados > 0:
+		partes.append("apagó %d %s" % [res.apagados, "bloque en llamas" if res.apagados == 1 else "bloques en llamas"])
+	registro.anotar(reloj_partida, texto + " y ".join(partes), Registro.OTRO, {"autor": autor, "causa": "gota"})
 
 
 func explotar(centro: Vector3, rumbo := Vector3.ZERO, origen: Variant = null) -> void:
@@ -1952,9 +2080,31 @@ func _crear_proyectil() -> void:
 	_parpadeo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_parpadeo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_parpadeo.albedo_color = Color(1.0, 0.95, 0.7, 0.5)
-	var bola := _cubo(Vector3(0.3, 0.34, 0.3), Color(0.18, 0.46, 0.16), Vector3.ZERO)
-	_granada_nodo.add_child(bola)
-	_granada_nodo.add_child(_cubo(Vector3(0.1, 0.1, 0.1), Color(0.8, 0.82, 0.86), Vector3(0, 0.22, 0)))
+	_granada_forma.add_child(_cubo(Vector3(0.3, 0.34, 0.3), Color(0.18, 0.46, 0.16), Vector3.ZERO))
+	_granada_forma.add_child(_cubo(Vector3(0.1, 0.1, 0.1), Color(0.8, 0.82, 0.86), Vector3(0, 0.22, 0)))
+	_granada_nodo.add_child(_granada_forma)
+	# La piña: escamas cafés y un penacho verde.
+	_pina_forma.add_child(_cubo(Vector3(0.34, 0.42, 0.34), Color(0.55, 0.34, 0.15), Vector3.ZERO))
+	_pina_forma.add_child(_cubo(Vector3(0.36, 0.08, 0.36), Color(0.42, 0.24, 0.1), Vector3(0, 0.08, 0)))
+	_pina_forma.add_child(_cubo(Vector3(0.36, 0.08, 0.36), Color(0.42, 0.24, 0.1), Vector3(0, -0.1, 0)))
+	_pina_forma.add_child(_cubo(Vector3(0.12, 0.2, 0.12), Color(0.3, 0.62, 0.2), Vector3(0, 0.3, 0)))
+	_granada_nodo.add_child(_pina_forma)
+	# La gota: azul clarita, casi transparente.
+	var agua := _cubo(Vector3(0.28, 0.32, 0.28), Color(0.55, 0.8, 1.0), Vector3.ZERO)
+	((agua.mesh as BoxMesh).material as StandardMaterial3D).emission_enabled = true
+	((agua.mesh as BoxMesh).material as StandardMaterial3D).emission = Color(0.3, 0.6, 1.0)
+	_gota_nodo.add_child(agua)
+	_gota_nodo.add_child(_cubo(Vector3(0.14, 0.14, 0.14), Color(0.7, 0.9, 1.0), Vector3(0, 0.2, 0)))
+	_gota_nodo.visible = false
+	add_child(_gota_nodo)
+	# La hormiga kamikaze: chiquita, negra, con una mecha encendida en la espalda.
+	_kamikaze_nodo.add_child(_cubo(Vector3(0.18, 0.16, 0.18), Color(0.12, 0.1, 0.1), Vector3(0, 0.12, -0.14)))
+	_kamikaze_nodo.add_child(_cubo(Vector3(0.12, 0.1, 0.1), Color(0.12, 0.1, 0.1), Vector3(0, 0.1, 0.0)))
+	_kamikaze_nodo.add_child(_cubo(Vector3(0.2, 0.18, 0.2), Color(0.12, 0.1, 0.1), Vector3(0, 0.13, 0.14)))
+	_kamikaze_nodo.add_child(_cubo(Vector3(0.14, 0.18, 0.08), Color(0.85, 0.12, 0.1), Vector3(0, 0.3, 0.14)))
+	_kamikaze_nodo.add_child(_cubo(Vector3(0.04, 0.12, 0.04), Color(1.0, 0.8, 0.2), Vector3(0, 0.44, 0.14)))
+	_kamikaze_nodo.visible = false
+	add_child(_kamikaze_nodo)
 	_granada_cuenta.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_granada_cuenta.fixed_size = true
 	_granada_cuenta.no_depth_test = true
@@ -2047,7 +2197,8 @@ func _crear_proyectil() -> void:
 
 # Guía corta: muestra cómo parte el tiro, no dónde va a caer.
 func _dibujar_guia() -> void:
-	var ver := arma in [Armas.Arma.BAZUCA, Armas.Arma.GRANADA] and not viendo_mapa and partida.puede_atacar() \
+	var ver := arma in [Armas.Arma.BAZUCA, Armas.Arma.GRANADA, Armas.Arma.PINA, Armas.Arma.GOTA] and not viendo_mapa \
+		and partida.puede_atacar() \
 		and not es_turno_bot()
 	var celda: Variant = null
 	if arma in [Armas.Arma.TNT, Armas.Arma.MINA] and not viendo_mapa and partida.puede_atacar() and not es_turno_bot():
@@ -2056,7 +2207,7 @@ func _dibujar_guia() -> void:
 	if celda != null:
 		_fantasma.position = Vector3(celda as Vector3i) + Vector3.ONE * 0.5
 	var cuanta := carga if carga >= 0.0 else 0.5
-	var v := _velocidad_granada(cuanta) if arma == Armas.Arma.GRANADA else _velocidad_tiro(cuanta)
+	var v := _velocidad_granada(cuanta) if arma in [Armas.Arma.GRANADA, Armas.Arma.PINA] else _velocidad_tiro(cuanta)
 	for k in _guia.size():
 		var t := (k + 1) * 0.05
 		_guia[k].visible = ver
@@ -2313,7 +2464,7 @@ func _refrescar_pantalla(delta: float) -> void:
 		_ayuda.text = "MAPA COMPLETO\nMouse o A/D/W/S: girar   Rueda: acercar\nM: volver"
 	elif ver_controles or (_ayuda_en_este_turno and mision == null):   # la historia enseña los controles a su modo
 		_ayuda.text = "WASD: caminar   Shift: correr   Espacio: saltar   Q: habilidad\n" \
-			+ "Clic: disparar   Tab o 1-0: armas   F: sin arma\n" \
+			+ "Clic: disparar   Tab, 1-0 o Z X C: armas   F: sin arma\n" \
 			+ "M: mapa   Enter: pasar   H / J: historial   Esc: pausa\n" \
 			+ "F1: %s   F2 (mantener): ver solo la isla" % ("ocultar" if ver_controles else "fijar esta ayuda")
 	else:

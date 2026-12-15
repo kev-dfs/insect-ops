@@ -226,7 +226,16 @@ func _crear_armas() -> void:
 	var ramazo := Node3D.new()   # un palo
 	_caja(Vector3(0, 0.12, -0.18), Vector3(0.08, 0.08, 0.62), Color(0.55, 0.34, 0.16), ramazo)
 	_caja(Vector3(0.05, 0.15, -0.3), Vector3(0.05, 0.12, 0.05), Color(0.36, 0.6, 0.24), ramazo)
-	for n in [bazuca, metralleta, tnt, granada, escopeta, mina, llamas, radio, espina, ramazo]:
+	var pina := Node3D.new()   # una piña café con su penacho
+	_caja(Vector3(0, 0, -0.08), Vector3(0.2, 0.26, 0.2), Color(0.55, 0.34, 0.15), pina)
+	_caja(Vector3(0, 0.17, -0.08), Vector3(0.08, 0.1, 0.08), Color(0.3, 0.62, 0.2), pina)
+	var gota := Node3D.new()   # una gota de agua en una hoja
+	_caja(Vector3(0, -0.04, -0.1), Vector3(0.26, 0.03, 0.3), Color(0.36, 0.6, 0.24), gota)
+	_caja(Vector3(0, 0.06, -0.1), Vector3(0.16, 0.16, 0.16), Color(0.55, 0.8, 1.0), gota)
+	var kamikaze := Node3D.new()   # una hormiguita con su carga roja
+	_caja(Vector3(0, 0, -0.1), Vector3(0.12, 0.1, 0.3), Color(0.12, 0.1, 0.1), kamikaze)
+	_caja(Vector3(0, 0.1, -0.06), Vector3(0.1, 0.1, 0.08), Color(0.85, 0.12, 0.1), kamikaze)
+	for n in [bazuca, metralleta, tnt, granada, escopeta, mina, llamas, radio, espina, ramazo, pina, gota, kamikaze]:
 		armas.add_child(n)
 		_tubos.append(n)
 	armas.visible = false

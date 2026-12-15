@@ -8,8 +8,8 @@
 - [x] 2.1 Espina: tiro recto, ícono, arma en la mano, tecla 9
 - [x] 2.2 Ramazo: palo al pegado, ícono, arma en la mano, tecla 0
 - [x] 2.3 Selector de 11 casillas
-- [ ] 2.4 Que los bots aprendan a usarlas
-- [ ] 2.5 Piña, Gota de rocío y Hormiga kamikaze
+- [x] 2.4 Que los bots aprendan a usarlas (en `bots-armas-nuevas`)
+- [x] 2.5 Piña, Gota de rocío y Hormiga kamikaze (en `tres-armas-nuevas`)
 
 ## 3. Cantidad de cada arma
 

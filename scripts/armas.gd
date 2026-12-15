@@ -7,9 +7,10 @@ const Insecto = preload("res://scripts/insecto.gd")
 const Nuevas = preload("res://scripts/habilidades_nuevas.gd")
 
 ## CUERPO es el ataque sin arma, distinto para cada insecto.
-enum Arma { BAZUCA, METRALLETA, TNT, GRANADA, ESCOPETA, MINA, LANZALLAMAS, AEREO, ESPINA, RAMAZO, CUERPO }
+enum Arma { BAZUCA, METRALLETA, TNT, GRANADA, ESCOPETA, MINA, LANZALLAMAS, AEREO, ESPINA, RAMAZO,
+	PINA, GOTA, KAMIKAZE, CUERPO }
 const NOMBRES := ["Bazuca", "Metralleta", "Dejar TNT", "Granada", "Escopeta", "Mina", "Lanzallamas",
-	"Ataque aéreo", "Espina", "Ramazo"]
+	"Ataque aéreo", "Espina", "Ramazo", "Piña", "Gota de rocío", "Hormiga kamikaze"]
 
 const BOCA := 0.6  # altura desde la que salen los disparos, sobre las patas
 
@@ -27,6 +28,7 @@ class Proyectil:
 	var terminado := false
 	var al_agua := false
 	var previo: Vector3   # último punto en el aire antes de chocar
+	var gota := false     # la gota de rocío vuela igual que el cohete, pero salpica en vez de explotar
 
 	func _init(origen: Vector3, velocidad: Vector3, quien: Insecto = null) -> void:
 		pos = origen
@@ -70,6 +72,9 @@ class Granada:
 	var tiempo := 0.0
 	var terminado := false
 	var al_agua := false
+	var mecha := Config.GRANADA_MECHA
+	var pina := false     # la piña: al estallar suelta semillas
+	var semilla := false  # una semilla de la piña: mecha corta y estallido chico
 
 	func _init(origen: Vector3, velocidad: Vector3, quien: Insecto = null) -> void:
 		pos = origen
@@ -107,7 +112,7 @@ class Granada:
 				terminado = true
 				al_agua = true
 				return null
-			if tiempo >= Config.GRANADA_MECHA:
+			if tiempo >= mecha:
 				terminado = true
 				return pos
 		return null
@@ -441,6 +446,122 @@ static func lugar_tnt(mapa: Mapa, insectos: Array, origen: Vector3, direccion: V
 static func hay_insecto(insectos: Array, celda: Vector3i) -> bool:
 	var caja := AABB(Vector3(celda), Vector3.ONE)
 	return insectos.any(func(i: Insecto) -> bool: return (i.vivo or i.por_explotar) and i.caja().intersects(caja))
+
+
+## La piña: un estallido chico y PINA_SEMILLAS semillas que salen en estrella (siempre igual, para
+## que en red todos calculen lo mismo). Devuelve el resultado con `semillas`: granadas listas para volar.
+static func explotar_pina(mapa: Mapa, insectos: Array, centro: Vector3, tirador: Insecto) -> Dictionary:
+	var res := _nada()
+	_estallar(mapa, insectos, res, centro, centro, Vector3.ZERO,
+		Config.PINA_DANO, Config.PINA_ALCANCE_DANO, Config.PINA_CRATER, "pina")
+	res.semillas = []
+	for k in Config.PINA_SEMILLAS:
+		var a := TAU * k / Config.PINA_SEMILLAS + 0.4
+		var v := Vector3(cos(a), 0.0, sin(a)) * Config.SEMILLA_VEL + Vector3.UP * Config.SEMILLA_VEL
+		var s := Granada.new(centro + Vector3.UP * 0.4, v, tirador)
+		s.semilla = true
+		s.mecha = Config.SEMILLA_MECHA + k * 0.12   # una tras otra: se oye el rosario
+		res.semillas.append(s)
+	return res
+
+
+static func explotar_semilla(mapa: Mapa, insectos: Array, centro: Vector3) -> Dictionary:
+	var res := _nada()
+	_estallar(mapa, insectos, res, centro, centro, Vector3.ZERO,
+		Config.SEMILLA_DANO, Config.SEMILLA_ALCANCE_DANO, Config.SEMILLA_CRATER, "pina")
+	return res
+
+
+## La gota de rocío: no daña ni rompe; empuja fuerte a los que alcanza (más mientras más cerca)
+## y apaga el fuego. Devuelve el resultado con `empujados` y `apagados`.
+static func salpicar(mapa: Mapa, insectos: Array, centro: Vector3) -> Dictionary:
+	var res := _nada()
+	res.empujados = []
+	res.apagados = 0
+	for i: Insecto in insectos:
+		if not i.vivo:
+			continue
+		var caja := i.caja()
+		var fuerza := 1.0 - centro.distance_to(centro.clamp(caja.position, caja.end)) / Config.GOTA_ALCANCE
+		if fuerza <= 0.0 or mapa.deja_pasar(centro, caja.get_center()) <= 0.0:
+			continue
+		var lejos := caja.get_center() - centro
+		lejos.y = 0.0
+		if lejos.length() < 0.1:
+			lejos = Vector3.RIGHT.rotated(Vector3.UP, fmod(i.pos.x * 7.3 + i.pos.z * 3.1, TAU))
+		i.empujar((lejos.normalized() + Vector3.UP * 0.6).normalized() * Config.GOTA_EMPUJE * lerpf(0.4, 1.0, fuerza))
+		res.empujados.append(i)
+	for p: Vector3i in mapa.fuego.keys():
+		if (Vector3(p) + Vector3.ONE * 0.5).distance_to(centro) <= Config.GOTA_APAGA:
+			mapa.fuego.erase(p)
+			res.apagados += 1
+	return res
+
+
+static func explotar_kamikaze(mapa: Mapa, insectos: Array, centro: Vector3) -> Dictionary:
+	var res := _nada()
+	_estallar(mapa, insectos, res, centro, centro, Vector3.ZERO,
+		Config.KAMIKAZE_DANO, Config.KAMIKAZE_ALCANCE_DANO, Config.KAMIKAZE_CRATER, "kamikaze")
+	return res
+
+
+## La hormiga kamikaze: camina sola en línea recta, sube escalones de un bloque y cae por las
+## orillas. Explota al tocar un insecto, al toparse con un muro de dos bloques o al acabarse su tiempo.
+class Kamikaze:
+	var pos: Vector3
+	var rumbo: Vector3     # en el plano, largo 1
+	var vel_y := 0.0
+	var tirador: Insecto
+	var tiempo := 0.0
+	var terminado := false
+	var al_agua := false
+
+	func _init(origen: Vector3, hacia: Vector3, quien: Insecto = null) -> void:
+		pos = origen
+		rumbo = Vector3(hacia.x, 0.0, hacia.z).normalized()
+		if rumbo.length() < 0.5:
+			rumbo = Vector3.FORWARD
+		tirador = quien
+
+	## Avanza. Devuelve dónde explota, o null si sigue caminando (o se ahogó).
+	func avanzar(delta: float, mapa: Mapa, insectos: Array) -> Variant:
+		if terminado:
+			return null
+		var pasos := maxi(1, ceili(delta / 0.02))
+		var dt := delta / pasos
+		for n in pasos:
+			tiempo += dt
+			# Cae si no hay suelo bajo las patas.
+			var bajo := Vector3i(floori(pos.x), floori(pos.y - 0.05), floori(pos.z))
+			if mapa.solido(bajo) and vel_y <= 0.0:
+				vel_y = 0.0
+				pos.y = floorf(pos.y - 0.05) + 1.001
+			else:
+				vel_y -= Config.GRAVEDAD * dt
+				pos.y += vel_y * dt
+			# Camina: un escalón lo sube; dos lo frenan y explota ahí.
+			var frente := pos + rumbo * (Config.KAMIKAZE_VEL * dt + 0.2)
+			var pie := Vector3i(floori(frente.x), floori(pos.y + 0.05), floori(frente.z))
+			if mapa.solido(pie):
+				if mapa.solido(pie + Vector3i.UP) or vel_y < -3.0:
+					terminado = true
+					return pos + Vector3.UP * 0.3
+				pos.y = pie.y + 1.001   # sube el escalón y queda encima, no al borde
+				pos += rumbo * 0.3
+				vel_y = 0.0
+			pos += rumbo * Config.KAMIKAZE_VEL * dt
+			if mapa.hay_agua(pos) or pos.y < -2.0:
+				terminado = true
+				al_agua = true
+				return null
+			for i: Insecto in insectos:
+				if i.vivo and (i != tirador or tiempo > 0.8) and i.caja().grow(0.15).has_point(pos + Vector3.UP * 0.2):
+					terminado = true
+					return pos + Vector3.UP * 0.3
+			if tiempo >= Config.KAMIKAZE_TIEMPO:
+				terminado = true
+				return pos + Vector3.UP * 0.3
+		return null
 
 
 static func _nada() -> Dictionary:

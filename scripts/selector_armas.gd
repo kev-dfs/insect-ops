@@ -12,10 +12,10 @@ const Estilo = preload("res://scripts/estilo.gd")
 const Config = preload("res://scripts/config.gd")
 const Sonidos = preload("res://scripts/sonidos.gd")
 
-const CASILLAS := 11                   # 10 armas y el ataque sin arma (en el orden de Armas.Arma)
-const TECLAS := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "F"]
+const CASILLAS := 14                   # 13 armas y el ataque sin arma (en el orden de Armas.Arma)
+const TECLAS := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Z", "X", "C", "F"]
 const NOMBRES := ["Bazuca", "Metralleta", "TNT", "Granada", "Escopeta", "Mina", "Lanzallamas", "Ataque aéreo",
-	"Espina", "Ramazo"]
+	"Espina", "Ramazo", "Piña", "Gota de rocío", "Kamikaze"]
 const DESCRIPCIONES := [
 	"Hasta 50 de daño, menos mientras más lejos explote. Unos 20 bloques. Mantén el clic para cargar.",
 	"24 balas de 2 de daño. Fuerte de cerca; de lejos se abre. Puedes corregir mientras dispara.",
@@ -27,6 +27,9 @@ const DESCRIPCIONES := [
 	"Un avión suelta 5 bombas en línea. Eliges el punto y desde dónde viene.",
 	"Un tiro recto y certero de 35, hasta 40 bloques. No explota: hay que verlo.",
 	"Un palo al que está pegado a ti: quita 15, pero lo lanza lejos (al agua).",
+	"Se lanza como la granada. Estalla chico (20) y suelta 5 semillas que estallan solas (15 cada una).",
+	"Vuela como el cohete. No quita vida: empuja fuerte a los que moja y apaga el fuego.",
+	"Una hormiguita que camina derecho y explota (hasta 45) al chocar con alguien o con un muro.",
 ]
 ## Lo que hace el ataque sin arma de cada insecto (el daño sale de Config.ATAQUE_DANO).
 const EFECTO_CUERPO := ["Alcanza hasta 4 bloques más abajo.", "Lo lanza lejos: sirve para botarlo al agua.",
@@ -207,7 +210,7 @@ func _armar_ventana() -> void:
 	titulo.add_theme_color_override("font_color", Estilo.AMARILLO)
 	columna.add_child(titulo)
 	var grilla := GridContainer.new()
-	grilla.columns = 4
+	grilla.columns = 5
 	grilla.add_theme_constant_override("h_separation", 8)
 	grilla.add_theme_constant_override("v_separation", 8)
 	columna.add_child(grilla)

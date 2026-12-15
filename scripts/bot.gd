@@ -22,6 +22,7 @@ const CARGAS := 21
 const PRUEBAS_POR_PASO := 8
 const CARGAS_GRANADA := 9
 const PRUEBA_GRANADA := 0.3         # aunque la bazuca rinda, a veces compara con la granada
+const PRUEBA_PINA := 0.4            # con un tiro de granada elegido, a veces lanza la piña
 const AEREO_BUENO := 40.0           # puntaje desde el que vale la pena gastar el ataque aéreo
 const _TIC := 1.0 / 60.0            # el mismo paso que usa el juego
 const VALOR_BLOQUE := [3.0, 5.0, 8.0]   # puntaje por bloque roto de la estructura, por nivel (como ese daño)
@@ -76,7 +77,7 @@ func _puede(arma: int) -> bool:
 ## No le queda nada que dispare de lejos: solo el golpe sin arma (y TNT o mina, que se dejan al lado).
 func sin_distancia() -> bool:
 	return not [Armas.Arma.BAZUCA, Armas.Arma.GRANADA, Armas.Arma.METRALLETA, Armas.Arma.ESCOPETA,
-		Armas.Arma.LANZALLAMAS, Armas.Arma.AEREO, Armas.Arma.ESPINA].any(_puede)
+		Armas.Arma.LANZALLAMAS, Armas.Arma.AEREO, Armas.Arma.ESPINA, Armas.Arma.PINA, Armas.Arma.KAMIKAZE].any(_puede)
 
 
 ## Está mostrando el blanco antes de disparar (para que la cámara lo enseñe).
@@ -170,6 +171,8 @@ func actualizar(delta: float, yo: Insecto, mapa: Mapa, insectos: Array) -> Dicti
 				orden.inclinacion = clampf(_mejor.alza - Config.BAZUCA_ELEVACION, -1.1, 1.0)
 			else:
 				orden.inclinacion = -0.15
+				if _mejor.has("kamikaze"):
+					orden.giro = _mejor.kamikaze   # mira hacia donde va a soltar la hormiga
 			if _reloj <= 0.0:
 				_disparar(yo, orden)
 				paso = Paso.PENSAR
@@ -599,7 +602,7 @@ func _empezar_a_buscar(yo: Insecto, insectos: Array) -> void:
 	_mejor = {"puntaje": 0.0}
 	_blancos = []
 	_con_granada = false
-	if not _puede(Armas.Arma.BAZUCA) and not _puede(Armas.Arma.GRANADA):
+	if not _puede(Armas.Arma.BAZUCA) and not _lanzable():
 		return
 	# En difícil compara tiros contra los rivales más cercanos; si no, contra uno.
 	var candidatos: Array = [rival]
@@ -613,6 +616,36 @@ func _empezar_a_buscar(yo: Insecto, insectos: Array) -> void:
 	if senuelo != null and _plano(yo.pos, senuelo.pos) <= ALCANCE_TIRO:
 		_blancos.append(senuelo)
 	_con_granada = not _puede(Armas.Arma.BAZUCA)
+
+
+## Tiene algo que se lanza con curva y rebota: la granada o la piña (vuelan igual).
+func _lanzable() -> bool:
+	return _puede(Armas.Arma.GRANADA) or _puede(Armas.Arma.PINA)
+
+
+## Un rival al que la hormiga kamikaze llega caminando derecho (null si no hay).
+## Simula su caminata entera: sube escalones, cae por orillas y explota al topar.
+func blanco_kamikaze(yo: Insecto, mapa: Mapa, insectos: Array) -> Insecto:
+	if not _puede(Armas.Arma.KAMIKAZE):
+		return null
+	var mejor: Insecto = null
+	for i: Insecto in insectos:
+		if not i.vivo or i.equipo == yo.equipo or _plano(yo.pos, i.pos) > Config.KAMIKAZE_VEL * Config.KAMIKAZE_TIEMPO:
+			continue
+		var hacia := Vector3(i.pos.x - yo.pos.x, 0.0, i.pos.z - yo.pos.z).normalized()
+		var hormiga := Armas.Kamikaze.new(yo.pos + hacia * 0.6 + Vector3.UP * 0.05, hacia, yo)
+		var punto: Variant = null
+		while not hormiga.terminado:
+			punto = hormiga.avanzar(0.1, mapa, insectos)
+		if punto == null or (punto as Vector3).distance_to(i.caja().get_center()) > 1.5:
+			continue
+		# Que no se lleve a un compañero de pasada.
+		if insectos.any(func(c: Insecto) -> bool: return c.vivo and c.equipo == yo.equipo and c != yo \
+				and (punto as Vector3).distance_to(c.pos) < Config.KAMIKAZE_ALCANCE_DANO):
+			continue
+		if mejor == null or i.vida < mejor.vida:
+			mejor = i
+	return mejor
 
 
 ## Un insecto de mentira en el centro de lo que queda de la estructura, para apuntarle como a uno
@@ -725,7 +758,7 @@ func _decidir(yo: Insecto, mapa: Mapa, insectos: Array, orden: Dictionary) -> vo
 	if sin_distancia() and _ir_a_golpear(yo, mapa, insectos, orden):
 		return
 	if (_mejor.get("puntaje", 0.0) < TIRO_BUENO or azar.randf() < PRUEBA_GRANADA) and not _con_granada \
-			and _puede(Armas.Arma.GRANADA) and not _blancos.is_empty() \
+			and _lanzable() and not _blancos.is_empty() \
 			and _transcurrido < Config.TURNO_SEGUNDOS - RESERVA:
 		# La bazuca no rinde (o, a veces, para variar): prueba con la granada, que pasa por arriba y
 		# rebota, y se queda con el mejor de los dos tiros.
@@ -733,6 +766,13 @@ func _decidir(yo: Insecto, mapa: Mapa, insectos: Array, orden: Dictionary) -> vo
 		_prueba = 0
 		paso = Paso.BUSCAR
 		return
+	# La hormiga kamikaze: si caminando derecho llega a un rival y ningún tiro rinde lo que ella.
+	if _mejor.get("puntaje", 0.0) < Config.KAMIKAZE_DANO * 0.7:
+		var alcanzado := blanco_kamikaze(yo, mapa, insectos)
+		if alcanzado != null:
+			rival = alcanzado
+			_apuntar({"kamikaze": Seguimiento.giro_hacia(alcanzado.pos - yo.pos)})
+			return
 	# La espina: si hay un rival a la vista y ningún cohete rinde lo que ella, un tiro recto.
 	if _mejor.get("puntaje", 0.0) < Config.ESPINA_DANO * 0.8:
 		var visto := blanco_espina(yo, mapa, insectos)
@@ -926,6 +966,9 @@ func _disparar(yo: Insecto, orden: Dictionary) -> void:
 	if _mejor.has("llamas"):
 		orden.llamas = rival.caja().get_center()
 		return
+	if _mejor.has("kamikaze"):
+		orden.kamikaze = _mejor.kamikaze
+		return
 	if _mejor.has("espina"):
 		# De lejos se nota más el pulso: el error crece con la distancia.
 		var lejos: float = clampf(yo.pos.distance_to(rival.pos) / 12.0, 0.5, 2.5)
@@ -942,6 +985,11 @@ func _disparar(yo: Insecto, orden: Dictionary) -> void:
 	var carga := clampf(_mejor.carga + azar.randfn(0.0, Config.BOT_ERROR_CARGA[nivel]), 0.0, 1.0)
 	orden.giro = giro
 	if _mejor.has("granada"):
-		orden.granada = Seguimiento.frente(giro, alza) * Armas.velocidad_granada(carga)
+		var lanzar := Seguimiento.frente(giro, alza) * Armas.velocidad_granada(carga)
+		# La piña vuela igual y además siembra: a veces (o si ya no hay granadas) va ella.
+		if _puede(Armas.Arma.PINA) and (not _puede(Armas.Arma.GRANADA) or azar.randf() < PRUEBA_PINA):
+			orden.pina = lanzar
+		else:
+			orden.granada = lanzar
 	else:
 		orden.bazuca = Seguimiento.frente(giro, alza) * Armas.velocidad_bazuca(carga)

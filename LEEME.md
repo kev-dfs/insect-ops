@@ -120,6 +120,8 @@ Se puede elegir el mismo insecto varias veces. Bajo el número de vida aparecen 
 
 Abajo a la izquierda está la tarjeta del insecto que juega: su retrato, la vida y la habilidad (Q), que se apaga cuando ya la usaste. Abajo al centro se ve el arma elegida; con **Tab** se abre la ventana de armas con los usos que te quedan. Los usos son por jugador y por partida.
 
+Las teclas 1 a 0 y Z, X y C eligen el arma directo.
+
 En una partida nueva, en "La partida" → Armas, el botón **Cantidad de cada arma…** abre una ventana para elegir cuántos usos trae cada arma: 1 a 10 o ∞ (sin límite).
 - "Todo ∞" deja todas sin límite. Por ejemplo, si enciendes solo el ataque aéreo y le das ∞, sale una partida de puros bombardeos.
 - "Como siempre" vuelve a los usos de la tabla.
@@ -127,7 +129,7 @@ En una partida nueva, en "La partida" → Armas, el botón **Cantidad de cada ar
 | Tecla | Arma | Usos | Qué hace |
 |---|---|---|---|
 | 1 | Bazuca | sin límite | Llega a unos 20 bloques. Hasta 50 de daño, menos mientras más lejos explote (nada a 3 bloques). Empuja y también te daña. |
-| 2 | Metralleta | sin límite | Llega a 15 bloques. 2 de daño por bala, 60 si entran todas. |
+| 2 | Metralleta | sin límite | Llega a 15 bloques. 24 balas de 2 de daño: 48 si entran todas, que de lejos no pasa porque se abren. |
 | 3 | Dejar TNT | 3 | Pone un bloque de TNT a 4 bloques o menos; en el aire, cae. No explota hasta que algo la alcance. Hasta 55 de daño (más que la bazuca, porque hay que acercarse y son pocas). |
 | 4 | Granada | 4 | Rebota y explota a los 3 segundos. Hasta 45 de daño. |
 | 5 | Escopeta | 4 | Dos tiros por turno, 25 de daño cada uno, hasta 8 bloques. |
@@ -136,6 +138,9 @@ En una partida nueva, en "La partida" → Armas, el botón **Cantidad de cada ar
 | 8 | Ataque aéreo | 1 | Un avión suelta 5 bombas en línea. A un mismo insecto le quita a lo más 60. |
 | 9 | Espina | 3 | Un tiro recto y certero hasta 40 bloques: 35 de daño. No explota ni atraviesa: hay que tener al rival a la vista. Contra un bloque, lo triza. |
 | 0 | Ramazo | 2 | Un palo al rival pegado a ti: quita solo 15, pero lo lanza lejos y alto (sirve para botarlo al agua). |
+| Z | Piña | 2 | Se lanza como la granada y estalla al tercer segundo: 20 de daño, y suelta 5 semillas que caen alrededor y estallan solas (15 cada una). Sirve para sacar a un grupo de su escondite. |
+| X | Gota de rocío | 2 | Vuela como el cohete de la bazuca. No quita vida ni rompe nada: empuja fuerte a los que moja (al agua, ojalá) y apaga el fuego. |
+| C | Hormiga kamikaze | 2 | Una hormiguita sale de tus pies y camina derecho hacia donde miras. Sube escalones de un bloque y cae por las orillas. Explota (hasta 45) al tocar a un insecto, al chocar con un muro de dos bloques o a los 7 segundos. Si se sale de la isla, se ahoga. |
 
 ### Ataque sin arma (F)
 

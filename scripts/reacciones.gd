@@ -23,7 +23,8 @@ const ALTO := 2.3             # sobre el insecto (sobre su número de vida)
 const GRITOS := [
 	["¡Fuego!", ""], ["¡Ratatatá!", ""], ["¡Ojo, que explota!", ""], ["¡Aleluya!", "coro"],
 	["¡Pum!", ""], ["Mira dónde pisas…", ""], ["¡A la parrilla!", ""], ["¡Cúbranse!", "sirena"],
-	["Ni lo vio venir", ""], ["¡Jonrón!", ""],
+	["Ni lo vio venir", ""], ["¡Jonrón!", ""], ["¡Semillas para todos!", ""], ["¡A refrescarse!", ""],
+	["¡Corre, hormiguita!", ""],
 ]
 
 var juego: Node

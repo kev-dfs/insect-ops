@@ -30,10 +30,12 @@ func _correr() -> void:
 	_aereo()
 	_cuerpo()
 	_nuevas()
+	_tres_nuevas()
 	_danos()
 	await _en_partida()
 	await _selector()
 	await _gastan_todas()
+	await _nuevas_en_partida()
 	_bot()
 	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
 	quit(1 if fallas > 0 else 0)
@@ -262,6 +264,94 @@ func _nuevas() -> void:
 		"el ramazo quita 15 y lo lanza lejos y alto")
 
 
+# Piña, gota de rocío y hormiga kamikaze, sin partida.
+func _tres_nuevas() -> void:
+	print("Piña, gota de rocío y hormiga kamikaze")
+	var m := _piso()
+	var yo := _en(10.5, 20.5)
+	var cerca := _en(21.5, 20.5, 1)
+	var res := Armas.explotar_pina(m, [yo, cerca], Vector3(20.5, 1.2, 20.5), yo)
+	revisar(res.semillas.size() == Config.PINA_SEMILLAS and cerca.vida < 100 and cerca.vida > 100 - Config.PINA_DANO - 1,
+		"la piña estalla chico y suelta %d semillas" % Config.PINA_SEMILLAS)
+	var caidas := 0
+	var vida_antes := cerca.vida
+	for semilla: Armas.Granada in res.semillas:
+		var punto: Variant = null
+		while not semilla.terminado:
+			punto = semilla.avanzar(1.0 / 60.0, m)
+		if punto != null:
+			caidas += 1
+			Armas.explotar_semilla(m, [yo, cerca], punto)
+		revisar(semilla.mecha < Config.GRANADA_MECHA, "cada semilla estalla antes que una granada")
+	revisar(caidas == Config.PINA_SEMILLAS and cerca.vida < vida_antes, "las semillas caen alrededor y estallan")
+	# La gota: empuja, no daña, apaga.
+	m = _piso()
+	var mojado := _en(20.5, 20.5, 1)
+	m.poner(Vector3i(21, 1, 21), Mapa.MADERA)
+	m.fuego[Vector3i(21, 1, 21)] = true
+	res = Armas.salpicar(m, [yo, mojado], Vector3(19.6, 1.3, 20.5))
+	revisar(mojado.vida == 100 and mojado.vel.x > 5.0 and res.empujados == [mojado], "la gota no quita vida pero empuja fuerte")
+	revisar(m.fuego.is_empty() and res.apagados == 1, "y apaga el fuego que moja")
+	revisar(yo.vel.length() < 0.1, "al que está lejos no lo toca")
+	# La hormiga: camina derecho, sube un escalón y explota al llegar.
+	m = _piso()
+	m.poner(Vector3i(14, 1, 20), Mapa.TIERRA)   # un escalón
+	var lejos := _en(22.5, 20.5, 1, Config.Tipo.HORMIGA, 2.001)
+	m.poner(Vector3i(22, 1, 20), Mapa.TIERRA)
+	for x in range(15, 26):
+		m.poner(Vector3i(x, 1, 20), Mapa.TIERRA)
+	var hormiga := Armas.Kamikaze.new(yo.pos + Vector3.RIGHT * 0.6, Vector3.RIGHT, yo)
+	var donde: Variant = null
+	while not hormiga.terminado:
+		donde = hormiga.avanzar(1.0 / 60.0, m, [yo, lejos])
+	revisar(donde != null and (donde as Vector3).distance_to(lejos.pos) < 1.5, "la hormiga sube el escalón y llega al rival")
+	res = Armas.explotar_kamikaze(m, [yo, lejos], donde)
+	revisar(lejos.vida <= 100 - Config.KAMIKAZE_DANO + 5, "y explota fuerte (%d)" % (100 - lejos.vida))
+	m = _piso()
+	for y in range(1, 3):
+		m.poner(Vector3i(16, y, 20), Mapa.PIEDRA)   # un muro de dos
+	hormiga = Armas.Kamikaze.new(yo.pos + Vector3.RIGHT * 0.6, Vector3.RIGHT, yo)
+	while not hormiga.terminado:
+		donde = hormiga.avanzar(1.0 / 60.0, m, [yo])
+	revisar(donde != null and (donde as Vector3).x < 16.0 and (donde as Vector3).x > 14.5, "un muro de dos bloques la hace explotar ahí")
+	m = _piso()
+	hormiga = Armas.Kamikaze.new(Vector3(40.5, 1.001, 20.5), Vector3.RIGHT, yo)
+	while not hormiga.terminado:
+		donde = hormiga.avanzar(1.0 / 60.0, m, [yo])
+	revisar(donde == null and hormiga.al_agua, "si se sale de la isla, se ahoga")
+	# El bot: la manda si llega caminando.
+	m = _piso()
+	var bot := Bot.new()
+	bot.quedan = Config.USOS_NORMALES.duplicate()
+	var rival := _en(18.5, 20.5, 1)
+	revisar(bot.blanco_kamikaze(yo, m, [yo, rival]) == rival, "el bot ve que la hormiga llega al rival")
+	for y in range(1, 3):
+		m.poner(Vector3i(14, y, 20), Mapa.PIEDRA)
+	revisar(bot.blanco_kamikaze(yo, m, [yo, rival]) == null, "con un muro de por medio, no la manda")
+
+
+# En partida: se eligen, se usan, gastan su uso y el turno sigue cuando terminan.
+func _nuevas_en_partida() -> void:
+	print("Armas nuevas en partida")
+	for cual in [Armas.Arma.PINA, Armas.Arma.GOTA, Armas.Arma.KAMIKAZE]:
+		var juego := _plana()
+		var antes := juego.partida.quedan(cual)
+		juego._elegir_arma(cual)
+		juego.punto_mira = juego.insectos[1].pos
+		juego._apretar_disparo()
+		if juego.carga >= 0.0:
+			juego.carga = 0.5
+			juego._soltar_bazuca()
+		revisar(juego.partida.quedan(cual) == antes - 1 and juego._ocupado(), "%s: sale y gasta un uso" % Armas.NOMBRES[cual])
+		var k := 0
+		while juego._ocupado() and k < 60 * 15:
+			juego.paso(PASO, {})
+			k += 1
+		revisar(not juego._ocupado(), "%s: termina sola (%.1f s)" % [Armas.NOMBRES[cual], k * PASO])
+		juego.queue_free()
+		await process_frame
+
+
 # Que el daño de cada arma tenga sentido con lo que es.
 func _danos() -> void:
 	print("Daños con sentido")
@@ -282,7 +372,7 @@ func _danos() -> void:
 # Toda arma gasta un uso al atacar, también la bazuca y la metralleta (si se les puso límite).
 func _gastan_todas() -> void:
 	print("Toda arma gasta su uso")
-	Config.ARMAS_USOS = [1, 1, 3, 4, 4, 2, 2, 1, 3, 2]
+	Config.ARMAS_USOS = [1, 1, 3, 4, 4, 2, 2, 1, 3, 2, 2, 2, 2]
 	for cual in [Armas.Arma.BAZUCA, Armas.Arma.METRALLETA]:
 		var juego := _plana()
 		juego._elegir_arma(cual)
@@ -503,7 +593,8 @@ func _turno(bot: Bot, yo: Insecto, m: Mapa, insectos: Array) -> Dictionary:
 	bot.nuevo_turno()
 	for k in int(30.0 / PASO):
 		var orden := bot.actualizar(PASO, yo, m, insectos)
-		for clave in ["bazuca", "metralleta", "aereo", "granada", "escopeta", "llamas", "mina", "tnt", "cuerpo", "pasar"]:
+		for clave in ["bazuca", "metralleta", "aereo", "granada", "escopeta", "llamas", "mina", "tnt", "cuerpo", "pasar",
+				"pina", "kamikaze", "espina", "ramazo"]:
 			if orden.has(clave):
 				return orden
 		yo.avanzar(PASO, m, orden.get("direccion", Vector2.ZERO), orden.get("saltar", false))

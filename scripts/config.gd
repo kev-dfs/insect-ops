@@ -99,8 +99,8 @@ const METRALLETA_DISPERSION := 0.05  # radianes
 const METRALLETA_ALCANCE := 15.0     # bloques
 # En el orden de Armas.Arma: bazuca, metralleta, TNT, granada, escopeta, mina, lanzallamas, aéreo,
 # espina, ramazo.
-static var ARMAS_ACTIVAS := [true, true, true, true, true, true, true, true, true, true]
-const USOS_NORMALES := [-1, -1, 3, 4, 4, 2, 2, 1, 3, 2]   # por jugador y por partida; -1: sin límite
+static var ARMAS_ACTIVAS := [true, true, true, true, true, true, true, true, true, true, true, true, true]
+const USOS_NORMALES := [-1, -1, 3, 4, 4, 2, 2, 1, 3, 2, 2, 2, 2]   # por jugador y por partida; -1: sin límite
 static var ARMAS_USOS: Array = USOS_NORMALES.duplicate()   # los de esta partida (se eligen en "La partida")
 
 # Espina: tiro recto y certero. Menos que la bazuca (no explota ni rompe), pero llega lejos y no falla.
@@ -118,6 +118,26 @@ const GRANADA_DANO := 45
 const GRANADA_ALCANCE_DANO := 3.0
 const GRANADA_CRATER := 2.0
 const GRANADA_MECHA := 3.0          # segundos hasta que explota
+# Piña: se lanza como la granada; estalla chico y suelta semillas que estallan solas.
+const PINA_DANO := 20
+const PINA_ALCANCE_DANO := 2.5
+const PINA_CRATER := 1.4
+const PINA_SEMILLAS := 5
+const SEMILLA_DANO := 15
+const SEMILLA_ALCANCE_DANO := 2.5
+const SEMILLA_CRATER := 1.0
+const SEMILLA_MECHA := 1.1
+const SEMILLA_VEL := 2.6
+# Gota de rocío: vuela como el cohete; no daña, empuja y apaga el fuego.
+const GOTA_ALCANCE := 3.5
+const GOTA_EMPUJE := 15.0
+const GOTA_APAGA := 3.5
+# Hormiga kamikaze: camina sola en línea recta y explota.
+const KAMIKAZE_VEL := 3.2
+const KAMIKAZE_TIEMPO := 7.0
+const KAMIKAZE_DANO := 45
+const KAMIKAZE_ALCANCE_DANO := 3.0
+const KAMIKAZE_CRATER := 2.0
 const GRANADA_REBOTE := 0.45        # parte de la velocidad que conserva al rebotar
 const GRANADA_VEL_MIN := 4.0
 const GRANADA_VEL_MAX := 17.0
