@@ -35,6 +35,10 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
   - Cada tiro suma el daño a tus insectos y los bloques que rompe.
   - Eligen lo que más rinde: si tienes un insecto débil a tiro, van por él; si no, le disparan al hormiguero.
 
+### Pruebas
+
+- 4 pruebas nuevas (trofeos, movimiento, reacciones, turnos) y más casos en bot, red, armas y menú: veneno, pegado y encandilado al empezar el turno, caídas, fin de partida y "jugar otra vez", daños con sentido y que toda arma gaste su uso.
+
 ### Arreglado
 
 - La bazuca y la metralleta no gastaban usos. Antes no se notaba (eran sin límite), pero con "Cantidad de cada arma" una bazuca de 2 usos habría quedado infinita. Ahora toda arma gasta por el mismo camino, para personas y bots.

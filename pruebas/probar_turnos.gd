@@ -1,0 +1,127 @@
+extends SceneTree
+## Pruebas de lo que pasa entre turnos y al final (de "mas-pruebas"):
+## - avisos de veneno, pegado y encandilado al empezar el turno;
+## - la línea del historial por caída;
+## - fin de partida y "jugar otra vez".
+
+const Config = preload("res://scripts/config.gd")
+const Juego = preload("res://scripts/juego.gd")
+const Insecto = preload("res://scripts/insecto.gd")
+const Partida = preload("res://scripts/partida.gd")
+const Mapa = preload("res://scripts/mapa.gd")
+const Registro = preload("res://scripts/registro.gd")
+const AvisosNuevos = preload("res://scripts/avisos_nuevos.gd")
+
+const PASO := 1.0 / 60.0
+
+var fallas := 0
+
+
+func _initialize() -> void:
+	_correr()
+
+
+func revisar(condicion: bool, que: String) -> void:
+	print(("  ok    " if condicion else "  FALLA ") + que)
+	if not condicion:
+		fallas += 1
+
+
+func _juego() -> Juego:
+	Config.ANCHO = 48
+	Config.POR_EQUIPO = 2
+	var juego := Juego.new()
+	juego.equipos_bot = [false, false]
+	juego.niveles_bot = [1, 1]
+	juego.tipos_elegidos = [2, 1, 3, 5]
+	juego.presentacion = false
+	root.add_child(juego)
+	juego.set_process(false)
+	juego.set_physics_process(false)
+	return juego
+
+
+func _textos(j: Juego) -> String:
+	return "\n".join(j.registro.lineas.map(func(l: Dictionary) -> String: return l.texto))
+
+
+func _correr() -> void:
+	await process_frame
+	await _efectos_al_empezar()
+	await _caida()
+	await _fin_y_otra_vez()
+	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
+	quit(1 if fallas > 0 else 0)
+
+
+func _efectos_al_empezar() -> void:
+	print("Veneno, pegado y encandilado al empezar el turno")
+	var j := _juego()
+	await process_frame
+	var otro := (j.partida.activo + 1) % j.insectos.size()   # uno que no esté jugando ahora
+	var i: Insecto = j.insectos[otro]
+	i.veneno = 2
+	i.pegado = true
+	i.encandilado = true
+	var vida := i.vida
+	j.partida._tomar(otro)
+	AvisosNuevos.al_empezar_turno(j)
+	revisar(i.vida == vida - Config.VENENO_DANO and i.veneno == 1, "el veneno quita %d y descuenta un turno" % Config.VENENO_DANO)
+	revisar(j.partida.tiempo < Config.TURNO_SEGUNDOS, "encandilado: el turno dura menos (%.0f s)" % j.partida.tiempo)
+	var textos := _textos(j)
+	revisar(textos.contains("por el veneno") and textos.contains("encandilado") and textos.contains("pegado"),
+		"los tres quedan en el historial")
+	revisar(j._aviso.text.contains("pegado"), "y se avisa en pantalla (el último: pegado)")
+	j.partida._tomar((otro + 1) % j.insectos.size())
+	revisar(not i.pegado and not i.encandilado, "al terminar su turno se le pasan el pegado y el encandilado")
+	j.queue_free()
+	await process_frame
+
+
+func _caida() -> void:
+	print("Caída")
+	var j := _juego()
+	await process_frame
+	var i: Insecto = j.partida.actual()
+	for x in range(1, 47):
+		for z in range(1, 47):
+			for y in range(1, Config.ALTO):
+				j.mapa.poner(Vector3i(x, y, z), Mapa.AIRE)
+			j.mapa.poner(Vector3i(x, 0, z), Mapa.PIEDRA)
+	for o: Insecto in j.insectos:   # todos en el suelo, lejos
+		o.pos = Vector3(5.5 + o.equipo * 3.0, 1.001, 5.5 + j.insectos.find(o) * 2.0)
+	i.pos = Vector3(20.5, 9.0, 20.5)
+	i.vel = Vector3.ZERO
+	i.en_suelo = false
+	i._altura_salida = i.pos.y   # cae desde aquí (como al salir de una orilla)
+	var vida := i.vida
+	for k in 240:
+		j.paso(PASO, {})
+		if i.en_suelo:
+			break
+	revisar(i.vida < vida and _textos(j).contains("al caer"), "caer 8 bloques quita vida y queda en el historial (%d)" % (vida - i.vida))
+	j.queue_free()
+	await process_frame
+
+
+func _fin_y_otra_vez() -> void:
+	print("Fin de partida y jugar otra vez")
+	var j := _juego()
+	await process_frame
+	for i: Insecto in j.insectos:
+		if i.equipo == 1:
+			i.vida = 0
+			i.vivo = false
+	for k in 600:
+		j.paso(PASO, {})
+		if j.partida.fase == Partida.Fase.FIN:
+			break
+	revisar(j.partida.fase == Partida.Fase.FIN and j.partida.resultado == 0, "sin insectos del rival, gana el otro")
+	revisar(j.registro.lineas.back().texto.begins_with("Gana"), "y el historial termina con quién ganó")
+	j._jugar_otra_vez()
+	await process_frame
+	revisar(j.partida.fase != Partida.Fase.FIN and j.insectos.all(func(i: Insecto) -> bool: return i.vivo),
+		"«jugar otra vez» arma una partida nueva con todos vivos")
+	revisar(j.insectos.size() == 4, "con los mismos 4 insectos")
+	j.queue_free()
+	await process_frame
