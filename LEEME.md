@@ -112,7 +112,7 @@ La vida es con vida base 100; si la cambias, sube o baja en la misma proporción
 | Termita | 90 | Roe hasta 6 bloques de madera, pasto, tierra o arena | Come lo que tiene al frente (un paso de 2 de alto) hasta topar con algo duro. Cada bloque de madera le devuelve 3 de vida (hasta 15). Frente a piedra no se gasta. |
 | Abeja | 70 | Vuelo rasante de 8 bloques | Vuela recto hacia donde miras, sin bajar: cruza agua y huecos. Si choca, se detiene ahí. |
 | Araña | 100 | Tela de hasta 10 bloques | Apunta a un bloque (más arriba también) y la tela la sube hasta pararse encima. Sin daño al llegar. Si no apunta a nada, no se gasta. |
-| Luciérnaga | 70 | Destello | Los rivales a 8 bloques que la ven quedan encandilados: su próximo turno dura 10 segundos menos (nunca menos de 5). Además, mientras está en juego, marca en amarillo la TNT y las minas a 10 bloques. |
+| Luciérnaga | 70 | Destello | Los rivales a 8 bloques que la ven quedan encandilados: su próximo turno dura 10 segundos menos (nunca menos de 5). Además, mientras está en juego, marca con un rombo amarillo y un letrero ("TNT" o "MINA") la TNT, también la escondida, y las minas a 10 bloques. Esas marcas las ve solo su dueño, no el rival. |
 
 Se puede elegir el mismo insecto varias veces. Bajo el número de vida aparecen los efectos que tiene cada uno: envenenado, pegado o encandilado.
 
@@ -122,7 +122,7 @@ Abajo a la izquierda está la tarjeta del insecto que juega: su retrato, la vida
 
 Las teclas 1 a 0 y Z, X y C eligen el arma directo.
 
-En una partida nueva, en "La partida" → Armas, el botón **Cantidad de cada arma…** abre una ventana para elegir cuántos usos trae cada arma: 1 a 10 o ∞ (sin límite).
+En una partida nueva, en "La partida" → Armas, el botón **Munición…** abre una ventana para elegir cuántos usos trae cada arma: 1 a 10 o ∞ (sin límite).
 - "Todo ∞" deja todas sin límite. Por ejemplo, si enciendes solo el ataque aéreo y le das ∞, sale una partida de puros bombardeos.
 - "Como siempre" vuelve a los usos de la tabla.
 

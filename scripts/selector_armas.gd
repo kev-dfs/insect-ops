@@ -15,7 +15,7 @@ const Sonidos = preload("res://scripts/sonidos.gd")
 const CASILLAS := 14                   # 13 armas y el ataque sin arma (en el orden de Armas.Arma)
 const TECLAS := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Z", "X", "C", "F"]
 const NOMBRES := ["Bazuca", "Metralleta", "TNT", "Granada", "Escopeta", "Mina", "Lanzallamas", "Ataque aéreo",
-	"Espina", "Ramazo", "Piña", "Gota de rocío", "Kamikaze"]
+	"Espina", "Ramazo", "Piña", "Gota de rocío", "Hormiga kamikaze"]
 const DESCRIPCIONES := [
 	"Hasta 50 de daño, menos mientras más lejos explote. Unos 20 bloques. Mantén el clic para cargar.",
 	"24 balas de 2 de daño. Fuerte de cerca; de lejos se abre. Puedes corregir mientras dispara.",

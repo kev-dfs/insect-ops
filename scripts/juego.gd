@@ -447,6 +447,19 @@ func es_turno_bot() -> bool:
 	return equipos_bot[partida.actual().equipo]
 
 
+## Los equipos cuyos secretos (lo que marca su luciérnaga) se pueden mostrar en esta pantalla.
+## En red: el equipo de este computador. En un PC con una sola persona: el de ella. Con varias
+## personas en el mismo PC: el del turno, si juega una persona; en el turno de un bot, ninguno.
+func equipos_que_ven() -> Array:
+	if red != null:
+		var yo := str(multiplayer.get_unique_id())
+		return range(equipos_bot.size()).filter(func(e: int) -> bool: return e < red.duenos.size() and red.duenos[e] == yo)
+	var personas := range(equipos_bot.size()).filter(func(e: int) -> bool: return not equipos_bot[e])
+	if personas.size() <= 1:
+		return personas
+	return [] if es_turno_bot() else [partida.actual().equipo]
+
+
 func _tecla(codigo: Key) -> float:
 	if _escribiendo():
 		return 0.0

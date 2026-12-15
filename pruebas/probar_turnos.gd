@@ -51,6 +51,7 @@ func _correr() -> void:
 	await _caida()
 	await _fin_y_otra_vez()
 	await _muerte_subita()
+	await _secretos_de_luz()
 	await _pantalla_quieta()
 	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
 	quit(1 if fallas > 0 else 0)
@@ -163,6 +164,21 @@ func _muerte_subita() -> void:
 		await process_frame
 	Config.AGUA_DESDE = agua
 	Config.SUBITA_DESDE = 0.0
+
+
+func _secretos_de_luz() -> void:
+	print("Luciérnaga: lo que marca lo ve solo su dueño")
+	var j := _juego()
+	await process_frame
+	j.equipos_bot = [false, true]
+	revisar(j.equipos_que_ven() == [0], "persona contra bot: solo se ve lo de la persona, nunca lo del bot")
+	j.equipos_bot = [false, false]
+	var turno: int = j.partida.actual().equipo
+	revisar(j.equipos_que_ven() == [turno], "dos personas en el mismo PC: solo lo del equipo del turno")
+	j.equipos_bot = [true, true]
+	revisar(j.equipos_que_ven().is_empty(), "solo bots: no se ve nada")
+	j.queue_free()
+	await process_frame
 
 
 func _pantalla_quieta() -> void:

@@ -4,6 +4,12 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Arreglado
+- Los pasos de "Nueva partida" siempre caben en pantalla: con 13 armas (ahora en 5 columnas) se ven los botones de abajo, y con 8 equipos también se ve el paso 3. El encabezado dice solo "Paso N de 3", sin repetir el título.
+- La ventana de cantidades se llama **Munición** y sus − y + quedan en columna.
+- El selector dice "Hormiga kamikaze" (antes solo "Kamikaze").
+- La marca amarilla de la Luciérnaga dice qué es ("TNT" o "MINA") y la ve solo su dueño, no el rival.
+
 ## [0.13.0] - 2026-12-15
 
 ### Agregado

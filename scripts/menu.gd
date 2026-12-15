@@ -390,7 +390,7 @@ func _ver_ajustes() -> void:
 
 func _jugadores() -> void:
 	Config.usar_colores(_colores())
-	var columna := _paso(1, "Jugadores", "¿Quiénes juegan?")
+	var columna := _paso(1, "¿Quiénes juegan?")
 	_volver = _inicio
 	var fichas := GridContainer.new()
 	fichas.columns = 4
@@ -404,7 +404,7 @@ func _jugadores() -> void:
 
 
 func _reglas() -> void:
-	var columna := _paso(2, "Reglas de la partida", "La partida")
+	var columna := _paso(2, "Reglas de la partida")
 	_volver = _jugadores
 	_paginas.clear()
 
@@ -446,7 +446,7 @@ func _reglas() -> void:
 	var armas := VBoxContainer.new()
 	armas.add_theme_constant_override("separation", 8)
 	var fichas := GridContainer.new()
-	fichas.columns = 4
+	fichas.columns = 5   # 13 armas en 3 filas: así caben los botones de abajo
 	fichas.add_theme_constant_override("h_separation", 8)
 	fichas.add_theme_constant_override("v_separation", 8)
 	fichas.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -459,7 +459,7 @@ func _reglas() -> void:
 	armas.add_child(pie_armas)
 	pie_armas.add_child(_texto(_aviso_armas if _aviso_armas != "" else "Toca un arma para encenderla o apagarla.",
 		15, Color(1.0, 0.55, 0.45) if _aviso_armas != "" else GRIS))
-	var cantidades := _boton("usos", "Cantidad de cada arma…", abrir_usos, 15)
+	var cantidades := _boton("usos", "Munición…", abrir_usos, 15)
 	cantidades.custom_minimum_size = Vector2(0, 32)
 	pie_armas.add_child(cantidades)
 	_aviso_armas = ""
@@ -741,7 +741,7 @@ static func texto_usos(usos: int) -> String:
 	return "∞" if usos < 0 else str(usos)
 
 
-## La ventana "Cantidad de cada arma": cuántas veces puede usar cada jugador cada arma en la
+## La ventana "Munición": cuántas veces puede usar cada jugador cada arma en la
 ## partida (∞: sin límite). Con "Todo ∞" y una sola arma encendida, sale una partida de puro eso.
 func abrir_usos() -> void:
 	var fondo := ColorRect.new()
@@ -759,8 +759,8 @@ func abrir_usos() -> void:
 	var columna := VBoxContainer.new()
 	columna.add_theme_constant_override("separation", 8)
 	panel.add_child(columna)
-	columna.add_child(_texto("Cantidad de cada arma", 26))
-	columna.add_child(_texto("Cuántas veces puede usarla cada jugador en la partida", 14, GRIS))
+	columna.add_child(_texto("Munición", 26))
+	columna.add_child(_texto("Cuántas veces puede usar cada arma cada jugador en la partida", 14, GRIS))
 	var grilla := GridContainer.new()
 	grilla.columns = 2
 	grilla.add_theme_constant_override("h_separation", 24)
@@ -789,7 +789,7 @@ func _fila_usos(k: int) -> HBoxContainer:
 	icono.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	fila.add_child(icono)
 	var nombre := _texto(Armas.NOMBRES[k], 16, Color.WHITE if partida.armas[k] else GRIS)
-	nombre.custom_minimum_size.x = 130
+	nombre.custom_minimum_size.x = 170   # el nombre más largo cabe: los − y + quedan en columna
 	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	fila.add_child(nombre)
 	var valor := _texto(texto_usos(partida.usos[k]), 18, Estilo.AMARILLO)
@@ -878,7 +878,7 @@ func _elegir_insectos() -> void:
 ## La Sala: una columna por jugador, todas a la vista. Se toca una columna y después los
 ## insectos que quiere; cada persona marca "¡Listo!" cuando completa su equipo.
 func _vista_sala() -> void:
-	var columna := _paso(3, "Equipos", "Elijan sus insectos")
+	var columna := _paso(3, "Elijan sus insectos")
 	_volver = _reglas
 	columna.add_theme_constant_override("separation", 8)
 	var pista := "Elige para %s: toca un insecto para agregarlo" % Config.NOMBRES_EQUIPO[_foco] if _foco >= 0 \
@@ -892,9 +892,10 @@ func _vista_sala() -> void:
 	catalogo.add_theme_constant_override("separation", 6)
 	columna.add_child(catalogo)
 	var se_puede := _foco >= 0 and not _sala.completo(_foco)
+	var apretado := _sala.jugadores.size() > 4   # dos filas de equipos: todo más bajo para que quepa
 	for tipo in Config.NOMBRES.size():
 		var b := _boton("tipo%d" % tipo, "", _agregar.bind(tipo), 14)
-		b.custom_minimum_size = Vector2(112, 136)
+		b.custom_minimum_size = Vector2(112, 112 if apretado else 136)
 		b.disabled = not se_puede
 		b.tooltip_text = "%s · Vida %d\n%s" % [Config.NOMBRES[tipo], Config.vida_de(tipo), DESCRIPCIONES[tipo]]
 		var adentro := VBoxContainer.new()
@@ -902,7 +903,7 @@ func _vista_sala() -> void:
 		adentro.add_theme_constant_override("separation", 0)
 		adentro.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(adentro)
-		adentro.add_child(_foto_insecto(tipo, maxi(_foco, 0), Vector2(104, 66)))
+		adentro.add_child(_foto_insecto(tipo, maxi(_foco, 0), Vector2(104, 42 if apretado else 66)))
 		var nombre := _texto(Config.NOMBRES[tipo], 14)
 		nombre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		adentro.add_child(nombre)
@@ -962,7 +963,7 @@ func _columna_jugador(k: int) -> Control:
 	fila.alignment = BoxContainer.ALIGNMENT_CENTER
 	fila.add_theme_constant_override("separation", 4)
 	dentro.add_child(fila)
-	var lado := 50 if _sala.insectos >= 4 else 64
+	var lado := 44 if _sala.insectos >= 4 or _sala.jugadores.size() > 4 else 64
 	for n in _sala.insectos:
 		if n < j.equipo.size():
 			var b := Button.new()
@@ -1010,7 +1011,7 @@ func _columna_jugador(k: int) -> Control:
 		var faltan: int = _sala.insectos - _sala.jugadores[k].equipo.size()
 		var texto := "✓ ¡Listo!" if j.listo else ("¡Listo!" if faltan <= 0 else "Elige %d más" % faltan)
 		var listo := _boton("listo%d" % k, texto, _marcar_listo.bind(k), 17)
-		listo.custom_minimum_size = Vector2(0, 36)
+		listo.custom_minimum_size = Vector2(0, 30 if _sala.jugadores.size() > 4 else 36)
 		if j.listo:
 			Estilo.ficha(listo, true)
 		elif faltan <= 0:
@@ -1184,12 +1185,26 @@ func _nueva_pantalla(titulo: String, color := Color.WHITE, tamano := 40, paso :=
 
 
 ## Uno de los tres pasos de "Nueva partida": panel de tamaño fijo, en el mismo lugar, con la isla arriba.
-func _paso(numero: int, nombre: String, titulo: String, color := Color.WHITE) -> VBoxContainer:
-	var columna := _nueva_pantalla(titulo, color, TITULO_PASO, "Paso %d de 3 · %s" % [numero, nombre])
+func _paso(numero: int, titulo: String, color := Color.WHITE) -> VBoxContainer:
+	var columna := _nueva_pantalla(titulo, color, TITULO_PASO, "Paso %d de 3" % numero)
 	_mapa_a_la_vista = true
 	_pantalla.anchor_top = ARRIBA_PASO
 	(columna.get_parent() as Control).custom_minimum_size = PANEL_PASO
+	_encajar_paso.call_deferred(_pantalla.get_instance_id())
 	return columna
+
+
+# Si lo de adentro no cabe bajo la isla, el panel sube lo justo (hasta arriba si hace falta),
+# para que los botones de abajo siempre se vean.
+func _encajar_paso(cual: int) -> void:   # el id: la pantalla puede estar ya borrada
+	if not is_instance_valid(_pantalla) or _pantalla.get_instance_id() != cual or _pantalla.get_child_count() == 0:
+		return
+	var pantalla: Control = _pantalla
+	var alto := (pantalla.get_child(0) as Control).get_combined_minimum_size().y
+	var vista := pantalla.get_parent_area_size().y
+	if vista <= 0.0:
+		return
+	pantalla.anchor_top = clampf(1.0 - (alto + 12.0) / vista, 0.0, ARRIBA_PASO)
 
 
 # Empuja lo que venga después (el pie con los botones) al fondo del panel.
