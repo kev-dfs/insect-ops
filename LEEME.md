@@ -72,7 +72,7 @@ Haz un clic dentro de la ventana para que tome el mouse.
 | Correr (2,5 segundos por turno; la barrita celeste bajo la vida es el aliento) | Mantener Shift izquierdo mientras caminas |
 | Saltar (1 bloque) | Espacio. Si saltas corriendo, el salto llega casi al doble de lejos |
 | Mirar y apuntar | Mouse |
-| Elegir arma | **Tab** abre la ventana de armas (clic o tecla para elegir; Tab o Esc la cierra; mantener Tab y soltar también sirve). También 1 a 8 o la rueda del mouse |
+| Elegir arma | **Tab** abre la ventana de armas (clic o tecla para elegir; Tab o Esc la cierra; mantener Tab y soltar también sirve). También 1 a 9, 0 o la rueda del mouse |
 | Atacar sin arma | F y clic izquierdo |
 | Bazuca y granada | Mantener clic izquierdo para cargar y soltar |
 | Metralleta | Un clic (30 balas; puedes corregir mientras dispara) |
@@ -112,16 +112,22 @@ Se puede elegir el mismo insecto varias veces. Bajo el número de vida aparecen 
 
 Abajo a la izquierda está la tarjeta del insecto que juega: su retrato, la vida y la habilidad (Q), que se apaga cuando ya la usaste. Abajo al centro se ve el arma elegida; con **Tab** se abre la ventana de armas con los usos que te quedan. Los usos son por jugador y por partida.
 
+En una partida nueva, en "La partida" → Armas, el botón **Cantidad de cada arma…** abre una ventana para elegir cuántos usos trae cada arma: 1 a 10 o ∞ (sin límite).
+- "Todo ∞" deja todas sin límite. Por ejemplo, si enciendes solo el ataque aéreo y le das ∞, sale una partida de puros bombardeos.
+- "Como siempre" vuelve a los usos de la tabla.
+
 | Tecla | Arma | Usos | Qué hace |
 |---|---|---|---|
 | 1 | Bazuca | sin límite | Llega a unos 20 bloques. Hasta 50 de daño, menos mientras más lejos explote (nada a 3 bloques). Empuja y también te daña. |
 | 2 | Metralleta | sin límite | Llega a 15 bloques. 2 de daño por bala, 60 si entran todas. |
-| 3 | Dejar TNT | 3 | Pone un bloque de TNT a 4 bloques o menos; en el aire, cae. No explota hasta que algo la alcance. |
+| 3 | Dejar TNT | 3 | Pone un bloque de TNT a 4 bloques o menos; en el aire, cae. No explota hasta que algo la alcance. Hasta 55 de daño (más que la bazuca, porque hay que acercarse y son pocas). |
 | 4 | Granada | 4 | Rebota y explota a los 3 segundos. Hasta 45 de daño. |
 | 5 | Escopeta | 4 | Dos tiros por turno, 25 de daño cada uno, hasta 8 bloques. |
 | 6 | Mina | 2 | Se arma al terminar tu turno. Explota cuando cualquiera pasa cerca (tú también). Hasta 45 de daño. |
 | 7 | Lanzallamas | 2 | Chorro de fuego por 3 segundos, hasta 5 bloques. Quema poco a poco: 35 en total a quien quede dentro todo el rato, y lo empuja suave. Los bloques lo detienen. Prende la madera y enciende TNT y minas. |
 | 8 | Ataque aéreo | 1 | Un avión suelta 5 bombas en línea. A un mismo insecto le quita a lo más 60. |
+| 9 | Espina | 3 | Un tiro recto y certero hasta 40 bloques: 35 de daño. No explota ni atraviesa: hay que tener al rival a la vista. Contra un bloque, lo triza. |
+| 0 | Ramazo | 2 | Un palo al rival pegado a ti: quita solo 15, pero lo lanza lejos y alto (sirve para botarlo al agua). |
 
 ### Ataque sin arma (F)
 

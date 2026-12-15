@@ -10,7 +10,7 @@ const Bitacora = preload("res://scripts/bitacora.gd")
 const Estilo = preload("res://scripts/estilo.gd")
 
 const CON := {"bazuca": "la bazuca", "metralleta": "la metralleta", "tnt": "una TNT", "muerte": "su explosión",
-	"granada": "una granada", "escopeta": "la escopeta", "llamas": "el lanzallamas", "aereo": "el ataque aéreo",
+	"granada": "una granada", "escopeta": "la escopeta", "llamas": "el lanzallamas", "aereo": "el ataque aéreo", "espina": "la espina", "ramazo": "un ramazo",
 	"mina": "una mina", "picada": "su picada", "patada": "su patada", "mordida": "su mordida",
 	"cornada": "su cornada", "mordisco": "su mordisco", "aguijón": "su aguijón", "atrapar": "su tela",
 	"chispazo": "su chispazo", "veneno": "el veneno"}

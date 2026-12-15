@@ -212,7 +212,13 @@ func _crear_armas() -> void:
 	var radio := Node3D.new()   # con la radio pide el ataque aéreo
 	_caja(Vector3(0, 0, -0.08), Vector3(0.14, 0.26, 0.1), Color(0.25, 0.34, 0.2), radio)
 	_caja(Vector3(0.04, 0.24, -0.08), Vector3(0.025, 0.24, 0.025), OSCURO, radio)
-	for n in [bazuca, metralleta, tnt, granada, escopeta, mina, llamas, radio]:
+	var espina := Node3D.new()   # una cerbatana larga y delgada
+	_caja(Vector3(0, 0, -0.2), Vector3(0.07, 0.07, 0.8), Color(0.36, 0.6, 0.24), espina)
+	_caja(Vector3(0, 0, -0.62), Vector3(0.04, 0.04, 0.08), BLANCO, espina)
+	var ramazo := Node3D.new()   # un palo
+	_caja(Vector3(0, 0.12, -0.18), Vector3(0.08, 0.08, 0.62), Color(0.55, 0.34, 0.16), ramazo)
+	_caja(Vector3(0.05, 0.15, -0.3), Vector3(0.05, 0.12, 0.05), Color(0.36, 0.6, 0.24), ramazo)
+	for n in [bazuca, metralleta, tnt, granada, escopeta, mina, llamas, radio, espina, ramazo]:
 		armas.add_child(n)
 		_tubos.append(n)
 	armas.visible = false

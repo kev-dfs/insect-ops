@@ -1101,6 +1101,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 				pedir(["arma", Armas.Arma.LANZALLAMAS])
 			KEY_8:
 				pedir(["arma", Armas.Arma.AEREO])
+			KEY_9:
+				pedir(["arma", Armas.Arma.ESPINA])
+			KEY_0:
+				pedir(["arma", Armas.Arma.RAMAZO])
 			KEY_F:
 				pedir(["arma", Armas.Arma.CUERPO])
 
@@ -1126,7 +1130,8 @@ func _entrada_selector(evento: InputEvent) -> bool:
 	if tecla == KEY_ESCAPE:
 		selector.cerrar()
 		return true
-	var por_tecla := {KEY_1: 0, KEY_2: 1, KEY_3: 2, KEY_4: 3, KEY_5: 4, KEY_6: 5, KEY_7: 6, KEY_8: 7, KEY_F: 8}
+	var por_tecla := {KEY_1: 0, KEY_2: 1, KEY_3: 2, KEY_4: 3, KEY_5: 4, KEY_6: 5, KEY_7: 6, KEY_8: 7, KEY_9: 8, KEY_0: 9,
+		KEY_F: Armas.Arma.CUERPO}
 	if por_tecla.has(tecla):
 		pedir(["arma", por_tecla[tecla]])
 		selector.cerrar()
@@ -1306,12 +1311,33 @@ func _apretar_disparo() -> void:
 			if partida.atacar():
 				partida.gastar(arma)
 				_pedir_aereo(_marca, Vector2(-sin(_rumbo_aereo), -cos(_rumbo_aereo)))
-		Armas.Arma.CUERPO:
+		Armas.Arma.ESPINA:
+			if partida.atacar():
+				partida.gastar(arma)
+				_tirar_espina(punto_mira)
+		Armas.Arma.CUERPO, Armas.Arma.RAMAZO:
 			var victima := Armas.objetivo_cuerpo(insectos, partida.actual(), frente_en_suelo())
 			if victima == null:
 				_avisar("No hay ningún rival pegado a ti")
 			elif partida.atacar():
-				_golpear(victima)
+				if arma == Armas.Arma.RAMAZO:
+					partida.gastar(arma)
+				_golpear(victima, arma == Armas.Arma.RAMAZO)
+
+
+# La espina: un solo tiro recto que termina el ataque.
+func _tirar_espina(punto: Vector3) -> void:
+	var tirador := partida.actual()
+	var origen := _boca()
+	var res := Armas.espinazo(mapa, insectos, tirador, origen, punto - origen)
+	Sonidos.tocar("escopeta")
+	efectos.estela(origen, res.punto)
+	efectos.destello(res.punto, 0.4)
+	_mostrar_explosion(res, tirador)
+	if res.heridos.is_empty():
+		registro.anotar(reloj_partida, "La espina de %s no le dio a nadie" % registro.nombre(tirador), Registro.FALLO,
+			{"autor": tirador, "causa": "espina"})
+	partida.termino_disparo()
 
 
 # Dos tiros por turno; entre uno y otro se puede apuntar y caminar.
@@ -1405,11 +1431,11 @@ func _anotar_chorro(victima: Insecto) -> void:
 		registro.dano(reloj_partida, chorro.autor, victima, chorro.danos[victima], "llamas")
 
 
-func _golpear(victima: Insecto) -> void:
+func _golpear(victima: Insecto, con_ramazo := false) -> void:
 	var yo := partida.actual()
-	var ataque: String = Config.NOMBRES_ATAQUE[yo.tipo]
+	var ataque: String = "Ramazo" if con_ramazo else Config.NOMBRES_ATAQUE[yo.tipo]
 	vistas[activo].embestir(victima.pos)
-	var res := Armas.atacar_cuerpo(yo, victima, mapa)
+	var res := Armas.ramazo(yo, victima) if con_ramazo else Armas.atacar_cuerpo(yo, victima, mapa)
 	Sonidos.tocar("golpe")
 	efectos.destello(victima.pos + Vector3.UP * 0.4, 0.7)
 	_avisar("¡%s!" % ataque)
@@ -2215,14 +2241,14 @@ func _refrescar_pantalla(delta: float) -> void:
 		_ayuda.text = "MAPA COMPLETO\nMouse o A/D/W/S: girar   Rueda: acercar\nM: volver"
 	elif ver_controles or _ayuda_en_este_turno:
 		_ayuda.text = "WASD: caminar   Shift: correr   Espacio: saltar   Q: habilidad\n" \
-			+ "Clic: disparar   Tab o 1-8: armas   F: sin arma\n" \
+			+ "Clic: disparar   Tab o 1-0: armas   F: sin arma\n" \
 			+ "M: mapa   Enter: pasar   H / J: historial   Esc: pausa\n" \
 			+ "F1: %s   F2 (mantener): ver solo la isla" % ("ocultar" if ver_controles else "fijar esta ayuda")
 	else:
 		_ayuda.text = "F1: controles"
 	if apuntando_aereo():
 		_ayuda.text = "ATAQUE AÉREO\nMouse o WASD: mover la marca\nRueda: girar 15°   Clic derecho: girar 45°\n" \
-			+ "Las flechitas: hacia dónde pasa el avión\nClic izquierdo: ¡bombardear!\nTab, 1-8 o F: otra arma"
+			+ "Las flechitas: hacia dónde pasa el avión\nClic izquierdo: ¡bombardear!\nTab, 1-0 o F: otra arma"
 	# Los avisos del historial van justo debajo de la ayuda.
 	historial.arriba = (_ayuda.position.y + _ayuda.get_combined_minimum_size().y + 8.0) if _ayuda.visible else 12.0
 	_marcador.activo = activo

@@ -2,6 +2,8 @@ extends SceneTree
 ## Pruebas de lo que une el menú con la partida y de piezas chicas que no tenían prueba:
 ## opciones de partida, equipos alternados, horario del agua, volumen guardado, marcador e historial.
 
+const Armas = preload("res://scripts/armas.gd")
+const Partida = preload("res://scripts/partida.gd")
 const Config = preload("res://scripts/config.gd")
 const Principal = preload("res://scripts/principal.gd")
 const Menu = preload("res://scripts/menu.gd")
@@ -53,6 +55,11 @@ func _opciones_raras() -> void:
 	revisar(not Principal.validar(o).has("equipos"), "un insecto que no existe (el 9.º) no pasa")
 	o.equipos = [[0, 1, 2], [5, 6, 7]]
 	revisar(Principal.validar(o).equipos == o.equipos, "equipos bien elegidos se mantienen")
+	o = Menu.por_defecto()
+	o.usos = [-1, 0, 3]
+	revisar(Principal.validar(o).usos == Config.USOS_NORMALES, "una cantidad de armas que no sirve vuelve a la normal")
+	o.usos = [5, -1, -1, -1, -1, -1, -1, -1]
+	revisar(Principal.validar(o).usos == o.usos, "cantidades bien elegidas se mantienen")
 
 
 func _jugar() -> void:
@@ -78,7 +85,32 @@ func _jugar() -> void:
 	revisar(j.equipos_bot == [false, true, true] and j.niveles_bot == [1, 2, 0], "quién es bot y su nivel")
 	revisar(j.tipos_elegidos == [0, 2, 4, 1, 3, 5], "los insectos van alternados: uno de cada jugador, y de nuevo")
 	revisar(j.semilla == 1234 and j.red == null, "la semilla elegida pasa a la partida (sin red)")
-	p.free()   # se lleva la partida, que es su hija
+	revisar(Config.ARMAS_USOS == Config.USOS_NORMALES, "sin elegir cantidades, las armas traen las de siempre")
+	p.free()
+	# Solo ataque aéreo, infinito.
+	p = Principal.new()
+	o = Menu.por_defecto()
+	o.armas = [false, false, false, false, false, false, false, true]
+	o.usos = [-1, -1, -1, -1, -1, -1, -1, -1]
+	p.jugar(o)
+	p.free()
+	var a := Insecto.new(0, 0, Vector3.ZERO)
+	var partida := Partida.new([a, Insecto.new(0, 1, Vector3.ZERO)])
+	partida.empezar(0)
+	partida.gastar(Armas.Arma.AEREO)
+	partida.gastar(Armas.Arma.AEREO)
+	revisar(partida.quedan(Armas.Arma.AEREO) == -1 and Config.activa(Armas.Arma.AEREO) and not Config.activa(Armas.Arma.BAZUCA),
+		"solo ataque aéreo e infinito: se puede usar siempre y las demás no están")
+	p = Principal.new()
+	o = Menu.por_defecto()
+	o.usos = [2, -1, 3, 4, 4, 2, 2, 1]
+	p.jugar(o)
+	p.free()
+	partida = Partida.new([a, Insecto.new(0, 1, Vector3.ZERO)])
+	partida.empezar(0)
+	partida.gastar(Armas.Arma.BAZUCA)
+	revisar(partida.quedan(Armas.Arma.BAZUCA) == 1, "la bazuca con 2 usos: tras un tiro queda 1")
+	Config.ARMAS_USOS = Config.USOS_NORMALES.duplicate()   # se lleva la partida, que es su hija
 
 
 func _agua() -> void:

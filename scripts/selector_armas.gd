@@ -12,18 +12,21 @@ const Estilo = preload("res://scripts/estilo.gd")
 const Config = preload("res://scripts/config.gd")
 const Sonidos = preload("res://scripts/sonidos.gd")
 
-const CASILLAS := 9                    # 8 armas y el ataque sin arma (en el orden de Armas.Arma)
-const TECLAS := ["1", "2", "3", "4", "5", "6", "7", "8", "F"]
-const NOMBRES := ["Bazuca", "Metralleta", "TNT", "Granada", "Escopeta", "Mina", "Lanzallamas", "Ataque aéreo"]
+const CASILLAS := 11                   # 10 armas y el ataque sin arma (en el orden de Armas.Arma)
+const TECLAS := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "F"]
+const NOMBRES := ["Bazuca", "Metralleta", "TNT", "Granada", "Escopeta", "Mina", "Lanzallamas", "Ataque aéreo",
+	"Espina", "Ramazo"]
 const DESCRIPCIONES := [
 	"Hasta 50 de daño, menos mientras más lejos explote. Unos 20 bloques. Mantén el clic para cargar.",
 	"30 balas de 2 de daño, hasta 15 bloques. Puedes corregir mientras dispara.",
-	"Déjala a 4 bloques o menos. Estalla (hasta 40) cuando algo la alcanza.",
+	"Déjala a 4 bloques o menos. Estalla (hasta 55) cuando algo la alcanza.",
 	"Rebota y explota a los 3 segundos. Hasta 45 de daño.",
 	"Dos tiros por turno de 25 cada uno, hasta 8 bloques.",
 	"Se arma al terminar tu turno y salta con quien pase cerca (tú también). Hasta 45.",
 	"Chorro de fuego de 3 segundos hasta 5 bloques. Quema, empuja suave y prende la madera.",
 	"Un avión suelta 5 bombas en línea. Eliges el punto y desde dónde viene.",
+	"Un tiro recto y certero de 35, hasta 40 bloques. No explota: hay que verlo.",
+	"Un palo al que está pegado a ti: quita 15, pero lo lanza lejos (al agua).",
 ]
 ## Lo que hace el ataque sin arma de cada insecto (el daño sale de Config.ATAQUE_DANO).
 const EFECTO_CUERPO := ["Alcanza hasta 4 bloques más abajo.", "Lo lanza lejos: sirve para botarlo al agua.",
@@ -88,6 +91,8 @@ func mostrar_indicador(ver: bool) -> void:
 static func puntos(quedan: int, maximo: int) -> String:
 	if quedan < 0:
 		return "∞"
+	if maximo > 5:   # muchos puntos no caben: en número
+		return "%d de %d" % [quedan, maximo]
 	return "●".repeat(quedan) + "○".repeat(maxi(maximo - quedan, 0))
 
 
@@ -188,7 +193,7 @@ func _armar_ventana() -> void:
 	titulo.add_theme_color_override("font_color", Estilo.AMARILLO)
 	columna.add_child(titulo)
 	var grilla := GridContainer.new()
-	grilla.columns = 3
+	grilla.columns = 4
 	grilla.add_theme_constant_override("h_separation", 8)
 	grilla.add_theme_constant_override("v_separation", 8)
 	columna.add_child(grilla)

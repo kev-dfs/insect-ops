@@ -33,6 +33,14 @@ const DIBUJOS := {
 		"", "", "", "kkkkkkkkk...", "GGGGGGGGGk..", "gggggggggbk.", "kkkkkkkkkbbk",
 		"........kbbk", ".........kbk", "..........k.",
 	],
+	"espina": [
+		"", "", "...........w", "..........wg", ".........wg.", "........vg..", ".......vV...", "......vV....",
+		".....vV.....", "....vV......", "...vV.......", "..VV........",
+	],
+	"ramazo": [
+		"..........bb", ".........bbb", "........bbb.", ".......bbb..", "......bbbv..", ".....bbb.vv.",
+		"....bbb.....", "...bbb......", "..bbb.......", ".kbb........", "kkb.........",
+	],
 	"mina": [
 		"", "", ".....rr.....", ".....rr.....", ".....kk.....", "...kkGGkk...", "..kGggggGk..",
 		".kGggggggGk.", "kkkkkkkkkkkk", "kGGGGGGGGGGk", "kkkkkkkkkkkk",
@@ -150,11 +158,11 @@ const DIBUJOS := {
 }
 
 # Arma (en el orden de Armas.Arma) -> ícono. El ataque sin arma depende del insecto.
-const DE_ARMA := ["bazuca", "metralleta", "tnt", "granada", "escopeta", "mina", "llamas", "aereo"]
+const DE_ARMA := ["bazuca", "metralleta", "tnt", "granada", "escopeta", "mina", "llamas", "aereo", "espina", "ramazo"]
 const DE_CUERPO := ["picada", "patada", "mordida", "cornada", "mordisco", "aguijon", "atrapar", "chispazo"]
 # Causa de daño del registro -> ícono.
 const DE_CAUSA := {"bazuca": "bazuca", "metralleta": "metralleta", "tnt": "tnt", "muerte": "explosion",
-	"granada": "granada", "escopeta": "escopeta", "llamas": "llamas", "aereo": "aereo", "mina": "mina",
+	"granada": "granada", "escopeta": "escopeta", "llamas": "llamas", "aereo": "aereo", "mina": "mina", "espina": "espina", "ramazo": "ramazo",
 	"picada": "picada", "patada": "patada", "mordida": "mordida", "cornada": "cornada", "caida": "caida",
 	"fuego": "llamas", "agua": "gota",
 	"mordisco": "mordisco", "aguijón": "aguijon", "atrapar": "atrapar", "chispazo": "chispazo", "veneno": "veneno"}

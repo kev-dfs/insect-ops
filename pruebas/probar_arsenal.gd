@@ -2,6 +2,7 @@ extends SceneTree
 ## Pruebas de la granada, la escopeta, la mina, el lanzallamas, el ataque aéreo,
 ## los ataques sin arma y los usos limitados.
 
+const Iconos = preload("res://scripts/iconos.gd")
 const Config = preload("res://scripts/config.gd")
 const Mapa = preload("res://scripts/mapa.gd")
 const Insecto = preload("res://scripts/insecto.gd")
@@ -28,6 +29,8 @@ func _correr() -> void:
 	_llamas()
 	_aereo()
 	_cuerpo()
+	_nuevas()
+	_danos()
 	await _en_partida()
 	await _selector()
 	_bot()
@@ -233,6 +236,48 @@ func _cuerpo() -> void:
 
 
 # Partida de 2 personas sobre un piso plano.
+func _nuevas() -> void:
+	print("Espina y ramazo")
+	var m := _piso()
+	var yo := _en(8.5, 20.5)
+	var rival := _en(38.5, 20.5, 1)
+	var boca := yo.pos + Vector3.UP * Armas.BOCA
+	var res := Armas.espinazo(m, [yo, rival], yo, boca, rival.caja().get_center() - boca)
+	revisar(rival.vida == 100 - Config.ESPINA_DANO and res.heridos[0].causa == "espina", "la espina pega 35 a 30 bloques")
+	rival = _en(8.5 + Config.ESPINA_ALCANCE + 2.0, 21.5, 1)
+	m = _piso()
+	Config.ANCHO = 64
+	Armas.espinazo(m, [yo, rival], yo, boca, rival.caja().get_center() - boca)
+	revisar(rival.vida == 100, "más allá de 40 bloques no llega")
+	m = _piso()
+	m.poner(Vector3i(14, 1, 20), Mapa.TIERRA)
+	m.poner(Vector3i(14, 2, 20), Mapa.TIERRA)
+	rival = _en(20.5, 20.5, 1)
+	res = Armas.espinazo(m, [yo, rival], yo, boca, rival.caja().get_center() - boca)
+	revisar(rival.vida == 100 and res.borrados.size() <= 1, "un muro la para: no atraviesa (rompe a lo más 1 bloque)")
+	var victima := _en(9.5, 20.5, 1)
+	res = Armas.ramazo(yo, victima)
+	revisar(victima.vida == 100 - Config.RAMAZO_DANO and victima.vel.x > 10.0 and victima.vel.y > 5.0,
+		"el ramazo quita 15 y lo lanza lejos y alto")
+
+
+# Que el daño de cada arma tenga sentido con lo que es.
+func _danos() -> void:
+	print("Daños con sentido")
+	revisar(Config.TNT_DANO > Config.BAZUCA_DANO, "la TNT (hay que acercarse, son pocas) pega más que la bazuca")
+	revisar(Config.ESPINA_DANO < Config.BAZUCA_DANO and Config.ESPINA_DANO > Config.ESCOPETA_DANO,
+		"la espina (un tiro, sin explosión) entre la escopeta y la bazuca")
+	revisar(Config.ESCOPETA_DANO * 2 >= Config.BAZUCA_DANO, "los dos escopetazos juntos valen una bazuca")
+	revisar(Config.RAMAZO_DANO < Config.ESCOPETA_DANO and Config.RAMAZO_EMPUJE > Config.BAZUCA_EMPUJE,
+		"el ramazo quita poco pero empuja más que todo")
+	revisar(Config.GRANADA_DANO <= Config.BAZUCA_DANO and Config.MINA_DANO <= Config.TNT_DANO,
+		"granada no más que bazuca; mina no más que TNT")
+	revisar(Config.METRALLETA_DANO * Config.METRALLETA_BALAS <= 60, "la metralleta entera no pasa de 60")
+	for k in Config.USOS_NORMALES.size():
+		revisar(Config.ARMAS_ACTIVAS.size() == Config.USOS_NORMALES.size() and Armas.NOMBRES.size() == Config.USOS_NORMALES.size()
+			and Iconos.DE_ARMA.size() == Config.USOS_NORMALES.size(), "%s: nombre, ícono y usos" % Armas.NOMBRES[k])
+
+
 func _plana() -> Juego:
 	Config.ANCHO = 48
 	Config.POR_EQUIPO = 2

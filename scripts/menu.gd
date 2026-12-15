@@ -54,6 +54,8 @@ const ARRIBA_PASO := 0.17       # el panel va abajo, para que se vea la isla
 const TITULO_PASO := 30
 
 static var ultima := {}   # lo elegido la vez anterior, mientras el juego siga abierto
+const USOS_ELEGIBLES := [1, 2, 3, 4, 5, 6, 8, 10, -1]
+var _ventana_usos: Control
 static var pestana := "armas"   # la pestaña abierta en "La partida"
 static var ultima_direccion := ""   # la última dirección escrita en "Unirse", mientras el juego siga abierto
 const GRIS := Estilo.GRIS
@@ -87,7 +89,8 @@ var _mapa_a_la_vista := false  # el panel va abajo y la isla arriba
 static func por_defecto() -> Dictionary:
 	return {
 		"jugadores": [{"bot": false, "nivel": 1, "color": 0}, {"bot": true, "nivel": 1, "color": 1}],
-		"armas": [true, true, true, true, true, true, true, true], "insectos": 3, "vida": 100, "segundos": 30,
+		"armas": Config.ARMAS_ACTIVAS.map(func(_a: bool) -> bool: return true), "insectos": 3, "vida": 100, "segundos": 30,
+		"usos": Config.USOS_NORMALES.duplicate(),
 		"mapa": 1, "tnt": true, "agua": 600, "cada": 60,
 	}
 
@@ -399,6 +402,10 @@ func _reglas() -> void:
 	_paginas.clear()
 
 	var activas := range(partida.armas.size()).filter(func(k: int) -> bool: return partida.armas[k]).size()
+	if not partida.get("usos") is Array or partida.usos.size() != Config.USOS_NORMALES.size():
+		partida.usos = Config.USOS_NORMALES.duplicate()   # lo guardado de una versión anterior
+	while partida.armas.size() < Config.USOS_NORMALES.size():
+		partida.armas.append(true)                       # armas nuevas: encendidas
 	var pestanas := HBoxContainer.new()
 	pestanas.alignment = BoxContainer.ALIGNMENT_CENTER
 	pestanas.add_theme_constant_override("separation", 0)
@@ -432,8 +439,15 @@ func _reglas() -> void:
 	armas.add_child(fichas)
 	for k in Armas.NOMBRES.size():
 		fichas.add_child(_ficha_arma(k))
-	armas.add_child(_texto(_aviso_armas if _aviso_armas != "" else "Toca un arma para encenderla o apagarla.",
+	var pie_armas := HBoxContainer.new()
+	pie_armas.alignment = BoxContainer.ALIGNMENT_CENTER
+	pie_armas.add_theme_constant_override("separation", 14)
+	armas.add_child(pie_armas)
+	pie_armas.add_child(_texto(_aviso_armas if _aviso_armas != "" else "Toca un arma para encenderla o apagarla.",
 		15, Color(1.0, 0.55, 0.45) if _aviso_armas != "" else GRIS))
+	var cantidades := _boton("usos", "Cantidad de cada arma…", abrir_usos, 15)
+	cantidades.custom_minimum_size = Vector2(0, 32)
+	pie_armas.add_child(cantidades)
 	_aviso_armas = ""
 	_pagina(cuerpo, "armas", armas)
 
@@ -521,7 +535,7 @@ func _abrir_pestana(nombre: String) -> void:
 func _ficha_arma(k: int) -> Button:
 	var b := Button.new()
 	var activa: bool = partida.armas[k]
-	b.text = "%s\n%s" % [Armas.NOMBRES[k], "activa" if activa else "apagada"]
+	b.text = "%s\n%s" % [Armas.NOMBRES[k], ("activa · %s" % texto_usos(partida.usos[k])) if activa else "apagada"]
 	b.icon = Iconos.textura(Iconos.DE_ARMA[k])
 	b.expand_icon = true
 	b.add_theme_constant_override("icon_max_width", 28)
@@ -701,6 +715,89 @@ func _cambiar_control(_sentido: int, k: int) -> void:
 func _cambiar_nivel(sentido: int, k: int) -> void:
 	partida.jugadores[k].nivel = posmod(partida.jugadores[k].nivel + sentido, Config.NIVELES.size())
 	_jugadores()
+
+
+static func texto_usos(usos: int) -> String:
+	return "∞" if usos < 0 else str(usos)
+
+
+## La ventana "Cantidad de cada arma": cuántas veces puede usar cada jugador cada arma en la
+## partida (∞: sin límite). Con "Todo ∞" y una sola arma encendida, sale una partida de puro eso.
+func abrir_usos() -> void:
+	var fondo := ColorRect.new()
+	fondo.color = Color(0, 0, 0, 0.55)
+	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fondo.mouse_filter = Control.MOUSE_FILTER_STOP
+	_capa.add_child(fondo)
+	_ventana_usos = fondo
+	var centro := CenterContainer.new()
+	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fondo.add_child(centro)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", Estilo.panel(20))
+	centro.add_child(panel)
+	var columna := VBoxContainer.new()
+	columna.add_theme_constant_override("separation", 8)
+	panel.add_child(columna)
+	columna.add_child(_texto("Cantidad de cada arma", 26))
+	columna.add_child(_texto("Cuántas veces puede usarla cada jugador en la partida", 14, GRIS))
+	var grilla := GridContainer.new()
+	grilla.columns = 2
+	grilla.add_theme_constant_override("h_separation", 24)
+	grilla.add_theme_constant_override("v_separation", 6)
+	columna.add_child(grilla)
+	for k in Armas.NOMBRES.size():
+		grilla.add_child(_fila_usos(k))
+	var fila := HBoxContainer.new()
+	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila.add_theme_constant_override("separation", 10)
+	columna.add_child(fila)
+	for b in [["usos_normal", "Como siempre", func() -> void: partida.usos = Config.USOS_NORMALES.duplicate()],
+			["usos_infinito", "Todo ∞", func() -> void: partida.usos = Config.USOS_NORMALES.map(func(_u: int) -> int: return -1)],
+			["usos_listo", "Listo", Callable()]]:
+		var boton := _boton(b[0], b[1], _cerrar_usos.bind(b[2], b[0] != "usos_listo"), 17)
+		fila.add_child(boton)
+
+
+func _fila_usos(k: int) -> HBoxContainer:
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 6)
+	var icono := TextureRect.new()
+	icono.texture = Iconos.textura(Iconos.DE_ARMA[k])
+	icono.custom_minimum_size = Vector2(26, 26)
+	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icono.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	fila.add_child(icono)
+	var nombre := _texto(Armas.NOMBRES[k], 16, Color.WHITE if partida.armas[k] else GRIS)
+	nombre.custom_minimum_size.x = 130
+	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	fila.add_child(nombre)
+	var valor := _texto(texto_usos(partida.usos[k]), 18, Estilo.AMARILLO)
+	valor.custom_minimum_size.x = 34
+	for s in [[-1, "−"], [1, "+"]]:
+		var b := _boton("usos%d_%s" % [k, "menos" if s[0] < 0 else "mas"], s[1], _cambiar_usos.bind(k, s[0], valor), 18)
+		b.custom_minimum_size = Vector2(34, 30)
+		fila.add_child(b)
+		if s[0] < 0:
+			fila.add_child(valor)
+	return fila
+
+
+## − y + recorren 1, 2, 3, 4, 5, 6, 8, 10 y ∞ (desde ∞, + vuelve a 1).
+func _cambiar_usos(k: int, sentido: int, valor: Label) -> void:
+	var i := USOS_ELEGIBLES.find(partida.usos[k])
+	if i < 0:
+		i = USOS_ELEGIBLES.size() - 1
+	partida.usos[k] = USOS_ELEGIBLES[posmod(i + sentido, USOS_ELEGIBLES.size())]
+	valor.text = texto_usos(partida.usos[k])
+
+
+func _cerrar_usos(antes: Callable, reabrir := false) -> void:
+	if antes.is_valid():
+		antes.call()
+	_reglas()   # limpia la pantalla y con ella esta ventana
+	if reabrir:
+		abrir_usos()
 
 
 func _marcar_arma(k: int) -> void:
@@ -1034,6 +1131,9 @@ func _armar() -> void:
 func _limpiar() -> void:
 	if _pantalla:
 		_pantalla.queue_free()
+	if is_instance_valid(_ventana_usos):
+		_ventana_usos.queue_free()
+	_ventana_usos = null
 	botones.clear()
 	_volver = Callable()
 	_rotulo_mapa = null

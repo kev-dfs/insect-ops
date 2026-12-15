@@ -190,7 +190,7 @@ func _partida(red_a: Node, red_b: Node) -> void:
 	print("Partida paso a paso a la par (anfitrión, invitado y un bot)")
 	Config.POR_EQUIPO = 1
 	Config.TURNO_SEGUNDOS = 12.0
-	Config.ARMAS_ACTIVAS = [true, true, true, true, true, true, true, true]
+	Config.ARMAS_ACTIVAS = [true, true, true, true, true, true, true, true, true, true]
 	var duenos := ["1", str(red_b.mi_id()), ""]
 	var a := _juego(red_a.get_parent(), red_a, duenos)
 	var b := _juego(red_b.get_parent(), red_b, duenos)

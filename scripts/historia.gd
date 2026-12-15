@@ -141,7 +141,7 @@ static func insectos_ganados(datos: Dictionary) -> Array:
 static func opciones(id: String) -> Dictionary:
 	var m := Misiones.mision(id)
 	var armas := []
-	for k in 8:
+	for k in Config.USOS_NORMALES.size():
 		armas.append(k in m.armas)
 	return {
 		"jugadores": [{"bot": false, "nivel": 1, "color": COLOR_TUYO},

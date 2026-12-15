@@ -38,7 +38,7 @@ var botones := {}              # nombre -> Button (pruebas)
 static func opciones() -> Dictionary:
 	return {
 		"jugadores": [{"bot": false, "nivel": 1, "color": 1}, {"bot": true, "nivel": 0, "color": 11}],
-		"armas": [true, true, true, true, true, true, true, true], "insectos": 8, "vida": 200, "segundos": 90,
+		"armas": [true, true, true, true, true, true, true, true, true, true], "insectos": 8, "vida": 200, "segundos": 90,
 		"mapa": 1, "tnt": false, "agua": 0, "cada": 60, "tutorial": true,
 		"equipos": [[0, 1, 2, 3, 4, 5, 6, 7], [2, 2, 2, 2, 2, 2, 2, 2]],
 	}

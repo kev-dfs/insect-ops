@@ -448,7 +448,7 @@ func _con_agua() -> void:
 	Config.TNT_ENTERRADA = true
 	Config.AGUA_DESDE = 120.0
 	Config.AGUA_CADA = 30.0
-	Config.ARMAS_ACTIVAS = [true, true, true, true, true, true, true, true]
+	Config.ARMAS_ACTIVAS = [true, true, true, true, true, true, true, true, true, true]
 	for estilo in Mapa.Estilo.AL_AZAR:
 		Config.ESTILO_MAPA = estilo
 		var juego := _nuevo_juego(4, [true, true, true, true], 1)

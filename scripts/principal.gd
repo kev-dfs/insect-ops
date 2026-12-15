@@ -105,6 +105,7 @@ func jugar(opciones: Dictionary) -> void:
 	Config.VIDA_BASE = opciones.vida
 	Config.TURNO_SEGUNDOS = float(opciones.segundos)
 	Config.ARMAS_ACTIVAS = opciones.armas.duplicate()
+	Config.ARMAS_USOS = opciones.get("usos", Config.USOS_NORMALES).duplicate()
 	Config.usar_colores(range(opciones.jugadores.size()).map(
 		func(k: int) -> int: return opciones.jugadores[k].get("color", k)))
 	# En línea cada persona tiene nombre: se ve "Kevin (Rojo)" en el turno, los avisos y el final.
@@ -168,6 +169,12 @@ static func validar(opciones: Dictionary) -> Dictionary:
 	if not (armas is Array and armas.size() == bien.armas.size() and Menu.hay_arma(armas)):
 		malas.append("armas")
 		o.armas = bien.armas
+	var usos = o.get("usos", bien.usos)
+	if not (usos is Array and usos.size() == bien.usos.size()
+			and usos.all(func(u) -> bool: return (u is int or u is float) and (u == -1 or (u >= 1 and u <= 99)))):
+		malas.append("usos")
+		usos = bien.usos
+	o.usos = usos.map(func(u) -> int: return int(u))
 	for clave in ["insectos", "vida", "segundos", "mapa", "agua", "cada"]:
 		var v = o.get(clave)
 		var rango: Vector2i = {"insectos": Vector2i(1, 4), "vida": Vector2i(10, 1000), "segundos": Vector2i(5, 300),

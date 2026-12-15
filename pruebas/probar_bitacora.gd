@@ -62,7 +62,7 @@ func _opciones() -> void:
 	var malas := bien.duplicate(true)
 	malas.insectos = 9
 	malas.vida = "mucha"
-	malas.armas = [false, false, false, false, false, false, false, false]
+	malas.armas = [false, false, false, false, false, false, false, false, false, false]
 	malas.jugadores = [bien.jugadores[0]]
 	var arregladas := Principal.validar(malas)
 	_ok(arregladas.insectos == bien.insectos and arregladas.vida == bien.vida, "números fuera de rango vuelven al valor por defecto")
@@ -70,10 +70,10 @@ func _opciones() -> void:
 	_ok(arregladas.jugadores.size() == 2, "con un solo jugador, vuelven los de por defecto")
 	_ok(arregladas.segundos == bien.segundos, "lo que venía bien se mantiene")
 	var solo_tnt := bien.duplicate(true)
-	solo_tnt.armas = [false, false, true, false, false, false, false, false]
+	solo_tnt.armas = [false, false, true, false, false, false, false, false, false, false]
 	_ok(Principal.validar(solo_tnt).armas == bien.armas, "solo «Dejar TNT» no basta: vuelven las de por defecto")
 	var solo_escopeta := bien.duplicate(true)
-	solo_escopeta.armas = [false, false, false, false, true, false, false, false]
+	solo_escopeta.armas = [false, false, false, false, true, false, false, false, false, false]
 	_ok(Principal.validar(solo_escopeta).armas == solo_escopeta.armas, "con una sola arma (escopeta) se puede jugar")
 
 

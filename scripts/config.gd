@@ -18,7 +18,7 @@ static var AGUA_CADA := 60.0         # segundos entre un nivel y el siguiente
 const DEJA_PASAR := [1.0, 0.5, 0.5, 0.25, 0.75, 0.0, 1.0, 0.75, 0.5, 0.5, 0.0]   # parte del daño que lo atraviesa
 
 # TNT
-const TNT_DANO := 40
+const TNT_DANO := 55   # más que la bazuca (50): hay que acercarse a dejarla, y son pocas
 const TNT_ALCANCE := 3.5
 const TNT_MECHA := 0.28          # segundos entre una explosión y la siguiente
 # Cada TNT de una cadena pega un 20 % más que la primera, hasta el doble.
@@ -95,9 +95,21 @@ const BAZUCA_ELEVACION := 0.35     # el tiro sale un poco más arriba que la mir
 const METRALLETA_DANO := 2
 const METRALLETA_DISPERSION := 0.02  # radianes
 const METRALLETA_ALCANCE := 15.0     # bloques
-# En el orden de Armas.Arma: bazuca, metralleta, TNT, granada, escopeta, mina, lanzallamas, aéreo.
-static var ARMAS_ACTIVAS := [true, true, true, true, true, true, true, true]
-const ARMAS_USOS := [-1, -1, 3, 4, 4, 2, 2, 1]   # por jugador y por partida; -1: sin límite
+# En el orden de Armas.Arma: bazuca, metralleta, TNT, granada, escopeta, mina, lanzallamas, aéreo,
+# espina, ramazo.
+static var ARMAS_ACTIVAS := [true, true, true, true, true, true, true, true, true, true]
+const USOS_NORMALES := [-1, -1, 3, 4, 4, 2, 2, 1, 3, 2]   # por jugador y por partida; -1: sin límite
+static var ARMAS_USOS: Array = USOS_NORMALES.duplicate()   # los de esta partida (se eligen en "La partida")
+
+# Espina: tiro recto y certero. Menos que la bazuca (no explota ni rompe), pero llega lejos y no falla.
+const ESPINA_DANO := 35
+const ESPINA_ALCANCE := 40.0
+const ESPINA_EMPUJE := 4.0
+
+# Ramazo: golpe con un palo al que está pegado. Quita poco, pero lo lanza como la patada del saltamontes.
+const RAMAZO_DANO := 15
+const RAMAZO_EMPUJE := 17.0
+const RAMAZO_ELEVACION := 0.8   # cuánto hacia arriba por cada 1 hacia el lado
 
 # Granada
 const GRANADA_DANO := 45

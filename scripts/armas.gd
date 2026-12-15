@@ -7,9 +7,9 @@ const Insecto = preload("res://scripts/insecto.gd")
 const Nuevas = preload("res://scripts/habilidades_nuevas.gd")
 
 ## CUERPO es el ataque sin arma, distinto para cada insecto.
-enum Arma { BAZUCA, METRALLETA, TNT, GRANADA, ESCOPETA, MINA, LANZALLAMAS, AEREO, CUERPO }
+enum Arma { BAZUCA, METRALLETA, TNT, GRANADA, ESCOPETA, MINA, LANZALLAMAS, AEREO, ESPINA, RAMAZO, CUERPO }
 const NOMBRES := ["Bazuca", "Metralleta", "Dejar TNT", "Granada", "Escopeta", "Mina", "Lanzallamas",
-	"Ataque aéreo"]
+	"Ataque aéreo", "Espina", "Ramazo"]
 
 const BOCA := 0.6  # altura desde la que salen los disparos, sobre las patas
 
@@ -327,6 +327,36 @@ static func atacar_cuerpo(yo: Insecto, victima: Insecto, mapa: Mapa = null) -> D
 		victima.empujar(direccion * Config.ATAQUE_EMPUJE[yo.tipo])
 	if yo.tipo == Config.Tipo.LIBELULA:
 		yo.volando = 0.0   # se deja caer
+	return res
+
+
+## Espina: un tiro recto y certero, lejos. Le pega al primer insecto en la línea; contra un bloque
+## solo lo triza. Devuelve lo mismo que una explosión, más `punto` (dónde pegó).
+static func espinazo(mapa: Mapa, insectos: Array, tirador: Insecto, origen: Vector3, direccion: Vector3) -> Dictionary:
+	var d := direccion.normalized()
+	var golpe := trazar(mapa, insectos, tirador, origen, d, Config.ESPINA_ALCANCE)
+	var res := _nada()
+	res.punto = golpe.punto
+	if golpe.insecto != null:
+		var victima: Insecto = golpe.insecto
+		res.heridos.append({"insecto": victima, "dano": victima.herir(Config.ESPINA_DANO), "causa": "espina"})
+		victima.empujar((Vector3(d.x, 0, d.z).normalized() + Vector3.UP * 0.3).normalized() * Config.ESPINA_EMPUJE)
+	elif golpe.bloque != null:
+		for k: Vector3i in mapa.explotar(golpe.punto + d * 0.05, 0.6, 4):
+			res.borrados.append(k)
+		for k in res.borrados.size():
+			res.escombros.append([res.borrados[k], mapa.tipos_borrados[k]])
+	return res
+
+
+## Ramazo: un palo al insecto pegado a ti. Quita poco pero lo lanza lejos y alto.
+static func ramazo(yo: Insecto, victima: Insecto) -> Dictionary:
+	var res := _nada()
+	res.heridos.append({"insecto": victima, "dano": victima.herir(Config.RAMAZO_DANO), "causa": "ramazo"})
+	var lejos := Vector3(victima.pos.x - yo.pos.x, 0.0, victima.pos.z - yo.pos.z)
+	if lejos.length() < 0.1:
+		lejos = Vector3.RIGHT
+	victima.empujar((lejos.normalized() + Vector3.UP * Config.RAMAZO_ELEVACION).normalized() * Config.RAMAZO_EMPUJE)
 	return res
 
 

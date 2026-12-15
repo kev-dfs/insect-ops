@@ -17,9 +17,15 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
   - Manteniendo Shift izquierdo, el insecto corre casi al doble de rápido mientras le quede aliento (2,5 segundos por turno). El aliento se ve como una barrita celeste bajo la vida.
   - Si saltas corriendo, el salto llega casi al doble de lejos (2,5 bloques en vez de 1,4).
   - Volando, Shift baja (Espacio sube).
+- **Dos armas nuevas:**
+  - **Espina (9):** un tiro recto y certero de 35 hasta 40 bloques. No explota: hay que ver al rival.
+  - **Ramazo (0):** un palo al rival pegado a ti. Quita 15, pero lo lanza lejos.
+  - Los bots todavía no las usan.
+- **Cantidad de cada arma:** en "La partida" → Armas, una ventana para elegir cuántos usos trae cada arma (1 a 10 o ∞), con "Todo ∞" y "Como siempre". Por ejemplo, solo ataque aéreo e infinito.
 
 ### Cambiado
 
+- **La TNT pega hasta 55** (antes 40): ahora pega más que la bazuca, porque hay que acercarse a dejarla y son pocas. Revisados los daños de todas las armas; el resto tiene sentido.
 - **Historia: los bots van por el hormiguero (y el refugio).**
   - Cada tiro suma el daño a tus insectos y los bloques que rompe.
   - Eligen lo que más rinde: si tienes un insecto débil a tiro, van por él; si no, le disparan al hormiguero.
