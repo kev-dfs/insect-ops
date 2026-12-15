@@ -4,6 +4,10 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Agregado
+
+- Los bots usan la Espina (de lejos, si te ven sin nada al medio) y el Ramazo (para botarte al agua si estás en la orilla).
+
 ## [0.12.1] - 2026-12-15
 
 ### Cambiado

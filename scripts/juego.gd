@@ -604,6 +604,15 @@ func _jugar_bot(delta: float) -> Dictionary:
 	elif orden.has("aereo") and partida.atacar_con(Armas.Arma.AEREO):
 		arma = Armas.Arma.AEREO
 		_pedir_aereo(orden.aereo, orden.rumbo)
+	elif orden.has("espina") and partida.atacar_con(Armas.Arma.ESPINA):
+		arma = Armas.Arma.ESPINA
+		giro = Seguimiento.giro_hacia(orden.espina - _boca())
+		_objetivo_bot = orden.espina
+		_tirar_espina(orden.espina)
+	elif orden.has("ramazo") and partida.atacar_con(Armas.Arma.RAMAZO):
+		arma = Armas.Arma.RAMAZO
+		giro = Seguimiento.giro_hacia(orden.ramazo.pos - partida.actual().pos)
+		_golpear(orden.ramazo, true)
 	elif orden.has("cuerpo") and partida.atacar():
 		arma = Armas.Arma.CUERPO
 		giro = Seguimiento.giro_hacia(orden.cuerpo.pos - partida.actual().pos)

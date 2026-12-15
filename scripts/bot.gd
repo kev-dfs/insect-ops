@@ -75,7 +75,7 @@ func _puede(arma: int) -> bool:
 ## No le queda nada que dispare de lejos: solo el golpe sin arma (y TNT o mina, que se dejan al lado).
 func sin_distancia() -> bool:
 	return not [Armas.Arma.BAZUCA, Armas.Arma.GRANADA, Armas.Arma.METRALLETA, Armas.Arma.ESCOPETA,
-		Armas.Arma.LANZALLAMAS, Armas.Arma.AEREO].any(_puede)
+		Armas.Arma.LANZALLAMAS, Armas.Arma.AEREO, Armas.Arma.ESPINA].any(_puede)
 
 
 ## Está mostrando el blanco antes de disparar (para que la cámara lo enseñe).
@@ -86,7 +86,8 @@ func presentando() -> bool:
 ## Devuelve lo que quiere hacer en este instante. Claves posibles: direccion,
 ## subir, saltar, habilidad, pasar (terminar sin atacar), giro, inclinacion (se llega de a poco), giro_ya,
 ## inclinacion_ya (al instante), bazuca (velocidad), metralleta (punto), tnt (celda), granada (velocidad),
-## escopeta (punto), llamas (punto), aereo (centro) con rumbo, mina (celda), cuerpo (insecto).
+## escopeta (punto), llamas (punto), aereo (centro) con rumbo, mina (celda), cuerpo (insecto),
+## espina (punto), ramazo (insecto).
 func actualizar(delta: float, yo: Insecto, mapa: Mapa, insectos: Array) -> Dictionary:
 	var orden := {}
 	_mapa = mapa
@@ -302,6 +303,8 @@ func _armas_cortas(yo: Insecto, insectos: Array, blanco: Insecto) -> Array:
 	var opciones := []
 	if _puede(Armas.Arma.METRALLETA):
 		opciones.append("metralleta")
+	if _puede(Armas.Arma.ESPINA):
+		opciones.append("espina")
 	if _puede(Armas.Arma.ESCOPETA) and distancia <= Config.ESCOPETA_ALCANCE - 0.5:
 		opciones.append("escopeta")
 	if _puede(Armas.Arma.LANZALLAMAS) and distancia <= Config.LLAMA_ALCANCE - 0.5:
@@ -324,14 +327,34 @@ func _a_mano(yo: Insecto, mapa: Mapa, insectos: Array) -> Insecto:
 	for i: Insecto in insectos:
 		if not i.vivo or i.equipo == yo.equipo or not Armas.alcanza(yo, i):
 			continue
-		var lejos := Vector2(i.pos.x - yo.pos.x, i.pos.z - yo.pos.z).normalized()
-		var al_borde := [2.0, 3.0, 4.0, 5.0].any(func(d: float) -> bool:
-			var x := floori(i.pos.x + lejos.x * d)
-			var z := floori(i.pos.z + lejos.y * d)
-			return mapa.altura(x, z) == 0 or mapa.inundada(x, z))
-		if al_borde or i.vida <= Config.ATAQUE_DANO[yo.tipo] or sin_distancia() or azar.randf() < 0.5:
+		if al_borde(yo, i, mapa) or i.vida <= Config.ATAQUE_DANO[yo.tipo] or sin_distancia() or azar.randf() < 0.5:
 			return i
 	return null
+
+
+## ¿Un empujón desde `yo` mandaría a `i` al agua o fuera de la isla?
+func al_borde(yo: Insecto, i: Insecto, mapa: Mapa) -> bool:
+	var lejos := Vector2(i.pos.x - yo.pos.x, i.pos.z - yo.pos.z).normalized()
+	return [2.0, 3.0, 4.0, 5.0].any(func(d: float) -> bool:
+		var x := floori(i.pos.x + lejos.x * d)
+		var z := floori(i.pos.z + lejos.y * d)
+		return mapa.altura(x, z) == 0 or mapa.inundada(x, z))
+
+
+## Un rival a la vista para la espina (tiro recto y largo): el más débil de los que se ven, o null.
+func blanco_espina(yo: Insecto, mapa: Mapa, insectos: Array) -> Insecto:
+	if not _puede(Armas.Arma.ESPINA):
+		return null
+	var origen := yo.pos + Vector3.UP * Armas.BOCA
+	var mejor: Insecto = null
+	for i: Insecto in insectos:
+		if not i.vivo or i.equipo == yo.equipo or yo.pos.distance_to(i.pos) > Config.ESPINA_ALCANCE - 1.0:
+			continue
+		if Armas.trazar(mapa, insectos, yo, origen, i.caja().get_center() - origen, Config.ESPINA_ALCANCE).insecto != i:
+			continue
+		if mejor == null or i.vida < mejor.vida:
+			mejor = i
+	return mejor
 
 
 # Si puede usar un arma de cerca deja elegido al rival (en difícil, al más débil).
@@ -707,6 +730,13 @@ func _decidir(yo: Insecto, mapa: Mapa, insectos: Array, orden: Dictionary) -> vo
 		_prueba = 0
 		paso = Paso.BUSCAR
 		return
+	# La espina: si hay un rival a la vista y ningún cohete rinde lo que ella, un tiro recto.
+	if _mejor.get("puntaje", 0.0) < Config.ESPINA_DANO * 0.8:
+		var visto := blanco_espina(yo, mapa, insectos)
+		if visto != null:
+			rival = visto
+			_apuntar({"espina": true})
+			return
 	if _mejor.get("puntaje", 0.0) < TIRO_BUENO and not _ya_camino:
 		paso = Paso.CAMINAR
 		_ya_camino = true
@@ -874,7 +904,9 @@ func _se_puede_pisar(mapa: Mapa, pos: Vector3, d: Vector2, cuanto: float) -> boo
 
 func _disparar(yo: Insecto, orden: Dictionary) -> void:
 	if _mejor.has("cuerpo"):
-		if Armas.alcanza(yo, rival):
+		if Armas.alcanza(yo, rival) and _puede(Armas.Arma.RAMAZO) and al_borde(yo, rival, _mapa):
+			orden.ramazo = rival   # empuja mucho más que el golpe: al agua
+		elif Armas.alcanza(yo, rival):
 			orden.cuerpo = rival
 		else:
 			orden.pasar = true
@@ -890,6 +922,12 @@ func _disparar(yo: Insecto, orden: Dictionary) -> void:
 		return
 	if _mejor.has("llamas"):
 		orden.llamas = rival.caja().get_center()
+		return
+	if _mejor.has("espina"):
+		# De lejos se nota más el pulso: el error crece con la distancia.
+		var lejos: float = clampf(yo.pos.distance_to(rival.pos) / 12.0, 0.5, 2.5)
+		var desvio: Vector3 = Vector3(azar.randfn(), azar.randfn() * 0.5, azar.randfn()) * Config.BOT_ERROR_METRALLETA[nivel] * 0.5 * lejos
+		orden.espina = rival.caja().get_center() + desvio
 		return
 	if _mejor.has("metralleta"):
 		var error := Vector3(azar.randfn(), azar.randfn() * 0.6, azar.randfn())

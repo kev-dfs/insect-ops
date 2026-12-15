@@ -35,6 +35,7 @@ func _correr_todo() -> void:
 	await _tecla_pasar()
 	await _con_agua()
 	await _sin_armas()
+	_armas_nuevas()
 	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
 	quit(1 if fallas > 0 else 0)
 
@@ -484,7 +485,7 @@ func _turno_final(bot: Bot, yo: Insecto, m: Mapa, insectos: Array) -> Dictionary
 	for k in int(Config.TURNO_SEGUNDOS / PASO):
 		var orden := bot.actualizar(PASO, yo, m, insectos)
 		yo.avanzar(PASO, m, orden.get("direccion", Vector2.ZERO), orden.get("saltar", false), orden.get("subir", 0.0))
-		for fin in ["cuerpo", "pasar", "tnt", "mina", "aereo", "bazuca", "metralleta"]:
+		for fin in ["cuerpo", "ramazo", "espina", "pasar", "tnt", "mina", "aereo", "bazuca", "metralleta"]:
 			if orden.has(fin):
 				orden.fin = fin
 				orden.segundos = k * PASO
@@ -560,4 +561,43 @@ func _sin_armas() -> void:
 			turnos_jugados, golpes, vida_inicial, vida_final])
 	juego.queue_free()
 	await process_frame
+	Config.ARMAS_ACTIVAS = antes
+
+
+func _armas_nuevas() -> void:
+	print("Espina y Ramazo")
+	var antes: Array = Config.ARMAS_ACTIVAS
+	# Solo la espina: rival lejos (25 bloques) pero a la vista.
+	Config.ARMAS_ACTIVAS = [false, false, false, false, false, false, false, false, true, false]
+	var m := _llano()
+	var aciertos := 0
+	for semilla in 10:
+		var b := _bot(1, semilla)
+		var yo := _en(3.5, 15.5, 1)
+		var rival := _en(28.5, 15.5, 0)
+		var orden := _turno_final(b, yo, m, [rival, yo])
+		if orden.fin == "espina":
+			var origen := yo.pos + Vector3.UP * Armas.BOCA
+			var res := Armas.espinazo(m, [rival, yo], yo, origen, orden.espina - origen)
+			if not res.heridos.is_empty():
+				aciertos += 1
+	revisar(aciertos >= 5, "con un rival a la vista a 25 bloques, el bot normal usa la espina y acierta %d de 10" % aciertos)
+	# Detrás de un muro alto no hay tiro recto: no la usa.
+	_muro(m, 15, 4)
+	var b2 := _bot(1)
+	revisar(b2.blanco_espina(_en(3.5, 15.5, 1), m, [_en(28.5, 15.5, 0)]) == null, "tras un muro no hay blanco para la espina")
+	# Ramazo: pegado a un rival en la orilla, lo empuja al agua.
+	Config.ARMAS_ACTIVAS = [false, false, false, false, false, false, false, false, false, true]
+	m = _llano()
+	var yo := _en(26.5, 15.5, 1)
+	var rival := _en(27.6, 15.5, 0)
+	rival.vida = 300
+	var orden := _turno_final(_bot(1), yo, m, [rival, yo])
+	revisar(orden.fin == "ramazo" and orden.ramazo == rival, "pegado a un rival en la orilla, usa el ramazo (%s)" % orden.fin)
+	# En medio de la isla, el golpe de siempre (el ramazo se guarda para botar).
+	yo = _en(12.5, 15.5, 1)
+	rival = _en(13.6, 15.5, 0)
+	rival.vida = 300
+	orden = _turno_final(_bot(1), yo, m, [rival, yo])
+	revisar(orden.fin == "cuerpo", "en medio de la isla, el golpe sin arma (%s)" % orden.fin)
 	Config.ARMAS_ACTIVAS = antes
