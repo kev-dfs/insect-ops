@@ -4,6 +4,8 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+## [0.12.0] - 2026-12-15
+
 ### Agregado
 
 - **Trofeos:** 32 trofeos (24 de partidas y 8 de la historia).
@@ -214,7 +216,8 @@ Primera versión numerada del prototipo, todavía con el nombre provisorio "Bich
 - Radar, marcador, historial de la partida (H), sonido con volumen y pausa.
 - Versión visible en el menú principal.
 
-[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.11.0...HEAD
+[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/kev-dfs/insect-ops/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/kev-dfs/insect-ops/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/kev-dfs/insect-ops/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/kev-dfs/insect-ops/compare/v0.9.0...v0.10.0

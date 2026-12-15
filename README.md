@@ -6,7 +6,7 @@ Juego 3D por turnos en el que **insectos de 2 a 8 jugadores** se enfrentan en un
 - **Plataforma:** Windows (los atajos `.bat` asumen Windows; el código en sí es multiplataforma).
 - **Arte y sonido:** todo generado por código (texturas pixeladas, modelos de cubos y efectos de sonido). El proyecto no tiene archivos de imagen ni de audio.
 - **Nombre:** Insect Ops (hasta la 0.1.0 se llamó "Bichos", nombre provisorio del prototipo).
-- **Versión actual:** 0.11.0 beta (se ve abajo en el menú principal). Historial en [CHANGELOG.md](CHANGELOG.md).
+- **Versión actual:** 0.12.0 beta (se ve abajo en el menú principal). Historial en [CHANGELOG.md](CHANGELOG.md).
 
 > Este archivo es para quien va a **instalar, ejecutar o modificar** el proyecto. El reglamento completo para jugadores (tablas de daño, materiales, controles) está en [LEEME.md](LEEME.md).
 
