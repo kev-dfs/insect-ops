@@ -291,7 +291,9 @@ func _llenar_ventana() -> void:
 	if pestana == "estadisticas":
 		estadisticas.mostrar(registro, jugadores)
 		return
-	# Resumen por jugador.
+	# Resumen por jugador (4 por fila). Con más de 4, la lista se achica lo que ocupa la otra fila,
+	# para que la ventana quepa en la pantalla.
+	_desplazar.custom_minimum_size.y = 420 - 60 * (ceili(jugadores / 4.0) - 1)
 	_vaciar(_resumen)
 	var resumen := registro.resumen(jugadores)
 	for k in jugadores:

@@ -132,7 +132,8 @@ Las pruebas están en `pruebas/` y corren las reglas del juego sin ventana (`--h
 | `probar_armas.gd` | Daño, alcance y empuje de las armas básicas. |
 | `probar_arsenal.gd` | Granada, escopeta, mina, lanzallamas, ataque aéreo, Espina, Ramazo, Piña, Gota de rocío, Hormiga kamikaze, ataques sin arma, usos por partida, el selector de armas (teclas 1 a 5 por columna) y el bot con las armas. |
 | `probar_partida.gd` | Turnos, tiempo, retirada y quién gana. |
-| `probar_turnos.gd` | Lo que pasa entre turnos y al final: avisos de veneno, pegado y encandilado, caídas, jugar otra vez, cómo termina (agua o muerte súbita), las marcas de la luciérnaga y que la pantalla se rearme solo si algo cambia. |
+| `probar_pantallas.gd` | Que todo quepa en 1280 × 720: el menú, los 3 pasos de "Nueva partida" con 2 y 8 jugadores (pestañas, Munición, Mapa y agua) y, en partida con 8 jugadores, la ayuda, el selector, el historial, las estadísticas y la pausa. |
+| `probar_turnos.gd` | Lo que pasa entre turnos y al final: avisos de veneno, pegado y encandilado, caídas, jugar otra vez, cómo termina (agua o muerte súbita), las marcas de la luciérnaga, el temblor, la pausa de golpe y la cámara lenta (y que en línea no se congele) y que la pantalla se rearme solo si algo cambia. |
 | `probar_bot.gd` | Que el bot elija blanco, se mueva y ataque. |
 | `probar_terreno.gd` | Materiales, protección, tipos de mapa, agua. |
 | `probar_tnt.gd` | TNT enterrada y explosiones en cadena. |
@@ -147,7 +148,7 @@ Las pruebas están en `pruebas/` y corren las reglas del juego sin ventana (`--h
 | `probar_trofeos.gd` | Los trofeos: guardado, contadores, los que se ganan en la partida (los bots no ganan), los de la historia y la pantalla. |
 | `probar_red.gd` | Juego en red: dos partidas conectadas por ENet en el mismo programa calculan exactamente lo mismo. |
 
-Son 21 archivos. `PROBAR.bat` corta una prueba trabada a los 5 minutos (`--quit-after`).
+Son 22 archivos. `PROBAR.bat` corta una prueba trabada a los 5 minutos (`--quit-after`).
 
 Correr todas: doble clic en `PROBAR.bat`. Correr una sola:
 
