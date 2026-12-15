@@ -4,6 +4,8 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+## [0.13.1] - 2026-12-15
+
 ### Cambiado
 - Armas por tipo: el selector las ordena en 5 columnas (Disparos, Lanzables, Trampas, De cerca, Desde el aire) y las teclas **1 a 5** eligen la columna; apretar la misma otra vez baja a la siguiente. Ya no hay teclas 6 a 0 ni letras (Z, X, C, F).
 
@@ -254,7 +256,8 @@ Primera versión numerada del prototipo, todavía con el nombre provisorio "Bich
 - Radar, marcador, historial de la partida (H), sonido con volumen y pausa.
 - Versión visible en el menú principal.
 
-[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.13.0...HEAD
+[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.13.1...HEAD
+[0.13.1]: https://github.com/kev-dfs/insect-ops/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/kev-dfs/insect-ops/compare/v0.12.1...v0.13.0
 [0.12.1]: https://github.com/kev-dfs/insect-ops/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/kev-dfs/insect-ops/compare/v0.11.0...v0.12.0
