@@ -16,6 +16,7 @@ const PIXEL := 0.00075            # tamaño de un píxel del número y de la bar
 ## brillan un poco, como caparazón. Las armas siguen siendo cajas. Apagado en el juego.
 static var redondo := false
 static var _elipses := {}
+static var _contorno: ShaderMaterial
 
 var insecto: Insecto
 var cuerpo := Node3D.new()
@@ -269,6 +270,7 @@ func _caja(donde: Vector3, tam: Vector3, color: Color, padre: Node3D = cuerpo) -
 			m.roughness = 0.35   # caparazón con un poco de brillo
 			m.rim_enabled = true
 			m.rim = 0.3
+			m.next_pass = _material_contorno()   # borde oscuro: se distingue del pasto y las sombras
 		if color.a < 1.0:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -277,6 +279,19 @@ func _caja(donde: Vector3, tam: Vector3, color: Color, padre: Node3D = cuerpo) -
 	n.position = donde
 	padre.add_child(n)
 	return n
+
+
+static func _material_contorno() -> ShaderMaterial:
+	if _contorno == null:
+		_contorno = ShaderMaterial.new()
+		_contorno.shader = Shader.new()
+		_contorno.shader.code = """
+shader_type spatial;
+render_mode cull_front, unshaded;
+void vertex() { VERTEX += NORMAL * 0.025; }
+void fragment() { ALBEDO = vec3(0.05, 0.04, 0.04); }
+"""
+	return _contorno
 
 
 # Una esfera estirada al tamaño de la caja (la misma medida, sin esquinas).

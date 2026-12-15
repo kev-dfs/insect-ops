@@ -38,6 +38,8 @@ var _terreno_clasico: MapaVista
 var _malla_suave: MeshInstance3D
 var _pasto: MultiMeshInstance3D
 var _bombazos := 0
+var _formas: Node3D
+var _cubos_redondos := {}
 var _texto := Label.new()
 var _azar := RandomNumberGenerator.new()
 var _suave := PackedFloat32Array()   # altura del terreno suave en cada punto de la grilla fina
@@ -60,6 +62,8 @@ func _ready() -> void:
 	_armar_jardin()
 	add_child(AguaVista.new(mapa))
 	_poner_insectos()
+	_elegir_paseo()
+	_crear_paseantes()
 	var capa := CanvasLayer.new()
 	add_child(capa)
 	_texto.position = Vector2(16, 12)
@@ -101,46 +105,48 @@ func _armar_jardin() -> void:
 	# Atardecer tibio: cielo celeste que baja a durazno, sol bajo y dorado, sombras suaves,
 	# rincones sombreados, un poco de bruma y desenfoque de maqueta (todo se ve chiquito).
 	var cielo := ProceduralSkyMaterial.new()
-	cielo.sky_top_color = Color(0.30, 0.50, 0.80)
-	cielo.sky_energy_multiplier = 0.8
-	cielo.sky_horizon_color = Color(0.93, 0.78, 0.62)
-	cielo.ground_horizon_color = Color(0.86, 0.74, 0.60)
+	cielo.sky_top_color = Color(0.34, 0.50, 0.70)
+	cielo.sky_energy_multiplier = 0.65
+	cielo.sky_horizon_color = Color(0.78, 0.72, 0.64)
+	cielo.ground_horizon_color = Color(0.72, 0.68, 0.60)
 	cielo.ground_bottom_color = Color(0.36, 0.42, 0.30)
 	cielo.sun_angle_max = 18.0
 	_ambiente_jardin.background_mode = Environment.BG_SKY
 	_ambiente_jardin.sky = Sky.new()
 	_ambiente_jardin.sky.sky_material = cielo
 	_ambiente_jardin.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	_ambiente_jardin.ambient_light_energy = 0.6
+	_ambiente_jardin.ambient_light_energy = 0.5
 	_ambiente_jardin.tonemap_mode = Environment.TONE_MAPPER_ACES
-	_ambiente_jardin.tonemap_exposure = 0.9
+	_ambiente_jardin.tonemap_exposure = 0.85
 	_ambiente_jardin.ssao_enabled = true
 	_ambiente_jardin.ssao_radius = 1.4
-	_ambiente_jardin.ssao_intensity = 2.2
-	_ambiente_jardin.glow_enabled = true
+	_ambiente_jardin.ssao_intensity = 1.4
+	_ambiente_jardin.glow_enabled = false
 	_ambiente_jardin.glow_intensity = 0.25
 	_ambiente_jardin.glow_bloom = 0.02
 	_ambiente_jardin.fog_enabled = true
 	_ambiente_jardin.fog_light_color = Color(0.98, 0.86, 0.72)
-	_ambiente_jardin.fog_density = 0.0015
+	_ambiente_jardin.fog_density = 0.0008
 	_ambiente_jardin.fog_aerial_perspective = 0.2
 	_ambiente_jardin.adjustment_enabled = true
-	_ambiente_jardin.adjustment_saturation = 1.12
-	_ambiente_jardin.adjustment_contrast = 1.05
-	_sol_jardin.rotation_degrees = Vector3(-30, -140, 0)
-	_sol_jardin.light_color = Color(1.0, 0.87, 0.68)
-	_sol_jardin.light_energy = 1.35
+	_ambiente_jardin.adjustment_saturation = 0.95
+	_ambiente_jardin.adjustment_contrast = 1.0
+	_sol_jardin.rotation_degrees = Vector3(-42, -140, 0)
+	_sol_jardin.light_color = Color(1.0, 0.92, 0.80)
+	_sol_jardin.light_energy = 1.1
+	_sol_jardin.shadow_opacity = 0.75   # sombras que no tapan al insecto
 	_sol_jardin.shadow_enabled = true
 	_sol_jardin.shadow_blur = 2.0
 	_sol_jardin.directional_shadow_max_distance = 90.0
 	_jardin.add_child(_sol_jardin)
 	_foto.dof_blur_far_enabled = true
-	_foto.dof_blur_near_enabled = true
-	_foto.dof_blur_amount = 0.05
+	_foto.dof_blur_near_enabled = false
+	_foto.dof_blur_amount = 0.03
 
 	_alturas_suaves()
 	_malla_suave = _terreno_suave()
 	_jardin.add_child(_malla_suave)
+	_poner_formas()
 	_poner_pasto()
 	_poner_cosas()
 
@@ -149,6 +155,27 @@ func _armar_jardin() -> void:
 
 # Alturas en una grilla fina (FINO puntos por bloque): se parte de la altura de cada columna
 # y se suaviza varias veces, así los escalones se vuelven lomas. Bajo el agua, el fondo.
+const TIERRAS := [Mapa.PASTO, Mapa.TIERRA, Mapa.ARENA]
+
+
+## Lo alto de la tierra (pasto, tierra o arena) en una columna: lo que se dibuja como loma.
+## Lo que esté encima (rocas, tablas, metal, TNT…) se dibuja con su forma, aparte.
+func tierra_alto(x: int, z: int) -> int:
+	for y in range(mapa.altura(x, z) - 1, -1, -1):
+		if mapa.tipo(Vector3i(x, y, z)) in TIERRAS:
+			return y + 1
+	return 0
+
+
+## Dónde se apoya un insecto en el jardín: en la loma si pisa tierra; si está sobre una roca o
+## una tabla, arriba de ella (ahí el dibujo y las reglas son lo mismo).
+func suelo_visible(x: float, z: float) -> float:
+	var bx := clampi(int(x), 0, Config.ANCHO - 1)
+	var bz := clampi(int(z), 0, Config.ANCHO - 1)
+	var h := mapa.altura(bx, bz)
+	return float(h) if h > tierra_alto(bx, bz) else altura_suave(x, z)
+
+
 func _alturas_suaves() -> void:
 	_lado_fino = Config.ANCHO * FINO + 1
 	_suave.resize(_lado_fino * _lado_fino)
@@ -156,9 +183,9 @@ func _alturas_suaves() -> void:
 		for gx in _lado_fino:
 			var x := clampi(int(gx / float(FINO)), 0, Config.ANCHO - 1)
 			var z := clampi(int(gz / float(FINO)), 0, Config.ANCHO - 1)
-			var h := mapa.altura(x, z)
+			var h := tierra_alto(x, z)
 			_suave[gx + gz * _lado_fino] = float(h) if h > 0 else -0.6
-	for pasada in 4:
+	for pasada in 3:
 		var copia := _suave.duplicate()
 		for gz in range(1, _lado_fino - 1):
 			for gx in range(1, _lado_fino - 1):
@@ -186,27 +213,30 @@ func altura_suave(x: float, z: float) -> float:
 func _color_suelo(x: float, z: float, normal: Vector3) -> Color:
 	var bx := clampi(int(x), 0, Config.ANCHO - 1)
 	var bz := clampi(int(z), 0, Config.ANCHO - 1)
-	var h := mapa.altura(bx, bz)
+	var h := tierra_alto(bx, bz)
 	var arriba := mapa.tipo(Vector3i(bx, h - 1, bz)) if h > 0 else Mapa.ARENA
 	var manchas := _manchas.get_noise_2d(x * 3.0, z * 3.0) * 0.5 + 0.5
 	var c: Color
 	match arriba:
-		Mapa.PASTO: c = Color(0.27, 0.40, 0.14).lerp(Color(0.45, 0.56, 0.20), manchas)
-		Mapa.ARENA: c = Color(0.74, 0.65, 0.46).lerp(Color(0.84, 0.76, 0.56), manchas)
+		Mapa.PASTO: c = Color(0.21, 0.31, 0.12).lerp(Color(0.32, 0.41, 0.16), manchas)
+		Mapa.ARENA: c = Color(0.60, 0.53, 0.39).lerp(Color(0.68, 0.61, 0.45), manchas)
 		Mapa.PIEDRA, Mapa.CONCRETO, Mapa.METAL: c = Color(0.50, 0.49, 0.46).lerp(Color(0.64, 0.62, 0.58), manchas)
 		Mapa.MADERA: c = Color(0.42, 0.29, 0.17)
-		_: c = Color(0.40, 0.28, 0.17).lerp(Color(0.50, 0.36, 0.22), manchas)
+		_: c = Color(0.32, 0.23, 0.15).lerp(Color(0.40, 0.29, 0.19), manchas)
 	if h <= 0:
 		c = Color(0.62, 0.56, 0.42)   # fondo bajo el agua
 	# En lo empinado se ve la tierra.
 	var empinado := clampf((1.0 - normal.y) * 2.2, 0.0, 1.0)
-	return c.lerp(Color(0.36, 0.25, 0.15).lerp(Color(0.46, 0.33, 0.20), manchas), empinado)
+	return c.lerp(Color(0.30, 0.22, 0.14).lerp(Color(0.38, 0.28, 0.18), manchas), empinado)
 
 
 var _manchas := FastNoiseLite.new()
+var _detalle_textura: ImageTexture
 
 
 func _terreno_suave() -> MeshInstance3D:
+	if _detalle_textura == null:
+		_detalle_textura = _detalle()
 	_manchas.seed = 3
 	_manchas.frequency = 0.05
 	var st := SurfaceTool.new()
@@ -242,7 +272,7 @@ func _terreno_suave() -> MeshInstance3D:
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
-	m.albedo_texture = _detalle()
+	m.albedo_texture = _detalle_textura
 	m.roughness = 0.95
 	malla.material_override = m
 	return malla
@@ -257,10 +287,105 @@ func _detalle() -> ImageTexture:
 	ruido.fractal_octaves = 4
 	for y in 256:
 		for x in 256:
-			var v := 0.78 + 0.32 * (ruido.get_noise_2d(x, y) * 0.5 + 0.5)
+			var v := 0.75 + 0.25 * (ruido.get_noise_2d(x, y) * 0.5 + 0.5)
 			img.set_pixel(x, y, Color(v, v, v))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
+
+
+# --- Rocas, tablas, metal, TNT: cada bloque con su forma, redondeado, como cosa de verdad ---
+
+# Color, cuán redondo (1: esfera; 0.2: casi caja), brillo y cuánto varía cada uno.
+const FORMAS := {
+	Mapa.PIEDRA: [Color(0.46, 0.45, 0.42), 0.45, 0.85, 0.10],
+	Mapa.CONCRETO: [Color(0.62, 0.61, 0.58), 0.18, 0.9, 0.04],
+	Mapa.MADERA: [Color(0.45, 0.30, 0.17), 0.22, 0.8, 0.06],
+	Mapa.METAL: [Color(0.52, 0.55, 0.58), 0.15, 0.35, 0.03],
+	Mapa.GOMA: [Color(0.18, 0.40, 0.42), 0.5, 0.6, 0.03],
+	Mapa.HIELO: [Color(0.72, 0.86, 0.95), 0.35, 0.1, 0.03],
+	Mapa.TNT: [Color(0.72, 0.14, 0.10), 0.2, 0.7, 0.0],
+}
+
+
+func _poner_formas() -> void:
+	_formas = Node3D.new()
+	_jardin.add_child(_formas)
+	var por_tipo := {}
+	for x in Config.ANCHO:
+		for z in Config.ANCHO:
+			for y in mapa.altura(x, z):
+				var p := Vector3i(x, y, z)
+				var tipo := mapa.tipo(p)
+				if not FORMAS.has(tipo) or not _se_ve(p):
+					continue
+				if not por_tipo.has(tipo):
+					por_tipo[tipo] = []
+				por_tipo[tipo].append(p)
+	for tipo: int in por_tipo:
+		var datos: Array = FORMAS[tipo]
+		var lista: Array = por_tipo[tipo]
+		var multi := MultiMesh.new()
+		multi.transform_format = MultiMesh.TRANSFORM_3D
+		multi.use_colors = true
+		multi.mesh = _cubo_redondo(datos[1])
+		multi.instance_count = lista.size()
+		for k in lista.size():
+			var p: Vector3i = lista[k]
+			var giro_y := _azar.randf_range(-0.08, 0.08) if tipo == Mapa.PIEDRA else 0.0
+			var tam := Vector3.ONE * 1.04 * _azar.randf_range(1.0 - datos[3] * 0.5, 1.0 + datos[3] * 0.3)
+			multi.set_instance_transform(k, Transform3D(Basis(Vector3.UP, giro_y).scaled(tam), Vector3(p) + Vector3.ONE * 0.5))
+			var c: Color = datos[0]
+			multi.set_instance_color(k, c.lightened(_azar.randf_range(0.0, datos[3])) if _azar.randf() < 0.5 else c.darkened(_azar.randf_range(0.0, datos[3])))
+		var nodo := MultiMeshInstance3D.new()
+		nodo.multimesh = multi
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.albedo_texture = _detalle_textura
+		m.uv1_triplanar = true
+		m.uv1_scale = Vector3.ONE * 0.6
+		m.roughness = datos[2]
+		if tipo == Mapa.METAL:
+			m.metallic = 0.6
+		if tipo == Mapa.HIELO:
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.albedo_color = Color(1, 1, 1, 0.8)
+		nodo.material_override = m
+		_formas.add_child(nodo)
+
+
+# Un bloque se dibuja si toca aire o si asoma sobre la loma.
+func _se_ve(p: Vector3i) -> bool:
+	for d in [Vector3i.UP, Vector3i.DOWN, Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK]:
+		if mapa.dentro(p + d) and mapa.tipo(p + d) == Mapa.AIRE:
+			return true
+	return p.y + 1.0 > altura_suave(p.x + 0.5, p.z + 0.5) + 0.2
+
+
+# Un cubo de lado 1 con las esquinas redondeadas (`redondez` 1: esfera; cerca de 0: caja).
+func _cubo_redondo(redondez: float) -> ArrayMesh:
+	if _cubos_redondos.has(redondez):
+		return _cubos_redondos[redondez]
+	var esfera := SphereMesh.new()
+	esfera.radius = 0.5
+	esfera.height = 1.0
+	esfera.radial_segments = 24
+	esfera.rings = 12
+	var datos := esfera.get_mesh_arrays()
+	var puntos: PackedVector3Array = datos[Mesh.ARRAY_VERTEX]
+	for k in puntos.size():
+		var d := puntos[k] * 2.0
+		puntos[k] = Vector3(signf(d.x) * pow(absf(d.x), redondez), signf(d.y) * pow(absf(d.y), redondez),
+			signf(d.z) * pow(absf(d.z), redondez)) * 0.5
+	datos[Mesh.ARRAY_VERTEX] = puntos
+	datos[Mesh.ARRAY_NORMAL] = null
+	datos[Mesh.ARRAY_TANGENT] = null
+	var st := SurfaceTool.new()
+	st.create_from_arrays(datos)
+	st.generate_normals()
+	var malla := st.commit()
+	_cubos_redondos[redondez] = malla
+	return malla
 
 
 # --- Texturas del jardín: suaves, sin píxeles marcados, con la misma distribución del atlas ---
@@ -344,8 +469,8 @@ func _poner_pasto() -> void:
 	var colores: Array[Color] = []
 	for x in Config.ANCHO:
 		for z in Config.ANCHO:
-			var h := mapa.altura(x, z)
-			if h <= 1 or mapa.tipo(Vector3i(x, h - 1, z)) != Mapa.PASTO:
+			var h := tierra_alto(x, z)
+			if h <= 1 or mapa.altura(x, z) > h or mapa.tipo(Vector3i(x, h - 1, z)) != Mapa.PASTO:
 				continue
 			for k in 6:
 				var donde := Vector3(x + _azar.randf(), 0.0, z + _azar.randf())
@@ -357,7 +482,7 @@ func _poner_pasto() -> void:
 					alto = _azar.randf_range(1.8, 2.8)   # algunas muy altas: árboles para un insecto
 				var base := Basis(Vector3.UP, _azar.randf() * TAU).scaled(Vector3(_azar.randf_range(0.8, 1.6), alto, 1.0))
 				lugares.append(Transform3D(base, donde))
-				colores.append(Color(0.30, 0.46, 0.15).lerp(Color(0.58, 0.68, 0.24), _azar.randf()))
+				colores.append(Color(0.24, 0.36, 0.12).lerp(Color(0.42, 0.52, 0.19), _azar.randf()))
 	briznas.instance_count = lugares.size()
 	for k in lugares.size():
 		briznas.set_instance_transform(k, lugares[k])
@@ -377,7 +502,7 @@ void vertex() {
 	VERTEX.x += viento * 0.09 * alto * alto;
 }
 void fragment() {
-	ALBEDO = COLOR.rgb * mix(0.45, 1.15, alto);
+	ALBEDO = COLOR.rgb * mix(0.5, 1.0, alto);
 	ROUGHNESS = 0.75;
 	BACKLIGHT = vec3(0.35, 0.45, 0.1);
 }
@@ -439,7 +564,7 @@ func _lugares_libres() -> Array:
 	for x in range(4, Config.ANCHO - 4, 3):
 		for z in range(4, Config.ANCHO - 4, 3):
 			var h := mapa.altura(x, z)
-			if h >= 3:
+			if h >= 3 and h == tierra_alto(x, z):
 				res.append(Vector3(x + 0.5, altura_suave(x + 0.5, z + 0.5) - 0.05, z + 0.5))
 	return res
 
@@ -575,8 +700,85 @@ func _apoyar_insectos() -> void:
 	var n := _lugares_insectos.size()
 	for k in _vistas.size():
 		var p := _lugares_insectos[k % n]
-		var y := altura_suave(p.x, p.z) if k >= n else float(mapa.altura(int(p.x), int(p.z)))
+		var y := suelo_visible(p.x, p.z) if k >= n else float(mapa.altura(int(p.x), int(p.z)))
 		_vistas[k].insecto.pos = Vector3(p.x, y, p.z)
+		if k >= n:
+			_inclinar(_vistas[k], p.x, p.z)
+
+
+# En el jardín el insecto se inclina con la loma (hasta 25°), así no queda con patas al aire.
+func _inclinar(v: Node3D, x: float, z: float) -> void:
+	var e := 0.3
+	var normal := Vector3(suelo_visible(x - e, z) - suelo_visible(x + e, z), 2.0 * e,
+		suelo_visible(x, z - e) - suelo_visible(x, z + e)).normalized()
+	var angulo := minf(Vector3.UP.angle_to(normal), deg_to_rad(25.0))
+	var eje := Vector3.UP.cross(normal)
+	v.basis = Basis(eje.normalized(), angulo) if eje.length() > 0.001 else Basis.IDENTITY
+
+
+# --- Un insecto que camina (de A a B y de vuelta), en los dos estilos ---
+
+var paseo_a := Vector3.ZERO
+var paseo_b := Vector3.ZERO
+var _paseo_t := 0.0
+var _paseantes: Array = []   # [el de siempre, el del jardín]
+var seguir_paseo := false
+
+
+func _elegir_paseo() -> void:
+	paseo_a = _lugares_insectos[0] + Vector3(1.5, 0, 0.5)
+	var mejor := -1.0
+	for x in range(3, Config.ANCHO - 3):
+		for z in range(3, Config.ANCHO - 3):
+			var b := Vector3(x + 0.5, 0, z + 0.5)
+			var largo := Vector2(b.x - paseo_a.x, b.z - paseo_a.z).length()
+			if largo < 6.0 or largo > 10.0 or not _camino_libre(paseo_a, b):
+				continue
+			var subida := absf(tierra_alto(x, z) - tierra_alto(int(paseo_a.x), int(paseo_a.z)))
+			if subida > mejor:
+				mejor = subida
+				paseo_b = b
+	if mejor < 0.0:
+		paseo_b = paseo_a + Vector3(4, 0, 0)
+
+
+# Todo el camino sobre tierra (sin agua ni rocas encima).
+func _camino_libre(a: Vector3, b: Vector3) -> bool:
+	for k in 21:
+		var p := a.lerp(b, k / 20.0)
+		var x := int(p.x)
+		var z := int(p.z)
+		if tierra_alto(x, z) <= 0 or mapa.altura(x, z) != tierra_alto(x, z):
+			return false
+	return true
+
+
+func _crear_paseantes() -> void:
+	for jardin in [false, true]:
+		InsectoVista.redondo = jardin
+		var v := InsectoVista.new(Insecto.new(Config.Tipo.ESCARABAJO, 4, paseo_a))
+		(_jardin if jardin else _clasico).add_child(v)
+		_paseantes.append(v)
+	InsectoVista.redondo = false
+
+
+func _pasear(delta: float) -> void:
+	var largo := Vector2(paseo_b.x - paseo_a.x, paseo_b.z - paseo_a.z).length()
+	_paseo_t = fmod(_paseo_t + delta * 2.0 / largo, 2.0)   # 2 bloques por segundo, como en el juego
+	var ida := _paseo_t < 1.0
+	var t := _paseo_t if ida else 2.0 - _paseo_t
+	var p := paseo_a.lerp(paseo_b, t)
+	var hacia := (paseo_b - paseo_a) * (1.0 if ida else -1.0)
+	for k in 2:
+		var v = _paseantes[k]
+		var y := suelo_visible(p.x, p.z) if k == 1 else float(mapa.altura(int(p.x), int(p.z)))
+		v.insecto.pos = Vector3(p.x, y, p.z)
+		v.cuerpo.rotation.y = atan2(-hacia.x, -hacia.z)
+		if k == 1:
+			_inclinar(v, p.x, p.z)
+		v.actualizar(delta, true, false, false)
+	if seguir_paseo:
+		foco = _paseantes[1 if en_jardin else 0].insecto.pos
 
 
 # X: un bazucazo cerca del insecto marcado, con las mismas reglas del juego. Los dos estilos
@@ -597,6 +799,8 @@ func bombazo() -> void:
 	_jardin.add_child(_malla_suave)
 	_pasto.queue_free()
 	_poner_pasto()
+	_formas.queue_free()
+	_poner_formas()
 	_apoyar_insectos()
 
 
@@ -617,6 +821,7 @@ func _process(delta: float) -> void:
 	_foto.dof_blur_near_transition = distancia * 0.3
 	for v in _vistas:
 		v.actualizar(delta, false, false, false)
+	_pasear(delta)
 
 
 func _unhandled_input(evento: InputEvent) -> void:
@@ -627,6 +832,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 				_mostrar()
 			KEY_X:
 				bombazo()
+			KEY_C:
+				seguir_paseo = not seguir_paseo
+				if not seguir_paseo:
+					foco = _lugares_insectos[0]
 			KEY_V:
 				cerca = not cerca
 				lejos = 1.0
@@ -645,5 +854,5 @@ func _mostrar() -> void:
 	_jardin.visible = en_jardin
 	_mundo.environment = _ambiente_jardin if en_jardin else _ambiente_clasico
 	_camara.attributes = _foto if en_jardin else null
-	_texto.text = "PROTOTIPO · %s\nTab: ver el %s   V: cerca o toda la isla   X: explosión   Flechas: girar   Rueda: acercar   Esc: salir" % [
+	_texto.text = "PROTOTIPO · %s\nTab: ver el %s   V: cerca o toda la isla   X: explosión   C: seguir al que camina   Flechas: girar   Rueda: acercar   Esc: salir" % [
 		"El jardín" if en_jardin else "Estilo de siempre", "de siempre" if en_jardin else "jardín"]
