@@ -1,19 +1,15 @@
 ## Why
 
-Las partidas grandes se hacen muy largas. El dueño aprobó el **agua que sube** desde el minuto 10, un bloque por minuto, con ambos tiempos configurables en segundos.
+Las partidas de 4 jugadores se alargan: el agua que sube ayuda, pero a un bloque por minuto los insectos en lo alto siguen con mucha vida. Falta un momento de cierre que se note.
 
 ## What Changes
 
-- El mar sube un bloque cada cierto tiempo y solo entra donde hay un camino.
-- La pantalla de partida permite elegir cuándo empieza y cada cuánto sube.
-- El agua se ve con olas y espuma en la orilla.
-- La zona que se achica y el veneno quedan descartados por ahora.
-
-## Capabilities
-
-### New Capabilities
-- `muerte-subita`: apurar el final de una partida con el agua.
+- Opción nueva "Muerte súbita al subir el agua" (sí por defecto) en "Mapa y agua".
+- Cuando el agua sube por primera vez, todos los insectos vivos quedan con 1 de vida: sirena, aviso en pantalla y línea en el historial.
+- El marcador dice "Muerte súbita en m:ss" en vez de "El agua sube en", y el aviso de un minuto antes también.
+- En la historia no hay muerte súbita. Partidas guardadas o de red sin la opción: no hay.
 
 ## Impact
 
-- Mapa, turnos, pantalla de partida, bot, radar y dibujo del agua.
+- `config.gd` (`MUERTE_SUBITA`, `SUBITA_VIDA`), `juego.gd` (`_muerte_subita`), `principal.gd` (opción y validación), `menu.gd` (botón), `historia.gd`.
+- `pruebas/probar_turnos.gd` (`_muerte_subita`), LEEME.

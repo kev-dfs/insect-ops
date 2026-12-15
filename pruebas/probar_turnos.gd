@@ -50,6 +50,7 @@ func _correr() -> void:
 	await _efectos_al_empezar()
 	await _caida()
 	await _fin_y_otra_vez()
+	await _muerte_subita()
 	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
 	quit(1 if fallas > 0 else 0)
 
@@ -125,3 +126,34 @@ func _fin_y_otra_vez() -> void:
 	revisar(j.insectos.size() == 4, "con los mismos 4 insectos")
 	j.queue_free()
 	await process_frame
+
+
+func _muerte_subita() -> void:
+	print("Muerte súbita")
+	var desde := Config.AGUA_DESDE
+	for con in [true, false]:
+		Config.MUERTE_SUBITA = con
+		Config.AGUA_DESDE = 2.0
+		var j := _juego()
+		await process_frame
+		j.insectos[0].vida = 0
+		j.insectos[0].vivo = false   # uno ya fuera: sigue fuera
+		var vidas_antes: Array = j.insectos.map(func(i: Insecto) -> int: return i.vida)
+		var k := 0
+		while j.mapa.nivel_agua == 0 and k < 60 * 60:
+			j.paso(PASO, {})
+			if j.partida.fase == Partida.Fase.APUNTAR and j.reloj_partida > 2.5:
+				j.partida.pasar()
+			k += 1
+		var vivos: Array = j.insectos.filter(func(i: Insecto) -> bool: return i.vivo)
+		if con:
+			revisar(vivos.all(func(i: Insecto) -> bool: return i.vida <= Config.SUBITA_VIDA) and not j.insectos[0].vivo,
+				"al subir el agua, todos los vivos quedan con %d de vida" % Config.SUBITA_VIDA)
+			revisar(_textos(j).contains("Muerte súbita"), "y queda en el historial")
+		else:
+			revisar(vivos.all(func(i: Insecto) -> bool: return i.vida > Config.SUBITA_VIDA),
+				"sin la opción, el agua sube y nadie pierde vida por eso")
+		j.queue_free()
+		await process_frame
+	Config.AGUA_DESDE = desde
+	Config.MUERTE_SUBITA = false

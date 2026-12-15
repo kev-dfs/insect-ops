@@ -120,6 +120,7 @@ func jugar(opciones: Dictionary) -> void:
 	Config.TNT_ENTERRADA = opciones.tnt
 	Config.AGUA_DESDE = float(opciones.agua)
 	Config.AGUA_CADA = float(opciones.cada)
+	Config.MUERTE_SUBITA = opciones.get("subita", false)
 	juego = Juego.new()
 	juego.name = "Juego"   # el mismo camino en todos los computadores (la red lo usa)
 	if opciones.has("semilla"):
@@ -188,6 +189,10 @@ static func validar(opciones: Dictionary) -> Dictionary:
 	if not o.get("tnt") is bool:
 		malas.append("tnt")
 		o.tnt = bien.tnt
+	if not o.get("subita", bien.subita) is bool:
+		malas.append("subita")
+		o.subita = bien.subita
+	o.subita = o.get("subita", bien.subita)
 	# Cada jugador: nivel de bot y color que existan (si no, el de por defecto de su lugar).
 	for k in o.jugadores.size():
 		var j: Dictionary = o.jugadores[k]

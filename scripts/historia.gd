@@ -147,7 +147,7 @@ static func opciones(id: String) -> Dictionary:
 		"jugadores": [{"bot": false, "nivel": 1, "color": COLOR_TUYO},
 			{"bot": true, "nivel": m.nivel, "color": COLOR_COLONIA}],
 		"armas": armas, "insectos": m.tuyos.size(), "vida": m.vida, "segundos": m.segundos,
-		"mapa": m.mapa, "tnt": false, "agua": m.get("agua", 0), "cada": m.get("cada", 60),
+		"mapa": m.mapa, "tnt": false, "subita": false, "agua": m.get("agua", 0), "cada": m.get("cada", 60),
 		"semilla": m.semilla, "equipos": [m.tuyos.duplicate(), m.rivales.duplicate()],
 		"historia": id,
 	}

@@ -129,6 +129,7 @@ var _marcador := Marcador.new()
 var reloj_partida := 0.0             # segundos jugados
 var _turnos := 0                     # turnos jugados (para la bitácora)
 var _aviso_agua := false
+var _subita_hecha := false             # ya llegó la muerte súbita en esta partida
 var _reloj_aviso := 0.0
 var _bajas := {}
 var _dano_rafaga := {}
@@ -257,6 +258,7 @@ func nueva_partida(semilla: int, tipos: Array = []) -> void:
 	historial.filtro = "todo"
 	reloj_partida = 0.0
 	_aviso_agua = false
+	_subita_hecha = false
 	partida = Partida.new(insectos)
 	parte = equipo_inicial if equipo_inicial >= 0 else azar.randi_range(0, equipos_bot.size() - 1)
 	partida.empezar(parte)
@@ -376,7 +378,20 @@ func _revisar_agua() -> void:
 		Sonidos.musica("tension")
 		_avisar("¡Sube el agua!")
 		registro.anotar(reloj_partida, "El agua subió (nivel %d)" % mapa.nivel_agua, Registro.AGUA)
+		if Config.MUERTE_SUBITA and not _subita_hecha:
+			_muerte_subita()
 	bot.agua_viene = reloj_partida + Config.TURNO_SEGUNDOS >= _hora_nivel(mapa.nivel_agua + 1)
+
+
+## Muerte súbita: todos los insectos vivos quedan con muy poca vida y cualquier golpe los bota.
+func _muerte_subita() -> void:
+	_subita_hecha = true
+	for i: Insecto in insectos:
+		if i.vivo and i.vida > Config.SUBITA_VIDA:
+			i.vida = Config.SUBITA_VIDA
+	Sonidos.tocar("sirena")
+	_avisar("¡Muerte súbita! Todos quedan con %d de vida" % Config.SUBITA_VIDA)
+	registro.anotar(reloj_partida, "¡Muerte súbita! Todos quedan con %d de vida" % Config.SUBITA_VIDA, Registro.AGUA)
 
 
 # En cada cambio de turno el fuego avanza un paso.
@@ -401,7 +416,8 @@ func _texto_agua() -> String:
 	if Config.AGUA_DESDE <= 0.0:
 		return "El agua no sube"
 	var falta := _hora_nivel(mapa.nivel_agua + 1) - reloj_partida
-	var antes := "El agua sube" if mapa.nivel_agua == 0 else "Agua nivel %d · sube" % mapa.nivel_agua
+	var antes := ("Muerte súbita" if Config.MUERTE_SUBITA else "El agua sube") if mapa.nivel_agua == 0 \
+		else "Agua nivel %d · sube" % mapa.nivel_agua
 	return "%s al terminar el turno" % antes if falta <= 0.0 else "%s en %s" % [antes, _minutos(ceili(falta))]
 
 
@@ -483,7 +499,8 @@ func paso(delta: float, mando: Dictionary) -> void:
 		if Config.AGUA_DESDE > 0.0 and not _aviso_agua and reloj_partida >= Config.AGUA_DESDE - antes:
 			_aviso_agua = true
 			Sonidos.tocar("turno")
-			_avisar("¡Ojo! El agua sube en %s" % _minutos(ceili(Config.AGUA_DESDE - reloj_partida)))
+			_avisar("¡Ojo! %s en %s" % ["Muerte súbita" if Config.MUERTE_SUBITA else "El agua sube",
+				_minutos(ceili(Config.AGUA_DESDE - reloj_partida))])
 	var yo := partida.actual()
 	var direccion := Vector2.ZERO
 	var subir := 0.0

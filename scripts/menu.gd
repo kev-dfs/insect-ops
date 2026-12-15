@@ -91,7 +91,7 @@ static func por_defecto() -> Dictionary:
 		"jugadores": [{"bot": false, "nivel": 1, "color": 0}, {"bot": true, "nivel": 1, "color": 1}],
 		"armas": Config.ARMAS_ACTIVAS.map(func(_a: bool) -> bool: return true), "insectos": 3, "vida": 100, "segundos": 30,
 		"usos": Config.USOS_NORMALES.duplicate(),
-		"mapa": 1, "tnt": true, "agua": 600, "cada": 60,
+		"mapa": 1, "tnt": true, "subita": true, "agua": 600, "cada": 60,
 	}
 
 
@@ -503,6 +503,19 @@ func _reglas() -> void:
 		_reglas())
 	botones["tnt"] = tnt
 	mapa_y_agua.add_child(tnt)
+	var subita := Button.new()
+	var con_subita: bool = partida.get("subita", true)
+	subita.text = "Muerte súbita al subir el agua: %s" % ("sí" if con_subita else "no")
+	subita.tooltip_text = "Cuando el agua sube por primera vez, todos quedan con 1 de vida"
+	subita.add_theme_font_size_override("font_size", 16)
+	subita.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	Estilo.ficha(subita, con_subita)
+	subita.pressed.connect(func() -> void:
+		partida.subita = not partida.get("subita", true)
+		Sonidos.tocar("clic")
+		_reglas())
+	botones["subita"] = subita
+	mapa_y_agua.add_child(subita)
 	_pagina(cuerpo, "mapa", pagina_mapa)
 
 	var hay_personas: bool = partida.jugadores.any(func(j: Dictionary) -> bool: return not j.bot)
