@@ -104,11 +104,12 @@ const MISIONES := {
 		"mapa": 0, "semilla": 1313, "vida": 100, "segundos": 40,
 		"tuyos": [2, 1, 2], "rivales": [2, 2, 2], "armas": [BAZUCA],
 		"nivel": 1, "vida_rivales": 80,
-		"objetivo": {"tipo": "proteger", "turnos": 6},
+		"objetivo": {"tipo": "proteger", "turnos": 6, "material": CONCRETO},   # firme: los bots le disparan y con tierra no duraba ni un turno
 		"estrellas": [{"tipo": "intacto"}, {"tipo": "sin_bajas"}],
 		"antes": [
 			["Hormiga", "¡Vienen por el hormiguero!"],
 			["cigarra", "Los bloques marcados en amarillo son el hormiguero. Si lo rompen entero, se pierde."],
+			["cigarra", "Los rivales van a dispararle. Lo reforzamos, pero no aguanta para siempre: sácalos del camino."],
 			["cigarra", "Aguanta 6 turnos. Y ojo con tus propios bazucazos: también rompen bloques."],
 		],
 		"despues": [

@@ -147,7 +147,7 @@ func _hormiguero() -> void:
 	revisar(orden.has("metralleta") or (impacto != null and (impacto as Vector3).distance_to(debil.pos) < 2.5),
 		"con un insecto débil a tiro, va por el insecto")
 	# Valor: romper el hormiguero entero vale más que un rasguño.
-	revisar(b.valor_estructura(Vector3(21, 1.5, 11), m, Config.BAZUCA_CRATER, Config.BAZUCA_DANO) >= 4 * Bot.VALOR_BLOQUE,
+	revisar(b.valor_estructura(Vector3(21, 1.5, 11), m, Config.BAZUCA_CRATER, Config.BAZUCA_DANO) >= 4 * Bot.VALOR_BLOQUE[1],
 		"un bazucazo al centro rompe varios bloques del hormiguero")
 	var sin := _bot(1)
 	revisar(sin.valor_estructura(Vector3(21, 1.5, 11), m, Config.BAZUCA_CRATER, Config.BAZUCA_DANO) == 0.0,

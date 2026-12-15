@@ -188,10 +188,11 @@ func _preparar_objetivo(o: Dictionary) -> void:
 	var mapa: Mapa = juego.mapa
 	match o.tipo:
 		"proteger":
-			var c := _buscar_lugar("cerca_tuyos", 2, 3.0)
+			# 3 × 3 × 2: los bots le disparan a propósito, y uno de 2 × 2 caía de un solo bazucazo.
+			var c := _buscar_lugar("cerca_tuyos", 3, 3.0)
 			if c.x >= 0:
-				_construir(c, 2, 2, o.get("material", Mapa.TIERRA))
-				_marcar(o.get("nombre", "hormiguero").to_upper(), Estilo.AMARILLO, Vector3(c.x + 1, mapa.altura(c.x, c.y) + 2.4, c.y + 1))
+				_construir(c, 3, 2, o.get("material", Mapa.TIERRA))
+				_marcar(o.get("nombre", "hormiguero").to_upper(), Estilo.AMARILLO, Vector3(c.x + 1.5, mapa.altura(c.x, c.y) + 2.4, c.y + 1.5))
 				juego.bot.estructura = bloques.duplicate()   # los bots también van por el hormiguero
 		"destruir":
 			var cuantos: int = o.get("cuantos", 3)

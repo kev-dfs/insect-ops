@@ -23,7 +23,7 @@ const PRUEBAS_POR_PASO := 8
 const CARGAS_GRANADA := 9
 const AEREO_BUENO := 40.0           # puntaje desde el que vale la pena gastar el ataque aéreo
 const _TIC := 1.0 / 60.0            # el mismo paso que usa el juego
-const VALOR_BLOQUE := 9.0           # puntaje por bloque roto de la estructura (como 9 de daño)
+const VALOR_BLOQUE := [3.0, 5.0, 8.0]   # puntaje por bloque roto de la estructura, por nivel (como ese daño)
 const VALOR_DERRIBO := 60.0         # de más, si con eso la estructura queda en el suelo
 
 var nivel := 1                      # 0 fácil, 1 normal, 2 difícil
@@ -122,8 +122,10 @@ func actualizar(delta: float, yo: Insecto, mapa: Mapa, insectos: Array) -> Dicti
 			_revision = 0.0
 			_desde = yo.pos
 			return orden
+		# Las habilidades (túnel, vuelo, salto…) son para acercarse a un insecto; con la estructura de
+		# blanco no se usan: si no, la hormiga se la comería por dentro con un túnel.
 		if yo.tipo != Config.Tipo.ESCARABAJO and azar.randf() < Config.BOT_USA_HABILIDAD[nivel] \
-				and not _de_cerca(yo, mapa, insectos):
+				and rival != _senuelo and not _de_cerca(yo, mapa, insectos):
 			_plan = planear_habilidad(yo, mapa, insectos)
 		if _plan.is_empty():
 			_empezar_a_buscar(yo, insectos)
@@ -618,7 +620,7 @@ func valor_estructura(centro: Vector3, mapa: Mapa, crater: float, dano: int) -> 
 		en_pie += 1
 		if centro.distance_to(Vector3(c) + Vector3.ONE * 0.5) <= mapa.alcance_roto(mapa.tipo(c), crater, Config.balas_de(dano)):
 			rotos += 1
-	return rotos * VALOR_BLOQUE + (VALOR_DERRIBO if rotos > 0 and rotos == en_pie else 0.0)
+	return rotos * VALOR_BLOQUE[nivel] + (VALOR_DERRIBO if rotos > 0 and rotos == en_pie else 0.0)
 
 
 # Sin tiro, y con el rival a mano: le deja la TNT o la mina al lado (null si no puede).

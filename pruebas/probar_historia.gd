@@ -212,7 +212,7 @@ func _mision_1_3() -> void:
 	var m := await _empezar("1-3")
 	var j = p.juego
 	m._dialogo.cerrar()
-	revisar(m.bloques.size() == 8 and m.en_pie() == 8, "hay un hormiguero de 8 bloques")
+	revisar(m.bloques.size() == 18 and m.en_pie() == 18, "hay un hormiguero de 18 bloques (3 × 3 × 2)")
 	revisar(j.bot.estructura == m.bloques, "los bots saben dónde está el hormiguero (van por él)")
 	var lejos := true
 	for i in j.insectos:
@@ -264,7 +264,7 @@ func _todas_arman() -> void:
 		var que := ""
 		match o.tipo:
 			"proteger", "destruir":
-				bien = bien and m.bloques.size() >= (8 if o.tipo == "proteger" else o.cuantos * 2) and m.en_pie() == m.bloques.size()
+				bien = bien and m.bloques.size() >= (18 if o.tipo == "proteger" else o.cuantos * 2) and m.en_pie() == m.bloques.size()
 				que = "%d bloques" % m.bloques.size()
 			"llegar", "rescatar":
 				bien = bien and m.meta != Vector3.INF and not m.llego(j.insectos[0])

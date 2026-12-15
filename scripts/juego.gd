@@ -911,7 +911,9 @@ func _mover_camara(delta: float) -> void:
 		camara.position = toma.posicion
 		_mirada = toma.mirar
 	if camara.position.distance_to(_mirada) > 0.1:
-		camara.look_at(_mirada)
+		# Mirando justo hacia abajo (el ataque aéreo), "arriba" no sirve de referencia: se usa el norte.
+		var vertical := absf((_mirada - camara.position).normalized().dot(Vector3.UP)) > 0.995
+		camara.look_at(_mirada, Vector3.FORWARD if vertical else Vector3.UP)
 
 
 # Qué muestra la cámara: el insecto, el cohete del bot o su blanco.

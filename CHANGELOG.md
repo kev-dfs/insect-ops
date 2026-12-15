@@ -41,6 +41,10 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ### Arreglado
 
+- La cámara ya no tira errores cuando mira justo hacia abajo (pasaba seguido con el ataque aéreo).
+- Historia 1-3: el hormiguero ahora es de 3 × 3 × 2 y de concreto. Como los bots ahora le disparan, con tierra un solo bazucazo se llevaba 12 de 18 bloques; así aguanta varios turnos y se puede defender. Los bots no excavan túneles para llegar a él.
+- Las caras (enojada, risa) y la nube de "pensando" se ven más grandes y sobre el número de vida.
+
 - La bazuca y la metralleta no gastaban usos. Antes no se notaba (eran sin límite), pero con "Cantidad de cada arma" una bazuca de 2 usos habría quedado infinita. Ahora toda arma gasta por el mismo camino, para personas y bots.
 
 ## [0.11.0] - 2026-12-15

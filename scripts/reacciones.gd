@@ -18,7 +18,7 @@ const Bot = preload("res://scripts/bot.gd")
 const DURA := 1.8             # segundos que se ve un globo
 const PENSAR_DESDE := 5.0     # segundos quieto antes de la nube de "mmm…"
 const BOT_PENSAR_DESDE := 1.2
-const ALTO := 1.75            # sobre el insecto
+const ALTO := 2.3             # sobre el insecto (sobre su número de vida)
 # Lo que grita al atacar, por arma (en el orden de Armas.Arma) y el sonido que lo acompaña.
 const GRITOS := [
 	["¡Fuego!", ""], ["¡Ratatatá!", ""], ["¡Ojo, que explota!", ""], ["¡Aleluya!", "coro"],
@@ -77,7 +77,7 @@ func poner(i: Insecto, cara: String, texto: String, dura := DURA) -> void:
 		s.texture = Iconos.textura(cara)
 		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		s.fixed_size = true
-		s.pixel_size = 0.0035
+		s.pixel_size = 0.0075
 		s.no_depth_test = true
 		s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		s.render_priority = 5
@@ -88,7 +88,7 @@ func poner(i: Insecto, cara: String, texto: String, dura := DURA) -> void:
 		t.text = texto
 		t.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		t.fixed_size = true
-		t.pixel_size = 0.0008
+		t.pixel_size = 0.0016
 		t.font_size = 34
 		t.outline_size = 12
 		t.no_depth_test = true
