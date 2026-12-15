@@ -78,6 +78,7 @@ func dibujar() -> void:
 	if anfitrion:
 		aviso.text = direcciones
 	_caja.add_child(_reglas(sala))
+	_caja.add_child(_votacion(sala))
 	_caja.add_child(_separador())
 	_caja.add_child(_jugadores(sala))
 	_caja.add_child(_separador())
@@ -91,14 +92,58 @@ func dibujar() -> void:
 	_pie(sala)
 
 
-# Insectos por jugador, mapa, bots y su nivel. Solo el anfitrión los cambia.
+# El mapa se vota: un botón por mapa con sus votos y los puntos de color de quienes lo votaron
+# (bots incluidos). El tuyo queda marcado; si empatan, sale uno de los empatados al azar.
+func _votacion(sala: Dictionary) -> Control:
+	var columna := VBoxContainer.new()
+	columna.add_theme_constant_override("separation", 4)
+	var votos := SalaRed.conteo(sala, red.nombres)
+	var mas: int = votos.max()
+	var lideres: Array = range(votos.size()).filter(func(k: int) -> bool: return votos[k] == mas and mas > 0)
+	var titulo := "Vota el mapa (toca uno)"
+	if mas > 0:
+		titulo += " · va ganando " + " o ".join(lideres.map(func(k: int) -> String: return Config.NOMBRES_MAPA[k]))
+	columna.add_child(_texto(titulo, 14, Estilo.GRIS))
+	var fila := HBoxContainer.new()
+	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila.add_theme_constant_override("separation", 6)
+	columna.add_child(fila)
+	var mio: int = sala.get("votos", {}).get(red.mi_id(), -1)
+	var quienes := _quienes_votaron(sala)
+	for k in Config.NOMBRES_MAPA.size():
+		var b := _boton("votar%d" % k, "%s  %d" % [Config.NOMBRES_MAPA[k], votos[k]],
+			func() -> void: red.pedir_sala({"que": "votar", "mapa": k}), 14)
+		Estilo.ficha(b, k == mio)
+		b.tooltip_text = ", ".join(quienes[k]) if not quienes[k].is_empty() else "Sin votos"
+		if k in lideres:
+			b.add_theme_color_override("font_color", Estilo.AMARILLO)
+		fila.add_child(b)
+	return columna
+
+
+# Por mapa, los nombres de quienes lo votaron (para el texto al pasar el mouse).
+func _quienes_votaron(sala: Dictionary) -> Array:
+	var quienes: Array = []
+	for k in Config.NOMBRES_MAPA.size():
+		quienes.append([])
+	var personas := SalaRed.personas(red.nombres)
+	for n in personas.size():
+		var voto: int = sala.get("votos", {}).get(personas[n], -1)
+		if voto >= 0:
+			quienes[voto].append(red.nombres[personas[n]])
+	var de_bots: Array = sala.get("votos_bots", [])
+	for n in mini(SalaRed.bots(sala, red.nombres), de_bots.size()):
+		quienes[de_bots[n]].append("Bot (%s)" % Config.PALETA_NOMBRES[personas.size() + n])
+	return quienes
+
+
+# Insectos por jugador, bots y su nivel. Solo el anfitrión los cambia (el mapa se vota).
 func _reglas(sala: Dictionary) -> Control:
 	var fila := HBoxContainer.new()
 	fila.alignment = BoxContainer.ALIGNMENT_CENTER
 	fila.add_theme_constant_override("separation", 18)
 	var datos := [
 		["insectos", "Insectos", str(sala.insectos)],
-		["mapa", "Mapa", Config.NOMBRES_MAPA[sala.mapa]],
 		["bots", "Bots", str(SalaRed.bots(sala, red.nombres))],
 		["nivel", "Nivel bots", Config.NIVELES[sala.nivel]],
 	]

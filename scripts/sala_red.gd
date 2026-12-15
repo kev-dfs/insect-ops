@@ -1,7 +1,8 @@
 extends RefCounted
 ## La Sala en línea, sin dibujar nada: las reglas que pone el anfitrión, qué insectos eligió cada
-## persona y quién está lista. Los invitados piden cambios (`aplicar`) y el anfitrión los valida y
-## manda a todos la sala nueva (ver red.gd). Las personas van en el orden en que entraron (por id).
+## persona, quién está lista y el voto de mapa de cada uno (los bots también votan, al azar). Los
+## invitados piden cambios (`aplicar`) y el anfitrión los valida y manda a todos la sala nueva (ver
+## red.gd). Las personas van en el orden en que entraron (por id).
 
 const Config = preload("res://scripts/config.gd")
 
@@ -10,7 +11,40 @@ const BOTS_MAXIMO := 6
 
 
 static func nueva(insectos := 3, mapa := 1) -> Dictionary:
-	return {"insectos": insectos, "mapa": mapa, "bots": 1, "nivel": 1, "elecciones": {}, "listos": {}}
+	return {"insectos": insectos, "mapa": mapa, "bots": 1, "nivel": 1, "elecciones": {}, "listos": {},
+		"votos": {}, "votos_bots": _votos_de_bots(BOTS_MAXIMO)}
+
+
+# Cada bot posible ya trae su voto (al azar, sin "Al azar"). Juegan los primeros que caben.
+static func _votos_de_bots(cuantos: int) -> Array:
+	var azar := RandomNumberGenerator.new()
+	azar.randomize()
+	return range(cuantos).map(func(_k: int) -> int: return azar.randi_range(0, Config.NOMBRES_MAPA.size() - 2))
+
+
+## Votos por mapa: personas y bots que juegan. Devuelve [mapa -> votos].
+static func conteo(sala: Dictionary, nombres: Dictionary) -> Array:
+	var votos: Array = []
+	votos.resize(Config.NOMBRES_MAPA.size())
+	votos.fill(0)
+	for id in personas(nombres):
+		if sala.get("votos", {}).has(id):
+			votos[sala.votos[id]] += 1
+	var de_bots: Array = sala.get("votos_bots", [])
+	for n in mini(bots(sala, nombres), de_bots.size()):
+		votos[de_bots[n]] += 1
+	return votos
+
+
+## El mapa que gana: el más votado; si empatan, uno de ellos según la semilla (igual en todos).
+## Sin ningún voto, el que trae la sala.
+static func ganador(sala: Dictionary, nombres: Dictionary, semilla: int) -> int:
+	var votos := conteo(sala, nombres)
+	var mas: int = votos.max()
+	if mas == 0:
+		return sala.mapa
+	var empatados: Array = range(votos.size()).filter(func(k: int) -> bool: return votos[k] == mas)
+	return empatados[posmod(semilla, empatados.size())]
 
 
 ## Las personas, en orden (el anfitrión primero): sus ids de red.
@@ -27,7 +61,7 @@ static func bots(sala: Dictionary, nombres: Dictionary) -> int:
 
 ## Aplica lo que pide la persona `id` y devuelve la sala nueva (si no vale, la misma).
 ## Acciones: {"que": "agregar", "tipo"}, {"que": "quitar", "cual"}, {"que": "listo"},
-## {"que": "regla", "clave", "valor"} (solo el anfitrión, id 1).
+## {"que": "votar", "mapa"} y {"que": "regla", "clave", "valor"} (solo el anfitrión, id 1).
 static func aplicar(sala: Dictionary, nombres: Dictionary, id: int, accion: Dictionary) -> Dictionary:
 	if not nombres.has(id):
 		return sala
@@ -46,6 +80,13 @@ static func aplicar(sala: Dictionary, nombres: Dictionary, id: int, accion: Dict
 		"listo":
 			if mios.size() == s.insectos:
 				s.listos[id] = not listo
+		"votar":
+			var mapa = accion.get("mapa")
+			if not mapa is int or mapa < 0 or mapa >= Config.NOMBRES_MAPA.size():
+				return sala
+			if not s.has("votos"):
+				s.votos = {}
+			s.votos[id] = mapa
 		"regla":
 			if id != 1:
 				return sala
@@ -72,6 +113,7 @@ static func sacar(sala: Dictionary, id: int) -> Dictionary:
 	var s := sala.duplicate(true)
 	s.elecciones.erase(id)
 	s.listos.erase(id)
+	s.get("votos", {}).erase(id)
 	return s
 
 
@@ -98,6 +140,6 @@ static func opciones(sala: Dictionary, nombres: Dictionary, base: Dictionary, se
 		o.duenos.append("")
 		o.equipos.append(range(sala.insectos).map(func(_k: int) -> int: return azar.randi_range(0, Config.NOMBRES.size() - 1)))
 	o.insectos = sala.insectos
-	o.mapa = sala.mapa
+	o.mapa = ganador(sala, nombres, semilla)
 	o.semilla = semilla
 	return o

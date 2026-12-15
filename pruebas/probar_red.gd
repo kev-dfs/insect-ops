@@ -117,6 +117,30 @@ func _sala(red_a: Node, red_b: Node) -> void:
 		"con menos insectos, los equipos se recortan y hay que marcar Listo de nuevo")
 	revisar(SalaRed.aplicar(red_a.sala, red_a.nombres, 99, {"que": "agregar", "tipo": 1}) == red_a.sala,
 		"alguien que no está en la sala no cambia nada")
+	# Votación del mapa: personas por la red; los bots traen su voto.
+	red_b.pedir_sala({"que": "votar", "mapa": 4})
+	red_a.pedir_sala({"que": "votar", "mapa": 4})
+	red_b.pedir_sala({"que": "votar", "mapa": 99})
+	await _esperar()
+	revisar(red_a.sala.votos.get(id_b) == 4 and red_b.sala.votos.get(1) == 4, "cada uno vota y todos ven los votos (un mapa que no existe no vale)")
+	revisar(SalaRed.opciones(red_a.sala, red_a.nombres, {"armas": [true], "vida": 100}, 5).mapa == 4,
+		"la partida sale en el mapa más votado")
+	var falsa := {1: "Ana", 7: "Beto"}
+	var s := SalaRed.nueva(2, 1)
+	s.bots = 2
+	s.votos_bots = [2, 0, 5, 5, 5, 5]
+	s = SalaRed.aplicar(s, falsa, 1, {"que": "votar", "mapa": 0})
+	s = SalaRed.aplicar(s, falsa, 7, {"que": "votar", "mapa": 2})
+	var conteo := SalaRed.conteo(s, falsa)
+	revisar(conteo[0] == 2 and conteo[2] == 2 and conteo[5] == 0, "cuentan solo los bots que juegan (los 2 primeros): %s" % [conteo])
+	var salen := {}
+	for semilla in 20:
+		salen[SalaRed.ganador(s, falsa, semilla)] = true
+	revisar(salen.keys().size() == 2 and salen.has(0) and salen.has(2), "con empate sale uno de los empatados, según la semilla")
+	var sin_votos := SalaRed.nueva(2, 3)
+	sin_votos.bots = 0
+	revisar(SalaRed.ganador(sin_votos, falsa, 1) == 3, "sin votos queda el mapa de la sala")
+	revisar(not SalaRed.sacar(s, 7).votos.has(7), "si alguien se va, su voto también")
 
 
 # El chat: lo que escribe uno le llega a todos con su nombre, también la ventana con la barra y sus botones.

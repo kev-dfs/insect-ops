@@ -6,6 +6,7 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ### Agregado
 
+- **Votación del mapa en la Sala en línea:** cada persona toca el mapa que quiere y los bots también votan. Gana el más votado; si empatan, uno de ellos al azar. Al pasar el mouse se ve quién votó qué.
 - **En línea, si alguien se desconecta, un bot juega su equipo** desde ese momento (también si era su turno), igual en todos los computadores. Sale un aviso y queda en el historial.
 
 ## [0.11.0] - 2026-12-15

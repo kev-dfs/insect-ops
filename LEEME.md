@@ -15,7 +15,8 @@ Necesita **Godot 4.7.2** en Windows. Se instala una vez, desde una terminal: `wi
   - Uno aprieta **Crear partida**; los demás (hasta 7) escriben su dirección en **Unirse** (puerto 24680 si no se escribe otro).
   - Todos entran a la **Sala en línea**:
     - cada uno toca sus insectos en el catálogo y marca **¡Listo!**;
-    - el que creó la partida elige insectos por jugador, mapa y bots (pueden ser 0), y aprieta **¡Empezar!** cuando todos están listos.
+    - todos **votan el mapa** (los bots también); gana el más votado y, si empatan, uno de ellos al azar;
+    - el que creó la partida elige insectos por jugador y bots (pueden ser 0), y aprieta **¡Empezar!** cuando todos están listos.
   - **En la misma casa:** la dirección que sale en la pantalla de espera (por ejemplo `192.168.3.5`).
   - **En casas distintas, sin tocar el router:** quien crea la partida instala [playit.gg](https://playit.gg), crea un túnel **UDP** hacia el puerto local **24680** y le pasa a su amigo la dirección que le da playit (algo como `nombre.ply.gg:12345`). El amigo solo necesita el juego.
   - Armas, vida y tiempos son los de la última partida que armó el anfitrión en el menú.
