@@ -30,7 +30,7 @@ El menú principal tiene **Partida rápida** (juega de una con lo último elegid
 Los tres pasos usan el mismo panel, del mismo tamaño y en el mismo lugar.
 
 1. **Jugadores:** agrega de 2 a 8, elige su color (hay 12, así que nunca se repiten), marca cada uno como **Persona** o **Bot** y el nivel de cada bot.
-2. **La partida** (tres pestañas: Armas, Reglas, Mapa y agua): armas (al menos una, y "Dejar TNT" sola no basta), insectos por jugador (1 a 4), vida base, segundos por turno, mapa, cuándo sube el agua, si hay TNT escondida en el mapa y si hay muerte súbita. En "Mapa y agua" se ve la isla de ejemplo desde arriba.
+2. **La partida** (tres pestañas: Armas, Reglas, Mapa y agua): armas (al menos una, y "Dejar TNT" sola no basta), insectos por jugador (1 a 4), vida base, segundos por turno, mapa, cómo termina la partida (agua que sube, muerte súbita o nada) y si hay TNT escondida en el mapa. En "Mapa y agua" se ve la isla de ejemplo desde arriba.
 3. **Sala:** una columna por jugador, todas a la vista. Toca el nombre de un jugador y después los insectos que quiere (se puede repetir). Un insecto elegido se quita tocándolo. Cada persona marca **¡Listo!** con su equipo completo y la Sala pasa sola a la siguiente; los bots ya vienen listos con su equipo al azar. Con todos listos, **¡A la batalla!** muestra los equipos frente a frente antes de jugar.
 
 Después:
@@ -46,9 +46,15 @@ Suena música: una en el menú, otra más tranquila en la partida y una de tensi
 
 ## El agua sube
 
-Para que las partidas no se alarguen, desde el segundo 600 (minuto 10) el mar sube un bloque cada 60 segundos, al cambiar de turno. Ambos tiempos se cambian en la pantalla de partida ("Nunca" la desactiva). El agua entra solo por donde hay camino: un valle rodeado de cerros sigue seco hasta que el mar pasa su borde más bajo, o hasta que alguien le abre un hueco.
+Para que las partidas no se alarguen, desde el segundo 600 (minuto 10) el mar sube un bloque cada 60 segundos, al cambiar de turno. Ambos tiempos se cambian en la pantalla de partida. El agua entra solo por donde hay camino: un valle rodeado de cerros sigue seco hasta que el mar pasa su borde más bajo, o hasta que alguien le abre un hueco.
 
-**Muerte súbita** (activada por defecto, se apaga en "Mapa y agua"): cuando el agua sube por primera vez, todos los insectos vivos quedan con 1 de vida. Cualquier golpe, caída o veneno los bota. En la historia no hay muerte súbita.
+En "Mapa y agua" se elige **cómo termina la partida**, una sola de tres:
+
+- **Sube el agua** (por defecto): lo de arriba, un final lento que va apretando.
+- **Muerte súbita**: a la hora elegida todos los insectos vivos quedan con 1 de vida y el agua no sube. Cualquier golpe, caída o veneno los bota: se acaba en pocos turnos.
+- **Nada**: se juega hasta que quede un solo equipo.
+
+En la historia, cada misión trae su propia agua.
 
 ## Mapas
 

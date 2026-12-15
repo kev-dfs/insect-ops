@@ -333,6 +333,8 @@ func _seguir_turno() -> void:
 		return
 	activo = partida.activo
 	_revisar_agua()
+	if Config.SUBITA_DESDE > 0.0 and not _subita_hecha and reloj_partida >= Config.SUBITA_DESDE:
+		_muerte_subita()
 	_avanzar_fuego()
 	registro.turno(reloj_partida, partida.actual())
 	AvisosNuevos.al_empezar_turno(self)   # veneno, pegado y encandilado
@@ -380,8 +382,6 @@ func _revisar_agua() -> void:
 		Sonidos.musica("tension")
 		_avisar("¡Sube el agua!")
 		registro.anotar(reloj_partida, "El agua subió (nivel %d)" % mapa.nivel_agua, Registro.AGUA)
-		if Config.MUERTE_SUBITA and not _subita_hecha:
-			_muerte_subita()
 	bot.agua_viene = reloj_partida + Config.TURNO_SEGUNDOS >= _hora_nivel(mapa.nivel_agua + 1)
 
 
@@ -392,6 +392,7 @@ func _muerte_subita() -> void:
 		if i.vivo and i.vida > Config.SUBITA_VIDA:
 			i.vida = Config.SUBITA_VIDA
 	Sonidos.tocar("sirena")
+	Sonidos.musica("tension")
 	_avisar("¡Muerte súbita! Todos quedan con %d de vida" % Config.SUBITA_VIDA)
 	registro.anotar(reloj_partida, "¡Muerte súbita! Todos quedan con %d de vida" % Config.SUBITA_VIDA, Registro.AGUA)
 
@@ -415,11 +416,15 @@ func _avanzar_fuego() -> void:
 
 
 func _texto_agua() -> String:
+	if Config.SUBITA_DESDE > 0.0:
+		if _subita_hecha:
+			return "¡Muerte súbita!"
+		var queda := Config.SUBITA_DESDE - reloj_partida
+		return "Muerte súbita al terminar el turno" if queda <= 0.0 else "Muerte súbita en %s" % _minutos(ceili(queda))
 	if Config.AGUA_DESDE <= 0.0:
-		return "El agua no sube"
+		return "Sin límite de tiempo"
 	var falta := _hora_nivel(mapa.nivel_agua + 1) - reloj_partida
-	var antes := ("Muerte súbita" if Config.MUERTE_SUBITA else "El agua sube") if mapa.nivel_agua == 0 \
-		else "Agua nivel %d · sube" % mapa.nivel_agua
+	var antes := "El agua sube" if mapa.nivel_agua == 0 else "Agua nivel %d · sube" % mapa.nivel_agua
 	return "%s al terminar el turno" % antes if falta <= 0.0 else "%s en %s" % [antes, _minutos(ceili(falta))]
 
 
@@ -497,12 +502,13 @@ func paso(delta: float, mando: Dictionary) -> void:
 	if partida.fase != Partida.Fase.FIN:
 		reloj_partida += delta
 		# Un aviso cuando falta un minuto (o la mitad, si el plazo es corto).
-		var antes := minf(60.0, Config.AGUA_DESDE / 2.0)
-		if Config.AGUA_DESDE > 0.0 and not _aviso_agua and reloj_partida >= Config.AGUA_DESDE - antes:
+		var plazo := Config.AGUA_DESDE if Config.AGUA_DESDE > 0.0 else Config.SUBITA_DESDE
+		var antes := minf(60.0, plazo / 2.0)
+		if plazo > 0.0 and not _aviso_agua and reloj_partida >= plazo - antes:
 			_aviso_agua = true
 			Sonidos.tocar("turno")
-			_avisar("¡Ojo! %s en %s" % ["Muerte súbita" if Config.MUERTE_SUBITA else "El agua sube",
-				_minutos(ceili(Config.AGUA_DESDE - reloj_partida))])
+			_avisar("¡Ojo! %s en %s" % ["El agua sube" if Config.AGUA_DESDE > 0.0 else "Muerte súbita",
+				_minutos(ceili(plazo - reloj_partida))])
 	var yo := partida.actual()
 	var direccion := Vector2.ZERO
 	var subir := 0.0

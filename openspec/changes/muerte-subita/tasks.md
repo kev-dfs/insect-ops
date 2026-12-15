@@ -6,7 +6,8 @@
 
 ## 2. Opciones
 
-- [x] 2.1 Botón en "Mapa y agua", sí por defecto; validación en principal
+- [x] 2.1 Fila "Cómo termina" (agua, muerte súbita, nada) en "Mapa y agua"; validación en principal
+- [x] 2.1b Lo guardado con agua "nunca" pasa a "Nada"
 - [x] 2.2 Historia: apagada
 
 ## 3. Pruebas y documentos

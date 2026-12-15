@@ -60,6 +60,13 @@ func _opciones_raras() -> void:
 	revisar(Principal.validar(o).usos == Config.USOS_NORMALES, "una cantidad de armas que no sirve vuelve a la normal")
 	o.usos = [5, -1, -1, -1, -1, -1, -1, -1, 3, 2]
 	revisar(Principal.validar(o).usos == o.usos, "cantidades bien elegidas se mantienen")
+	o = Menu.por_defecto()
+	o.erase("final")
+	o.agua = 0
+	revisar(Principal.validar(o).final == "nada", "lo guardado antes con agua «nunca» queda sin final por tiempo")
+	o = Menu.por_defecto()
+	o.final = "volcán"
+	revisar(Principal.validar(o).final == "agua", "un final que no existe vuelve al agua")
 
 
 func _jugar() -> void:
@@ -80,6 +87,13 @@ func _jugar() -> void:
 	revisar(Config.POR_EQUIPO == 2 and Config.VIDA_BASE == 150 and Config.TURNO_SEGUNDOS == 45.0,
 		"las reglas elegidas pasan a la partida")
 	revisar(Config.AGUA_DESDE == 300.0 and Config.AGUA_CADA == 40.0, "el agua sube cuando se eligió")
+	revisar(Config.SUBITA_DESDE == 0.0, "con el agua, no hay muerte súbita")
+	var o2 := o.duplicate(true)
+	o2.final = "subita"
+	var p2 := Principal.new()
+	p2.jugar(o2)
+	revisar(Config.SUBITA_DESDE == 300.0 and Config.AGUA_DESDE == 0.0, "con muerte súbita, el agua no sube")
+	p2.free()
 	revisar(Config.COLORES_EQUIPO[0] == Config.PALETA_COLORES[4] and Config.COLORES_EQUIPO[2] == Config.PALETA_COLORES[7],
 		"cada jugador tiene el color que eligió")
 	revisar(j.equipos_bot == [false, true, true] and j.niveles_bot == [1, 2, 0], "quién es bot y su nivel")

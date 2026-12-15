@@ -12,7 +12,7 @@ const NOMBRES_MAPA := ["Llanura", "Colinas", "Valles", "Ruinas", "Nevado", "Pueb
 static var TNT_ENTERRADA := false
 static var AGUA_DESDE := 0.0         # segundos de partida en que sube el agua; 0: nunca
 static var AGUA_CADA := 60.0         # segundos entre un nivel y el siguiente
-static var MUERTE_SUBITA := false     # al subir el agua por primera vez, todos quedan con SUBITA_VIDA
+static var SUBITA_DESDE := 0.0        # segundos de partida en que llega la muerte súbita; 0: nunca
 const SUBITA_VIDA := 1
 
 # Por material, en el orden de Mapa: aire, pasto, tierra, piedra, arena, concreto, TNT,

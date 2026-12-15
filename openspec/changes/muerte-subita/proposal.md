@@ -4,10 +4,11 @@ Las partidas de 4 jugadores se alargan: el agua que sube ayuda, pero a un bloque
 
 ## What Changes
 
-- Opción nueva "Muerte súbita al subir el agua" (sí por defecto) en "Mapa y agua".
-- Cuando el agua sube por primera vez, todos los insectos vivos quedan con 1 de vida: sirena, aviso en pantalla y línea en el historial.
-- El marcador dice "Muerte súbita en m:ss" en vez de "El agua sube en", y el aviso de un minuto antes también.
-- En la historia no hay muerte súbita. Partidas guardadas o de red sin la opción: no hay.
+- Fila nueva "Cómo termina" en "Mapa y agua", con una sola de tres opciones: **Sube el agua** (por defecto, como antes), **Muerte súbita** o **Nada**. Juntar agua y muerte súbita quedaba raro: las dos cumplen el mismo papel.
+- "A los X segundos" sirve para el agua o la muerte súbita; "cada" solo para el agua. Se quita "Nunca" de la lista (ahora es "Nada").
+- Muerte súbita: a esa hora, al cambiar de turno, todos los insectos vivos quedan con 1 de vida: sirena, música de tensión, aviso y línea en el historial. El agua no sube.
+- El marcador dice "Muerte súbita en m:ss" y después "¡Muerte súbita!"; con "Nada", "Sin límite de tiempo".
+- Lo guardado antes con agua "nunca" pasa a "Nada". En la historia cada misión sigue con su agua.
 
 ## Impact
 

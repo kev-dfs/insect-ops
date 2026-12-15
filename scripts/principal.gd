@@ -21,6 +21,8 @@ const Tutorial = preload("res://scripts/tutorial.gd")
 const Historia = preload("res://scripts/historia.gd")
 const Mision = preload("res://scripts/mision.gd")
 
+const FINALES := ["agua", "subita", "nada"]   # cómo termina la partida
+
 var menu: Menu
 var juego: Juego
 var red: Red             # juego en red (null: en este computador)
@@ -118,9 +120,11 @@ func jugar(opciones: Dictionary) -> void:
 		Historia.nombrar_bandos()
 	Config.ESTILO_MAPA = opciones.mapa
 	Config.TNT_ENTERRADA = opciones.tnt
-	Config.AGUA_DESDE = float(opciones.agua)
+	# Cómo termina: el agua que sube, la muerte súbita o nada; las dos primeras "a los X segundos".
+	var final: String = opciones.get("final", "agua")
+	Config.AGUA_DESDE = float(opciones.agua) if final == "agua" else 0.0
+	Config.SUBITA_DESDE = float(opciones.agua) if final == "subita" else 0.0
 	Config.AGUA_CADA = float(opciones.cada)
-	Config.MUERTE_SUBITA = opciones.get("subita", false)
 	juego = Juego.new()
 	juego.name = "Juego"   # el mismo camino en todos los computadores (la red lo usa)
 	if opciones.has("semilla"):
@@ -189,10 +193,12 @@ static func validar(opciones: Dictionary) -> Dictionary:
 	if not o.get("tnt") is bool:
 		malas.append("tnt")
 		o.tnt = bien.tnt
-	if not o.get("subita", bien.subita) is bool:
-		malas.append("subita")
-		o.subita = bien.subita
-	o.subita = o.get("subita", bien.subita)
+	if not o.has("final"):
+		o.final = "nada" if o.agua == 0 else "agua"   # lo guardado antes: agua 0 era "nunca"
+	if not o.final in FINALES:
+		malas.append("final")
+		o.final = bien.final
+	o.erase("subita")   # de la 0.13 en desarrollo
 	# Cada jugador: nivel de bot y color que existan (si no, el de por defecto de su lugar).
 	for k in o.jugadores.size():
 		var j: Dictionary = o.jugadores[k]
@@ -232,6 +238,7 @@ func espectar() -> void:
 		opciones.jugadores.append({"bot": true, "nivel": 1})
 	opciones.insectos = 2
 	opciones.mapa = Menu.Mapa.Estilo.AL_AZAR
+	opciones.final = "agua"
 	opciones.agua = 90     # pronto, para alcanzar a verla
 	opciones.cada = 30
 	jugar(opciones)

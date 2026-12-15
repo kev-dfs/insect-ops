@@ -37,11 +37,16 @@ const OPCIONES := {
 	"vida": ["Vida base", 50, 200, 25],
 	"segundos": ["Segundos por turno", 15, 60, 5],
 }
-# Se recorren en orden; 0 es "Nunca".
+# Se recorren en orden.
 const LISTAS := {
-	"agua": ["El agua sube a los", [0, 30, 60, 90, 120, 180, 300, 600, 900]],
+	"agua": ["El agua sube a los", [30, 60, 90, 120, 180, 300, 600, 900]],
 	"cada": ["Y vuelve a subir cada", [10, 20, 30, 45, 60, 90]],
 }
+const FINALES := ["agua", "subita", "nada"]   # como en principal.gd
+const NOMBRES_FINAL := ["Sube el agua", "Muerte súbita", "Nada"]
+const AYUDA_FINAL := ["El mar sube un bloque cada tanto: hay que buscar altura.",
+	"A esa hora todos quedan con 1 de vida: cualquier golpe bota.",
+	"Se juega hasta que quede un solo equipo."]
 const LADO_FONDO := 48
 # En el orden de Config.NOMBRES_MAPA.
 const DESCRIPCION_MAPA := ["Casi plano, poco refugio.", "Cerros suaves y rocas.",
@@ -55,6 +60,8 @@ const TITULO_PASO := 30
 
 static var ultima := {}   # lo elegido la vez anterior, mientras el juego siga abierto
 const USOS_ELEGIBLES := [1, 2, 3, 4, 5, 6, 8, 10, -1]
+var _rotulo_final: Label
+
 var _ventana_usos: Control
 static var pestana := "armas"   # la pestaña abierta en "La partida"
 static var ultima_direccion := ""   # la última dirección escrita en "Unirse", mientras el juego siga abierto
@@ -91,7 +98,7 @@ static func por_defecto() -> Dictionary:
 		"jugadores": [{"bot": false, "nivel": 1, "color": 0}, {"bot": true, "nivel": 1, "color": 1}],
 		"armas": Config.ARMAS_ACTIVAS.map(func(_a: bool) -> bool: return true), "insectos": 3, "vida": 100, "segundos": 30,
 		"usos": Config.USOS_NORMALES.duplicate(),
-		"mapa": 1, "tnt": true, "subita": true, "agua": 600, "cada": 60,
+		"mapa": 1, "tnt": true, "final": "agua", "agua": 600, "cada": 60,
 	}
 
 
@@ -406,6 +413,11 @@ func _reglas() -> void:
 		partida.usos = Config.USOS_NORMALES.duplicate()   # lo guardado de una versión anterior
 	while partida.armas.size() < Config.USOS_NORMALES.size():
 		partida.armas.append(true)                       # armas nuevas: encendidas
+	if not partida.get("final") in FINALES:              # antes: agua 0 era "nunca"
+		partida.final = "nada" if partida.get("agua", 600) == 0 else "agua"
+	if not partida.agua in LISTAS.agua[1]:
+		partida.agua = 600
+	partida.erase("subita")
 	var pestanas := HBoxContainer.new()
 	pestanas.alignment = BoxContainer.ALIGNMENT_CENTER
 	pestanas.add_theme_constant_override("separation", 0)
@@ -488,8 +500,14 @@ func _reglas() -> void:
 	terreno.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	mapa_y_agua.add_child(terreno)
 	_fila(terreno, "mapa", "Mapa", Config.NOMBRES_MAPA[partida.mapa], _cambiar_mapa)
-	for clave: String in LISTAS:
-		_fila_lista(terreno, clave)
+	_fila(terreno, "final", "Cómo termina", NOMBRES_FINAL[FINALES.find(partida.final)], _cambiar_final)
+	# "A los X segundos" para el agua o la muerte súbita; "cada" solo para el agua.
+	if partida.final != "nada":
+		_fila_lista(terreno, "agua", "Muerte súbita a los" if partida.final == "subita" else "")
+	if partida.final == "agua":
+		_fila_lista(terreno, "cada")
+	_rotulo_final = _texto(AYUDA_FINAL[FINALES.find(partida.final)], 14, GRIS)
+	mapa_y_agua.add_child(_rotulo_final)
 	_rotulo_mapa = _texto(DESCRIPCION_MAPA[partida.mapa], 15, GRIS)
 	mapa_y_agua.add_child(_rotulo_mapa)
 	var tnt := Button.new()
@@ -503,19 +521,6 @@ func _reglas() -> void:
 		_reglas())
 	botones["tnt"] = tnt
 	mapa_y_agua.add_child(tnt)
-	var subita := Button.new()
-	var con_subita: bool = partida.get("subita", true)
-	subita.text = "Muerte súbita al subir el agua: %s" % ("sí" if con_subita else "no")
-	subita.tooltip_text = "Cuando el agua sube por primera vez, todos quedan con 1 de vida"
-	subita.add_theme_font_size_override("font_size", 16)
-	subita.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	Estilo.ficha(subita, con_subita)
-	subita.pressed.connect(func() -> void:
-		partida.subita = not partida.get("subita", true)
-		Sonidos.tocar("clic")
-		_reglas())
-	botones["subita"] = subita
-	mapa_y_agua.add_child(subita)
 	_pagina(cuerpo, "mapa", pagina_mapa)
 
 	var hay_personas: bool = partida.jugadores.any(func(j: Dictionary) -> bool: return not j.bot)
@@ -841,6 +846,11 @@ func _cambiar(sentido: int, clave: String) -> void:
 
 func _cambiar_mapa(sentido: int) -> void:
 	partida.mapa = posmod(partida.mapa + sentido, Config.NOMBRES_MAPA.size())
+	_reglas()
+
+
+func _cambiar_final(sentido: int) -> void:
+	partida.final = FINALES[posmod(FINALES.find(partida.final) + sentido, FINALES.size())]
 	_reglas()
 
 
@@ -1222,11 +1232,10 @@ func _fila_numero(tabla: GridContainer, clave: String) -> void:
 	_fila(tabla, clave, o[0], str(partida[clave]), _cambiar.bind(clave), valores, valores.find(partida[clave]), o[1])
 
 
-func _fila_lista(tabla: GridContainer, clave: String) -> void:
-	var valores: Array = LISTAS[clave][1]
+func _fila_lista(tabla: GridContainer, clave: String, rotulo := "") -> void:
 	var valor: int = partida[clave]
 	# Estos valores no avanzan parejo (30 s, 60 s… 900 s): una barra confundiría, así que van solo con flechas.
-	_fila(tabla, clave, LISTAS[clave][0], "Nunca" if valor == 0 else "%d s" % valor, _cambiar_lista.bind(clave))
+	_fila(tabla, clave, rotulo if rotulo != "" else LISTAS[clave][0], "%d s" % valor, _cambiar_lista.bind(clave))
 
 
 func _texto(contenido: String, tamano: int, color := Color.WHITE) -> Label:

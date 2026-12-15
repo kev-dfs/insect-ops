@@ -130,34 +130,39 @@ func _fin_y_otra_vez() -> void:
 
 
 func _muerte_subita() -> void:
-	print("Muerte súbita")
-	var desde := Config.AGUA_DESDE
-	for con in [true, false]:
-		Config.MUERTE_SUBITA = con
-		Config.AGUA_DESDE = 2.0
+	print("Cómo termina: agua o muerte súbita")
+	var agua := Config.AGUA_DESDE
+	for final in ["subita", "agua"]:
+		Config.SUBITA_DESDE = 2.0 if final == "subita" else 0.0
+		Config.AGUA_DESDE = 2.0 if final == "agua" else 0.0
 		var j := _juego()
 		await process_frame
 		j.insectos[0].vida = 0
 		j.insectos[0].vivo = false   # uno ya fuera: sigue fuera
-		var vidas_antes: Array = j.insectos.map(func(i: Insecto) -> int: return i.vida)
 		var k := 0
-		while j.mapa.nivel_agua == 0 and k < 60 * 60:
+		var turnos := 0
+		while turnos < 3 and k < 60 * 120:
+			var antes: int = j.partida.activo
 			j.paso(PASO, {})
+			if j.partida.activo != antes:
+				turnos += 1
 			if j.partida.fase == Partida.Fase.APUNTAR and j.reloj_partida > 2.5:
 				j.partida.pasar()
 			k += 1
 		var vivos: Array = j.insectos.filter(func(i: Insecto) -> bool: return i.vivo)
-		if con:
+		if final == "subita":
 			revisar(vivos.all(func(i: Insecto) -> bool: return i.vida <= Config.SUBITA_VIDA) and not j.insectos[0].vivo,
-				"al subir el agua, todos los vivos quedan con %d de vida" % Config.SUBITA_VIDA)
-			revisar(_textos(j).contains("Muerte súbita"), "y queda en el historial")
+				"muerte súbita: a su hora todos los vivos quedan con %d de vida" % Config.SUBITA_VIDA)
+			revisar(j.mapa.nivel_agua == 0, "y el agua no sube")
+			revisar(_textos(j).contains("Muerte súbita") and j._texto_agua() == "¡Muerte súbita!",
+				"queda en el historial y en el marcador")
 		else:
-			revisar(vivos.all(func(i: Insecto) -> bool: return i.vida > Config.SUBITA_VIDA),
-				"sin la opción, el agua sube y nadie pierde vida por eso")
+			revisar(j.mapa.nivel_agua > 0 and vivos.all(func(i: Insecto) -> bool: return i.vida > Config.SUBITA_VIDA),
+				"con el agua: sube y nadie pierde vida por eso")
 		j.queue_free()
 		await process_frame
-	Config.AGUA_DESDE = desde
-	Config.MUERTE_SUBITA = false
+	Config.AGUA_DESDE = agua
+	Config.SUBITA_DESDE = 0.0
 
 
 func _pantalla_quieta() -> void:
