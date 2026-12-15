@@ -41,6 +41,10 @@ func _temas() -> void:
 	revisar(f.loop_mode == AudioStreamWAV.LOOP_DISABLED and f.data.size() / 2.0 / Musica.FRECUENCIA > 2.5,
 		"la fanfarria suena una vez y dura más de 2,5 s")
 	revisar(Musica.olas().loop_mode == AudioStreamWAV.LOOP_FORWARD, "las olas se repiten")
+	var por_estilo := range(6).map(func(e: int) -> String: return Musica.tema_de(e))
+	revisar(por_estilo == ["partida", "partida", "valles", "ruinas", "nevado", "ruinas"]
+		and por_estilo.all(func(t: String) -> bool: return Musica.TEMAS.has(t)),
+		"cada estilo de isla tiene su tema (%s)" % ", ".join(por_estilo))
 
 
 func _reproductor() -> void:

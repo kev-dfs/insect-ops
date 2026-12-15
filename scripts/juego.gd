@@ -20,6 +20,7 @@ const Radar = preload("res://scripts/radar.gd")
 const Recorrido = preload("res://scripts/recorrido.gd")
 const Bot = preload("res://scripts/bot.gd")
 const Sonidos = preload("res://scripts/sonidos.gd")
+const Musica = preload("res://scripts/musica.gd")
 const AguaVista = preload("res://scripts/agua_vista.gd")
 const Marcador = preload("res://scripts/marcador.gd")
 const Registro = preload("res://scripts/registro.gd")
@@ -211,7 +212,7 @@ func nueva_partida(semilla: int, tipos: Array = []) -> void:
 	for v in vistas:
 		v.queue_free()
 	vistas.clear()
-	Sonidos.musica("partida")
+	Sonidos.musica(Musica.tema_de(mapa.estilo))   # cada estilo de isla con su música
 	if conquista != null:
 		conquista.queue_free()
 	conquista = null

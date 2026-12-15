@@ -6,6 +6,7 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ### Agregado
 
+- Música según la isla: tres temas nuevos para Valles, Ruinas y Pueblo, y Nevado.
 - Los insectos tienen más vida en el cuerpo: rebotan al caminar, se inclinan y levantan polvo al correr, respiran quietos y se sacuden y ponen rojos al recibir daño.
 - Muerte súbita: cuando el agua sube por primera vez (a los 10 minutos, por defecto), todos los insectos quedan con 1 de vida. Se apaga en "Mapa y agua". El marcador avisa "Muerte súbita en…".
 - Los bots a veces prefieren la granada aunque la bazuca sirva: más variedad.

@@ -37,6 +37,51 @@ const TEMAS := {
 			67, 0, 0, 70, 0, 74, 0, 0,
 			73, 0, 0, 0, 69, 0, 0, 0],
 	},
+	# Valles: alegre, Sol mayor, para caminar entre cerros.
+	"valles": {
+		"tempo": 108.0, "bateria": 1, "fuerza": 0.6,
+		"acordes": [[55, 59, 62], [52, 55, 59], [48, 52, 55], [50, 54, 57],
+			[55, 59, 62], [52, 55, 59], [45, 48, 52], [50, 54, 57]],
+		"melodia": [
+			67, 0, 71, 0, 74, 0, 71, 0,
+			76, 0, 74, 0, 71, 0, 67, 0,
+			72, 0, 76, 0, 79, 0, 76, 72,
+			74, 0, 78, 0, 74, 0, 69, 0,
+			79, 0, 78, 0, 76, 0, 74, 0,
+			71, 0, 74, 0, 76, 0, 0, 0,
+			72, 0, 71, 0, 69, 0, 72, 0,
+			74, 0, 0, 0, 66, 0, 0, 0],
+	},
+	# Ruinas y pueblo: misterio, Mi menor, lenta y con la melodía suave.
+	"ruinas": {
+		"tempo": 88.0, "bateria": 1, "fuerza": 0.6, "melodia_con": "triangulo",
+		"acordes": [[52, 55, 59], [48, 52, 55], [45, 48, 52], [47, 51, 54],
+			[52, 55, 59], [48, 52, 55], [50, 54, 57], [47, 51, 54]],
+		"melodia": [
+			64, 0, 0, 67, 0, 0, 71, 0,
+			72, 0, 0, 71, 0, 0, 67, 0,
+			69, 0, 72, 0, 76, 0, 0, 0,
+			75, 0, 0, 0, 71, 0, 0, 0,
+			76, 0, 0, 74, 0, 0, 71, 0,
+			72, 0, 71, 0, 67, 0, 64, 0,
+			66, 0, 0, 69, 0, 0, 74, 0,
+			71, 0, 0, 0, 63, 0, 0, 0],
+	},
+	# Nevado: claro, Re mayor, con la melodía como campanitas.
+	"nevado": {
+		"tempo": 100.0, "bateria": 1, "fuerza": 0.55, "melodia_con": "triangulo",
+		"acordes": [[50, 54, 57], [45, 49, 52], [47, 50, 54], [43, 47, 50],
+			[50, 54, 57], [45, 49, 52], [43, 47, 50], [45, 49, 52]],
+		"melodia": [
+			74, 0, 78, 0, 81, 0, 78, 0,
+			76, 0, 73, 0, 69, 0, 73, 0,
+			74, 0, 78, 0, 83, 0, 81, 78,
+			79, 0, 0, 0, 74, 0, 0, 0,
+			81, 0, 78, 0, 74, 0, 78, 0,
+			76, 0, 0, 73, 0, 0, 69, 0,
+			71, 0, 74, 0, 79, 0, 78, 76,
+			76, 0, 0, 0, 73, 0, 0, 0],
+	},
 	# Cuando el agua ya sube: lo mismo, más rápido y con batería más pesada.
 	"tension": {
 		"tempo": 128.0, "bateria": 2, "fuerza": 0.75,
@@ -53,6 +98,15 @@ const TEMAS := {
 			64, 0, 0, 0, 61, 0, 0, 0],
 	},
 }
+
+
+## El tema de la partida según el estilo de la isla (los números de Mapa.Estilo).
+static func tema_de(estilo: int) -> String:
+	match estilo:
+		2: return "valles"
+		3, 5: return "ruinas"
+		4: return "nevado"
+	return "partida"   # llanura y colinas
 
 
 static func frecuencia(midi: float) -> float:
@@ -90,7 +144,7 @@ static func crear(nombre: String) -> AudioStreamWAV:
 			while j < 8 and tema.melodia[c * 8 + j] == 0 and dura < corchea * 3.0:
 				dura += corchea
 				j += 1
-			_nota(buffer, inicio + k * corchea, dura * 0.95, frecuencia(m), 0.11, "cuadrada")
+			_nota(buffer, inicio + k * corchea, dura * 0.95, frecuencia(m), 0.11, tema.get("melodia_con", "cuadrada"))
 		# Batería.
 		for k in 8:
 			var t := inicio + k * corchea

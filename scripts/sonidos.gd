@@ -72,7 +72,7 @@ func _leer(ajustes: ConfigFile, clave: String, antes: int) -> int:
 func _armar_musica() -> void:
 	_listo.call_deferred("olas", Musica.olas())
 	_listo.call_deferred("victoria", Musica.fanfarria())
-	for nombre in ["menu", "partida", "tension"]:
+	for nombre in ["menu", "partida", "valles", "ruinas", "nevado", "tension"]:
 		if not is_queued_for_deletion():
 			_listo.call_deferred(nombre, Musica.crear(nombre))
 
