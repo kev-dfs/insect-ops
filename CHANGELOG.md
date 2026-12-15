@@ -4,6 +4,8 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+## [0.13.0] - 2026-12-15
+
 ### Agregado
 - Tres armas nuevas: **Piña** (Z), que estalla y suelta 5 semillas que estallan solas; **Gota de rocío** (X), que no quita vida pero empuja fuerte y apaga el fuego; y **Hormiga kamikaze** (C), que camina sola derecho y explota al llegar. Los bots usan la piña y la hormiga.
 - Música según la isla: tres temas nuevos para Valles, Ruinas y Pueblo, y Nevado.
@@ -14,6 +16,7 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ### Cambiado
 
+- Código: el daño de la ráfaga, el chorro y el bombardeo se junta en un solo objeto (`DanoJunto`); las teclas de arma están en una sola tabla; y las funciones más largas de `juego.gd` quedaron en partes.
 - Código: la persona y el bot usan las armas por una sola función, y la barra de armas, la tarjeta del insecto y el marcador se rearman solo cuando cambia algo (antes, en cada cuadro).
 - Metralleta: 24 balas y la ráfaga se abre con la distancia. De cerca quita 48; a 12 bloques, unos 23. Antes quitaba 60 a cualquier distancia, más que un bazucazo directo y sin límite de usos.
 
@@ -240,7 +243,8 @@ Primera versión numerada del prototipo, todavía con el nombre provisorio "Bich
 - Radar, marcador, historial de la partida (H), sonido con volumen y pausa.
 - Versión visible en el menú principal.
 
-[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.12.1...HEAD
+[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/kev-dfs/insect-ops/compare/v0.12.1...v0.13.0
 [0.12.1]: https://github.com/kev-dfs/insect-ops/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/kev-dfs/insect-ops/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/kev-dfs/insect-ops/compare/v0.10.1...v0.11.0
