@@ -4,6 +4,8 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+## [0.11.0] - 2026-12-15
+
 ### Agregado
 
 - **Presentación al empezar:** la cámara pasa volando sobre la isla mientras un panel muestra el mapa y los jugadores en el orden de los turnos (J1 parte), si son persona o bot y con qué insectos juegan. Termina detrás del que parte. Cualquier tecla la salta (en línea no, para partir todos a la vez). No sale en el tutorial ni en la historia.
@@ -169,7 +171,8 @@ Primera versión numerada del prototipo, todavía con el nombre provisorio "Bich
 - Radar, marcador, historial de la partida (H), sonido con volumen y pausa.
 - Versión visible en el menú principal.
 
-[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.10.1...HEAD
+[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/kev-dfs/insect-ops/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/kev-dfs/insect-ops/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/kev-dfs/insect-ops/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/kev-dfs/insect-ops/compare/v0.8.0...v0.9.0
