@@ -129,6 +129,7 @@ var _marcador := Marcador.new()
 var reloj_partida := 0.0             # segundos jugados
 var _turnos := 0                     # turnos jugados (para la bitácora)
 var _aviso_agua := false
+var _reloj_polvo := 0.0               # cada cuánto sale polvo al correr
 var _subita_hecha := false             # ya llegó la muerte súbita en esta partida
 var _reloj_aviso := 0.0
 var _bajas := {}
@@ -859,6 +860,11 @@ func _process(delta: float) -> void:
 		var i := insectos[k]
 		var camina := Vector2(i.vel.x, i.vel.z).length() > 0.1
 		vistas[k].actualizar(delta, camina, viendo_mapa, k == activo)
+		if camina and i.corriendo and i.en_suelo:
+			_reloj_polvo -= delta
+			if _reloj_polvo <= 0.0:
+				_reloj_polvo = 0.07
+				efectos.polvo(i.pos + Vector3.UP * 0.08)
 		vistas[k].cuerpo.rotation.y = lerp_angle(vistas[k].cuerpo.rotation.y, i.mirada, 1.0 - exp(-12.0 * delta))
 		var armado := k == activo and partida.fase in [Partida.Fase.APUNTAR, Partida.Fase.DISPARO]
 		vistas[k].mostrar_arma(arma if armado else -1, inclinacion)

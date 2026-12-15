@@ -9,6 +9,7 @@ const Partida = preload("res://scripts/partida.gd")
 const Armas = preload("res://scripts/armas.gd")
 const Reacciones = preload("res://scripts/reacciones.gd")
 const Sonidos = preload("res://scripts/sonidos.gd")
+const InsectoVista = preload("res://scripts/insecto_vista.gd")
 
 const PASO := 1.0 / 60.0
 
@@ -49,6 +50,7 @@ func _correr() -> void:
 	await _gritos(j, r)
 	await _pensar(j, r)
 	await _apuro(j)
+	_animaciones()
 	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
 	quit(1 if fallas > 0 else 0)
 
@@ -123,3 +125,28 @@ func _apuro(j: Juego) -> void:
 	j._apuro(false)
 	revisar(j._reloj.get_theme_color("font_color") == Color.WHITE and j._reloj.scale == Vector2.ONE, "con tiempo, vuelve a blanco")
 	await process_frame
+
+
+func _animaciones() -> void:
+	print("Animaciones del cuerpo")
+	var i := Insecto.new(Config.Tipo.HORMIGA, 0, Vector3(5, 1, 5))
+	i.en_suelo = true
+	var v := InsectoVista.new(i)
+	root.add_child(v)
+	v.actualizar(0.016, false)
+	i.herir(10)
+	v.actualizar(0.016, false)
+	revisar(v.golpes_vistos == 1,
+		"al recibir daño reacciona (golpes: %d)" % v.golpes_vistos)
+	for k in 60:
+		v.actualizar(0.016, false)
+	revisar(v.cuerpo.position.x == 0.0, "y al rato se le pasa")
+	i.corriendo = true
+	for k in 30:
+		v.actualizar(0.016, true)
+	revisar(v.cuerpo.rotation.x < -0.1, "al correr se inclina hacia adelante (%.2f)" % v.cuerpo.rotation.x)
+	i.corriendo = false
+	for k in 60:
+		v.actualizar(0.016, true)
+	revisar(absf(v.cuerpo.rotation.x) < 0.02, "caminando vuelve a ir derecho")
+	v.queue_free()

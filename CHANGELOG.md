@@ -6,6 +6,7 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ### Agregado
 
+- Los insectos tienen más vida en el cuerpo: rebotan al caminar, se inclinan y levantan polvo al correr, respiran quietos y se sacuden y ponen rojos al recibir daño.
 - Muerte súbita: cuando el agua sube por primera vez (a los 10 minutos, por defecto), todos los insectos quedan con 1 de vida. Se apaga en "Mapa y agua". El marcador avisa "Muerte súbita en…".
 - Los bots a veces prefieren la granada aunque la bazuca sirva: más variedad.
 - Los bots usan la Espina (de lejos, si te ven sin nada al medio) y el Ramazo (para botarte al agua si estás en la orilla).

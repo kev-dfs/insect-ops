@@ -37,6 +37,11 @@ var _estiron := 0.0              # 1 al despegar, baja a 0
 var _aplaste := 0.0              # 1 al aterrizar fuerte, baja a 0
 var _en_aire := 0.0              # segundos en el aire
 var _caida := 0.0                # lo más rápido que iba bajando (para saber cuánto aplastarse)
+var _golpe := 0.0                # 1 al recibir daño, baja a 0: se sacude y se pone rojo
+var _vida_antes := -1
+var _paso := 0.0                 # fase del paso: avanza más rápido al correr
+var _rojo := false
+var golpes_vistos := 0           # cuántas veces reaccionó a un daño (para las pruebas)
 
 
 func _init(i: Insecto) -> void:
@@ -111,10 +116,13 @@ func actualizar(delta: float, camina: bool, en_mapa := false, es_activo := false
 	if _hilo != null:
 		_dibujar_hilo()
 	_tiempo += delta
+	var corre: bool = camina and insecto.en_suelo and insecto.corriendo
+	_paso += delta * (26.0 if corre else 16.0) if camina and insecto.en_suelo else 0.0
 	_animar_salto(delta)
+	_animar_cuerpo(delta, camina and insecto.en_suelo, corre)
 	for k in _patas.size():
 		var lado := -1.0 if _patas[k].position.x < 0 else 1.0
-		var vaiven := sin(_tiempo * 16.0 + k * PI) * 0.45 if camina and insecto.en_suelo else 0.0
+		var vaiven := sin(_paso + k * PI) * (0.6 if corre else 0.45) if camina and insecto.en_suelo else 0.0
 		var abrir := 0.0    # + abre las patas hacia afuera (rodillas dobladas); - las junta bajo el cuerpo
 		var atras := 0.0
 		if not insecto.en_suelo and _en_aire > 0.05:
@@ -267,6 +275,43 @@ func _animar_salto(delta: float) -> void:
 	var e := sin(_estiron * PI * 0.5)
 	cuerpo.scale = Vector3(1.0 + 0.16 * a - 0.08 * e, 1.0 - 0.24 * a + 0.16 * e, 1.0 + 0.16 * a - 0.08 * e)
 	cuerpo.position.y = -0.1 * a
+
+
+## Lo que se suma al salto: el rebote al caminar, inclinarse al correr, respirar quieto y el golpe
+## (se sacude y se pone rojo un momento) cuando le quitan vida.
+func _animar_cuerpo(delta: float, caminando: bool, corre: bool) -> void:
+	if _vida_antes >= 0 and insecto.vida < _vida_antes:
+		_golpe = 1.0
+		golpes_vistos += 1
+	_vida_antes = insecto.vida
+	_golpe = maxf(_golpe - delta * 2.5, 0.0)
+	if caminando:
+		cuerpo.position.y += absf(sin(_paso)) * (0.07 if corre else 0.045)
+		cuerpo.rotation.z = sin(_paso) * 0.05
+	else:
+		cuerpo.rotation.z = 0.0
+		# Respira: casi nada, para que no parezca una estatua.
+		cuerpo.scale.y *= 1.0 + sin(_tiempo * 2.6) * 0.018
+	cuerpo.rotation.x = lerpf(cuerpo.rotation.x, -0.16 if corre else 0.0, 1.0 - exp(-10.0 * delta))
+	if _golpe > 0.0:
+		var sacudida := sin(_tiempo * 70.0) * 0.07 * _golpe
+		cuerpo.position.x = sacudida
+		cuerpo.rotation.z += sacudida * 1.5
+	else:
+		cuerpo.position.x = 0.0
+	_colorear_golpe(_golpe)
+
+
+# Rojo que se apaga: se usa la emisión de los materiales de este insecto (son solo suyos).
+func _colorear_golpe(cuanto: float) -> void:
+	if cuanto <= 0.0 and not _rojo:
+		return
+	_rojo = cuanto > 0.0
+	for m: StandardMaterial3D in _materiales.values():
+		m.emission_enabled = cuanto > 0.0
+		if cuanto > 0.0:
+			m.emission = Color(1.0, 0.15, 0.1)
+			m.emission_energy_multiplier = cuanto * 1.4
 
 
 func _nodo(donde: Vector3, lista: Array[Node3D]) -> Node3D:

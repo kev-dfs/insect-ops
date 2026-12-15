@@ -44,6 +44,12 @@ func destello(donde: Vector3, radio: float) -> void:
 
 
 ## Una bocanada gris que queda atrás (la estela de una bomba).
+## Polvito que levantan las patas al correr: sale bajo, flota y se apaga rápido.
+func polvo(donde: Vector3) -> void:
+	var v := Vector3(randf_range(-0.6, 0.6), randf_range(0.4, 1.0), randf_range(-0.6, 0.6))
+	_pieza(donde + Vector3(randf() - 0.5, 0.0, randf() - 0.5) * 0.4, Color(0.78, 0.7, 0.56), v, 0.35, 0.0, 0.4)
+
+
 func humo(donde: Vector3) -> void:
 	_pieza(donde, Color(0.75, 0.76, 0.8), Vector3(randf() - 0.5, randf(), randf() - 0.5), 0.45, 0.0)
 
@@ -83,8 +89,9 @@ func _material_llama() -> StandardMaterial3D:
 	return m
 
 
-func _pieza(donde: Vector3, color: Color, velocidad: Vector3, vida: float, peso: float) -> void:
+func _pieza(donde: Vector3, color: Color, velocidad: Vector3, vida: float, peso: float, tam := 1.0) -> void:
 	var n := MeshInstance3D.new()
+	n.scale = Vector3.ONE * tam
 	n.mesh = _cubo
 	n.material_override = _material(color)
 	n.position = donde
