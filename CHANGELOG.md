@@ -14,6 +14,7 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ### Cambiado
 
+- Código: la persona y el bot usan las armas por una sola función, y la barra de armas, la tarjeta del insecto y el marcador se rearman solo cuando cambia algo (antes, en cada cuadro).
 - Metralleta: 24 balas y la ráfaga se abre con la distancia. De cerca quita 48; a 12 bloques, unos 23. Antes quitaba 60 a cualquier distancia, más que un bazucazo directo y sin límite de usos.
 
 ## [0.12.1] - 2026-12-15

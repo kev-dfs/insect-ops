@@ -17,6 +17,8 @@ var activo := 0
 var tiempo := ""     # "Partida 3:20"
 var agua := ""       # "El agua sube en 1:05"
 var _maximos: Array[int] = []
+var _dibujado: Array = []     # lo último que se dibujó
+var dibujos := 0              # cuántas veces pidió dibujarse (para las pruebas)
 var bots: Array = []      # equipo -> es bot
 var orden: Array = []     # equipos en el orden de los turnos
 
@@ -51,6 +53,16 @@ func resumen() -> Array:
 		filas[i.equipo].total += i.vida if i.vivo else 0
 		filas[i.equipo].vivos += 1 if i.vivo else 0
 	return filas
+
+
+## Pide dibujarse de nuevo solo si cambió algo de lo que muestra (se llama en cada cuadro).
+func refrescar() -> void:
+	var ahora := [activo, tiempo, agua, insectos.map(func(i: Insecto) -> int: return i.vida if i.vivo else -1)]
+	if ahora == _dibujado:
+		return
+	_dibujado = ahora
+	dibujos += 1
+	queue_redraw()
 
 
 func _draw() -> void:

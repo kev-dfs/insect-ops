@@ -31,6 +31,8 @@ var _abajo := HBoxContainer.new()
 var _turnos := {}   # insecto -> cuántas veces le ha tocado (para mostrar la habilidad los 2 primeros)
 
 
+var _mostrado: Array = []     # lo último que se mostró (para no rearmar igual)
+
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_stylebox_override("panel", _estilo)
@@ -104,6 +106,11 @@ func _init() -> void:
 
 ## `estado_habilidad`: "disponible", "usada", "quedan 2.1 s"... Con `bot`, dice que juega el computador.
 func mostrar(i: Insecto, estado_habilidad: String, bot: bool) -> void:
+	# Se llama en cada cuadro: solo se rearma si cambió algo de lo que muestra.
+	var ahora := [i, estado_habilidad, bot, i.vida, Nuevas.efectos(i), _turnos.get(i, 0)]
+	if ahora == _mostrado:
+		return
+	_mostrado = ahora
 	var color := Estilo.legible(Config.COLORES_EQUIPO[i.equipo])
 	if i != insecto:
 		insecto = i

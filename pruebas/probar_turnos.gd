@@ -51,6 +51,7 @@ func _correr() -> void:
 	await _caida()
 	await _fin_y_otra_vez()
 	await _muerte_subita()
+	await _pantalla_quieta()
 	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
 	quit(1 if fallas > 0 else 0)
 
@@ -157,3 +158,25 @@ func _muerte_subita() -> void:
 		await process_frame
 	Config.AGUA_DESDE = desde
 	Config.MUERTE_SUBITA = false
+
+
+func _pantalla_quieta() -> void:
+	print("Pantalla: se rearma solo si algo cambia")
+	var j := _juego()
+	await process_frame
+	j.partida.fase = Partida.Fase.APUNTAR
+	j._refrescar_pantalla(0.016)
+	var armas_antes: int = j.selector.rearmados
+	var marcador_antes: int = j._marcador.dibujos
+	for k in 60:
+		j._refrescar_pantalla(0.016)
+	revisar(j.selector.rearmados == armas_antes and j._marcador.dibujos == marcador_antes,
+		"60 cuadros sin cambios: la barra de armas y el marcador no se rearman")
+	j.insectos[1].herir(10)
+	j._refrescar_pantalla(0.016)
+	revisar(j._marcador.dibujos == marcador_antes + 1, "un insecto pierde vida: el marcador se dibuja de nuevo")
+	j._elegir_arma(2)
+	j._refrescar_pantalla(0.016)
+	revisar(j.selector.rearmados == armas_antes + 1, "cambias de arma: la barra se rearma")
+	j.queue_free()
+	await process_frame

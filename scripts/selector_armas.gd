@@ -52,6 +52,9 @@ var _desde := 0.0                      # cuándo se abrió
 var _mouse_antes := Input.MOUSE_MODE_CAPTURED
 
 
+var _mostrado: Array = []     # lo último que se mostró (para no rearmar igual)
+var rearmados := 0            # cuántas veces se rearmó (para las pruebas)
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -65,6 +68,12 @@ func abierto() -> bool:
 
 ## Lo que hay ahora: arma elegida, insecto, y por casilla: usos (-1 sin límite) y si se puede elegir.
 func mostrar(arma: int, tipo: int, usos: Array, disponibles: Array, activas: Array) -> void:
+	# Se llama en cada cuadro: si nada cambió, no se rearma (crear cajas cada vez es caro).
+	var ahora := [arma, tipo, usos, disponibles, activas, abierto(), _bajo_mouse]
+	if ahora == _mostrado:
+		return
+	_mostrado = ahora
+	rearmados += 1
 	_elegida = arma
 	_tipo = tipo
 	_disponibles = disponibles
@@ -81,6 +90,11 @@ func mostrar(arma: int, tipo: int, usos: Array, disponibles: Array, activas: Arr
 	_usos_actual.text = _usos[arma].text
 	if abierto():
 		_describir(_bajo_mouse if _bajo_mouse >= 0 else arma)
+
+
+## Olvida lo mostrado: la próxima vez se rearma sí o sí.
+func refrescar() -> void:
+	_mostrado = []
 
 
 func mostrar_indicador(ver: bool) -> void:
