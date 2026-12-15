@@ -71,6 +71,8 @@ static var COLORES_EQUIPO: Array = PALETA_COLORES.duplicate()
 
 # Movimiento (en bloques y segundos)
 const VEL_CAMINAR := 2.0
+const CORRER := 1.8              # con Shift camina 1,8 veces más rápido (3,6 bloques por segundo)…
+const ALIENTO := 2.5             # …mientras le quede aliento: segundos de correr por turno
 const VEL_SALTO := 7.0          # alcanza para subir 1 bloque
 const GRAVEDAD := 20.0
 const CAIDA_SIN_DANO := 3       # bloques

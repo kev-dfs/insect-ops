@@ -8,6 +8,8 @@ const Nuevas = preload("res://scripts/habilidades_nuevas.gd")
 const OSCURO := Color(0.13, 0.11, 0.12)
 const BLANCO := Color(0.97, 0.97, 0.97)
 const BARRA := Vector2i(48, 7)    # la barra de vida sobre el insecto (en píxeles de su imagen)
+const ALIENTO_ALTO := 3           # bajo la barra de vida, el aliento mientras corre (Shift)
+const COLOR_ALIENTO := Color(0.55, 0.9, 1.0)
 const PIXEL := 0.00075            # tamaño de un píxel del número y de la barra (se ven igual de cerca que de lejos)
 
 var insecto: Insecto
@@ -15,7 +17,8 @@ var cuerpo := Node3D.new()
 var etiqueta := Label3D.new()
 var efectos := Label3D.new()   # "Envenenado (2) · Pegado", bajo el número
 var barra := Sprite3D.new()    # la vida como barra, bajo el número
-var _imagen_barra := Image.create(BARRA.x, BARRA.y, false, Image.FORMAT_RGBA8)
+var _imagen_barra := Image.create(BARRA.x, BARRA.y + ALIENTO_ALTO, false, Image.FORMAT_RGBA8)
+var _aliento_dibujado := -1
 var _vida_max := 1
 var _vida_dibujada := -1
 var _color := Color.WHITE
@@ -99,7 +102,7 @@ func actualizar(delta: float, camina: bool, en_mapa := false, es_activo := false
 		etiqueta.text += " ◆"
 	barra.no_depth_test = en_mapa
 	barra.visible = etiqueta.visible and insecto.vivo
-	if insecto.vida != _vida_dibujada:
+	if insecto.vida != _vida_dibujada or _pixeles_aliento() != _aliento_dibujado:
 		_dibujar_barra()
 	_caparazon.visible = insecto.caparazon
 	efectos.no_depth_test = en_mapa
@@ -133,12 +136,25 @@ func _dibujar_barra() -> void:
 	_vida_dibujada = insecto.vida
 	_vida_max = maxi(_vida_max, insecto.vida)   # la termita se cura
 	var lleno := roundi((BARRA.x - 2) * clampf(float(insecto.vida) / _vida_max, 0.0, 1.0))
-	_imagen_barra.fill(Color(0.04, 0.05, 0.07, 0.9))
+	_imagen_barra.fill(Color.TRANSPARENT)
+	_imagen_barra.fill_rect(Rect2i(0, 0, BARRA.x, BARRA.y), Color(0.04, 0.05, 0.07, 0.9))
 	_imagen_barra.fill_rect(Rect2i(1, 1, BARRA.x - 2, BARRA.y - 2), Color(0.22, 0.25, 0.3, 0.9))
+	# El aliento: solo cuando ya gastó algo en este turno (si está lleno no estorba).
+	_aliento_dibujado = _pixeles_aliento()
+	if _aliento_dibujado >= 0:
+		_imagen_barra.fill_rect(Rect2i(0, BARRA.y, BARRA.x, ALIENTO_ALTO), Color(0.04, 0.05, 0.07, 0.9))
+		_imagen_barra.fill_rect(Rect2i(1, BARRA.y, _aliento_dibujado, ALIENTO_ALTO - 1), COLOR_ALIENTO)
 	if lleno > 0:
 		_imagen_barra.fill_rect(Rect2i(1, 1, lleno, BARRA.y - 2), _color)
 		_imagen_barra.fill_rect(Rect2i(1, 1, lleno, 2), _color.lightened(0.35))   # brillo arriba
 	(barra.texture as ImageTexture).update(_imagen_barra)
+
+
+# Cuánto aliento dibujar, en píxeles; -1 si está lleno (no se muestra).
+func _pixeles_aliento() -> int:
+	if insecto.aliento >= Config.ALIENTO or not insecto.vivo:
+		return -1
+	return roundi((BARRA.x - 2) * insecto.aliento / Config.ALIENTO)
 
 
 # Un hilo blanco desde la araña hasta donde se pegó la tela.

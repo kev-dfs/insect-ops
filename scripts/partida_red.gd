@@ -103,6 +103,7 @@ func _paso_anfitrion(delta: float) -> void:
 			if _hace > SIN_NOTICIAS:
 				mando.direccion = Vector2.ZERO
 				mando.subir = 0.0
+				mando.correr = false
 			mando.acciones = _acciones_remotas
 			_acciones_remotas = []
 	_aplicar_cambios(pasos + 1)

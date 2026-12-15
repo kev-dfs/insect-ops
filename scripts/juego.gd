@@ -440,7 +440,7 @@ func _physics_process(delta: float) -> void:
 ## Lo que la persona de esta pantalla quiere hacer en este paso: hacia dónde moverse, hacia dónde
 ## apunta y lo que apretó. Lee teclado y cámara; la simulación (`paso`) no los lee nunca.
 func mando_local(delta: float) -> Dictionary:
-	var mando := {"giro": giro, "inclinacion": inclinacion, "direccion": Vector2.ZERO, "subir": 0.0,
+	var mando := {"giro": giro, "inclinacion": inclinacion, "direccion": Vector2.ZERO, "subir": 0.0, "correr": false,
 		"marca": _marca, "rumbo": _rumbo_aereo, "acciones": _acciones}
 	_acciones = []
 	if partida == null or partida.fase == Partida.Fase.FIN:
@@ -458,11 +458,12 @@ func mando_local(delta: float) -> Dictionary:
 		if yo.gran_salto:
 			y = 1.0 - _tecla(KEY_S)   # salta hacia adelante; S lo frena
 		if yo.volando > 0.0:
-			# Vuela hacia donde mira; con Espacio sube.
+			# Vuela hacia donde mira; con Espacio sube y con Shift baja.
 			mando.direccion = frente_en_suelo() * y * cos(inclinacion) + derecha * x
-			mando.subir = y * sin(inclinacion) + _tecla(KEY_SPACE)
+			mando.subir = y * sin(inclinacion) + _tecla(KEY_SPACE) - _tecla(KEY_SHIFT)
 		else:
 			mando.direccion = (frente_en_suelo() * y + derecha * x).limit_length(1.0)
+			mando.correr = _tecla(KEY_SHIFT) > 0.0
 	if direccion_forzada != Vector2.ZERO and partida.puede_moverse():
 		mando.direccion = direccion_forzada
 	if partida.puede_atacar() and not es_turno_bot():
@@ -484,6 +485,7 @@ func paso(delta: float, mando: Dictionary) -> void:
 	var yo := partida.actual()
 	var direccion := Vector2.ZERO
 	var subir := 0.0
+	var correr := false
 	if es_turno_bot() and bots_quietos:
 		if partida.fase == Partida.Fase.APUNTAR:
 			partida.pasar()
@@ -501,6 +503,7 @@ func paso(delta: float, mando: Dictionary) -> void:
 			accion(a)
 		direccion = mando.direccion
 		subir = mando.subir
+		correr = mando.get("correr", false)
 	for k in insectos.size():
 		var i := insectos[k]
 		if not i.vivo and not i.por_explotar:
@@ -510,7 +513,7 @@ func paso(delta: float, mando: Dictionary) -> void:
 			Sonidos.tocar("salto")
 		var festeja := i == abanderado and conquista != null and conquista.tiempo > Conquista.SUBE
 		var dano := i.avanzar(delta, mapa, direccion if es_activo else Vector2.ZERO,
-			(es_activo and _quiere_saltar) or festeja, subir if es_activo else 0.0)
+			(es_activo and _quiere_saltar) or festeja, subir if es_activo else 0.0, es_activo and correr)
 		# Hacia dónde mira: hacia donde camina, cava o apunta.
 		if Vector2(i.vel.x, i.vel.z).length() > 0.1:
 			i.mirada = Seguimiento.giro_hacia(i.vel)
@@ -2211,7 +2214,7 @@ func _refrescar_pantalla(delta: float) -> void:
 	if viendo_mapa:
 		_ayuda.text = "MAPA COMPLETO\nMouse o A/D/W/S: girar   Rueda: acercar\nM: volver"
 	elif ver_controles or _ayuda_en_este_turno:
-		_ayuda.text = "WASD: caminar   Espacio: saltar   Q: habilidad\n" \
+		_ayuda.text = "WASD: caminar   Shift: correr   Espacio: saltar   Q: habilidad\n" \
 			+ "Clic: disparar   Tab o 1-8: armas   F: sin arma\n" \
 			+ "M: mapa   Enter: pasar   H / J: historial   Esc: pausa\n" \
 			+ "F1: %s   F2 (mantener): ver solo la isla" % ("ocultar" if ver_controles else "fijar esta ayuda")

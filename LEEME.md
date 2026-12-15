@@ -69,7 +69,8 @@ Haz un clic dentro de la ventana para que tome el mouse.
 | Acción | Control |
 |---|---|
 | Caminar | W A S D |
-| Saltar (1 bloque) | Espacio |
+| Correr (2,5 segundos por turno; la barrita celeste bajo la vida es el aliento) | Mantener Shift izquierdo mientras caminas |
+| Saltar (1 bloque) | Espacio. Si saltas corriendo, el salto llega casi al doble de lejos |
 | Mirar y apuntar | Mouse |
 | Elegir arma | **Tab** abre la ventana de armas (clic o tecla para elegir; Tab o Esc la cierra; mantener Tab y soltar también sirve). También 1 a 8 o la rueda del mouse |
 | Atacar sin arma | F y clic izquierdo |
@@ -96,7 +97,7 @@ La vida es con vida base 100; si la cambias, sube o baja en la misma proporción
 
 | Insecto | Vida | Habilidad | Cómo se maneja |
 |---|---|---|---|
-| Libélula | 80 | Vuela 3 segundos | W va hacia donde miras, Espacio sube. No se daña al caer. |
+| Libélula | 80 | Vuela 3 segundos | W va hacia donde miras, Espacio sube y Shift baja. No se daña al caer. |
 | Saltamontes | 100 | Gran salto (6 de alto, 8 de largo) | Salta hacia donde miras; S lo frena, A y D lo desvían. |
 | Hormiga | 100 | Excava un túnel de 2 de alto y hasta 5 bloques (hasta 10 si el cerro es ancho, para salir al otro lado) | Va derecho hacia donde miras; mirando bien abajo, baja. |
 | Escarabajo | 125 | Cierra el caparazón (◆) | Recibe la mitad del daño hasta su próximo turno. |

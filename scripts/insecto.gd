@@ -35,6 +35,8 @@ var veneno := 0              # turnos de veneno que le quedan
 var pegado := false          # en su próximo turno no camina ni salta
 var encandilado := false     # su próximo turno es más corto
 var resultado_habilidad := {}  # lo que hizo su última habilidad, para avisarlo
+var aliento := Config.ALIENTO  # segundos que puede correr en este turno (Shift)
+var corriendo := false       # corre ahora (o saltó corriendo: el salto va más largo)
 var mirada := 0.0             # hacia dónde mira (ángulo); la simulación lo lleva, la vista lo sigue
 var _altura_salida := 0.0  # desde dónde empezó a caer
 
@@ -49,7 +51,7 @@ func _init(t: int, e: int, p: Vector3) -> void:
 
 ## Avanza el tiempo. `direccion` es hacia dónde quiere moverse (en el suelo) y
 ## `subir` solo sirve mientras vuela. Devuelve el daño por caída recibido.
-func avanzar(delta: float, mapa: Mapa, direccion := Vector2.ZERO, saltar := false, subir := 0.0) -> int:
+func avanzar(delta: float, mapa: Mapa, direccion := Vector2.ZERO, saltar := false, subir := 0.0, correr := false) -> int:
 	if not vivo and not por_explotar:
 		return 0
 	if not tunel.is_empty():
@@ -68,7 +70,9 @@ func avanzar(delta: float, mapa: Mapa, direccion := Vector2.ZERO, saltar := fals
 		vel = Vector3(direccion.x, clampf(subir, -1.0, 1.0), direccion.y).limit_length(1.0) * Config.VUELO_VEL
 	else:
 		if not empujado:
-			var d := direccion.limit_length(1.0) * (Config.GRAN_SALTO_AVANCE if gran_salto else Config.VEL_CAMINAR)
+			_correr(delta, direccion, correr)
+			var d := direccion.limit_length(1.0) * (Config.GRAN_SALTO_AVANCE if gran_salto else Config.VEL_CAMINAR) \
+				* (Config.CORRER if corriendo else 1.0)
 			if en_suelo and pisa(mapa, Mapa.HIELO):
 				# En el hielo cuesta partir y cuesta frenar.
 				vel.x = move_toward(vel.x, d.x, Config.HIELO_FRENO * delta)
@@ -94,6 +98,7 @@ func avanzar(delta: float, mapa: Mapa, direccion := Vector2.ZERO, saltar := fals
 	var dano := 0
 	if en_suelo:
 		if not estaba_en_suelo:
+			corriendo = correr and aliento > 0.0
 			empujado = false
 			if gran_salto:
 				gran_salto = false
@@ -114,6 +119,16 @@ func avanzar(delta: float, mapa: Mapa, direccion := Vector2.ZERO, saltar := fals
 
 
 ## ¿Alguno de los bloques bajo sus patas es de ese material?
+
+# Shift: en el suelo, corre mientras le quede aliento. En el aire sigue como saltó: si saltó
+# corriendo, el salto va más largo (sin gastar aliento).
+func _correr(delta: float, direccion: Vector2, correr: bool) -> void:
+	if not en_suelo:
+		return
+	corriendo = correr and aliento > 0.0 and direccion.length() > 0.1 and not gran_salto and not pegado
+	if corriendo:
+		aliento = maxf(aliento - delta, 0.0)
+
 func pisa(mapa: Mapa, material: int) -> bool:
 	return _toca(mapa, pos + Vector3.DOWN * 0.03, material)
 

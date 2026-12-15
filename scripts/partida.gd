@@ -191,6 +191,7 @@ func _tomar(indice: int) -> void:
 	activo = indice
 	_ultimo[actual().equipo] = indice
 	actual().caparazon = false   # dura hasta su próximo turno
+	actual().aliento = Config.ALIENTO
 	habilidad_usada = false
 	escopetazos = 0
 	tiempo = Config.TURNO_SEGUNDOS

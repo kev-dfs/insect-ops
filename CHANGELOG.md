@@ -13,6 +13,11 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
   - Son del PC; los bots no ganan trofeos.
 - **Votación del mapa en la Sala en línea:** cada persona toca el mapa que quiere y los bots también votan. Gana el más votado; si empatan, uno de ellos al azar. Al pasar el mouse se ve quién votó qué.
 - **En línea, si alguien se desconecta, un bot juega su equipo** desde ese momento (también si era su turno), igual en todos los computadores. Sale un aviso y queda en el historial.
+- **Correr con Shift:**
+  - Manteniendo Shift izquierdo, el insecto corre casi al doble de rápido mientras le quede aliento (2,5 segundos por turno). El aliento se ve como una barrita celeste bajo la vida.
+  - Si saltas corriendo, el salto llega casi al doble de lejos (2,5 bloques en vez de 1,4).
+  - Volando, Shift baja (Espacio sube).
+
 ### Cambiado
 
 - **Historia: los bots van por el hormiguero (y el refugio).**
