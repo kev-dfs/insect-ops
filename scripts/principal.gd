@@ -16,6 +16,7 @@ const Chat = preload("res://scripts/chat.gd")
 const Trofeos = preload("res://scripts/trofeos.gd")
 const TrofeosPartida = preload("res://scripts/trofeos_partida.gd")
 const TrofeoAviso = preload("res://scripts/trofeo_aviso.gd")
+const Reacciones = preload("res://scripts/reacciones.gd")
 const Tutorial = preload("res://scripts/tutorial.gd")
 const Historia = preload("res://scripts/historia.gd")
 const Mision = preload("res://scripts/mision.gd")
@@ -146,6 +147,7 @@ func jugar(opciones: Dictionary) -> void:
 		juego.add_child(Tutorial.new(juego))
 	else:
 		juego.add_child(TrofeosPartida.new(juego))
+	juego.add_child(Reacciones.new(juego))   # globos, gritos y caras
 	if mision != "":
 		var m := Mision.new(juego, mision)
 		# Diferido: el botón que lo pide es parte de la partida que se va a borrar.

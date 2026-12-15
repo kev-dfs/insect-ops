@@ -147,6 +147,18 @@ const DIBUJOS := {
 		"", "..g......g..", "...g....g...", "....g..g....", ".....gg.....", ".....gg.....",
 		"....g..g....", "...g....g...", "..g......g..",
 	],
+	"cara_enojada": [
+		"...kkkkkk...", "..krrrrrrk..", ".krrrrrrrrk.", "krkkrrrrkkrk", "krrkwrrwkrrk", "krrrkrrkrrrk",
+		"krrrrrrrrrrk", "krrrkkkkrrrk", ".krkrrrrkrk.", "..krrrrrrk..", "...kkkkkk...",
+	],
+	"cara_risa": [
+		"...kkkkkk...", "..kyyyyyyk..", ".kyyyyyyyyk.", "kyykyyyykyyk", "kykykyykykyk", "kyyyyyyyyyyk",
+		"kykkkkkkkkyk", "kykwwwwwwkyk", ".kykrrrrkyk.", "..kykkkkyk..", "...kkkkkk...",
+	],
+	"pensando": [
+		"..wwwwwwww..", ".wwwwwwwwww.", "wwwwwwwwwwww", "wwkwwkwwkwww", "wwwwwwwwwwww", ".wwwwwwwwww.",
+		"..wwwwwwww..", "...ww.......", "....ww......", "......w.....", ".......w....",
+	],
 	"trofeo": [
 		"..yyyyyyyy..", "yyywyyyyyyyy", "y.ywyyyyyy.y", "y.ywyyyyyy.y", ".yyyyyyyyyy.", "...yyyyyy...",
 		"....oyyo....", ".....oo.....", ".....oo.....", "...kyyyyk...", "..kkkkkkkk..",

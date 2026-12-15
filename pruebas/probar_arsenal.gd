@@ -33,6 +33,7 @@ func _correr() -> void:
 	_danos()
 	await _en_partida()
 	await _selector()
+	await _gastan_todas()
 	_bot()
 	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
 	quit(1 if fallas > 0 else 0)
@@ -276,6 +277,25 @@ func _danos() -> void:
 	for k in Config.USOS_NORMALES.size():
 		revisar(Config.ARMAS_ACTIVAS.size() == Config.USOS_NORMALES.size() and Armas.NOMBRES.size() == Config.USOS_NORMALES.size()
 			and Iconos.DE_ARMA.size() == Config.USOS_NORMALES.size(), "%s: nombre, ícono y usos" % Armas.NOMBRES[k])
+
+
+# Toda arma gasta un uso al atacar, también la bazuca y la metralleta (si se les puso límite).
+func _gastan_todas() -> void:
+	print("Toda arma gasta su uso")
+	Config.ARMAS_USOS = [1, 1, 3, 4, 4, 2, 2, 1, 3, 2]
+	for cual in [Armas.Arma.BAZUCA, Armas.Arma.METRALLETA]:
+		var juego := _plana()
+		juego._elegir_arma(cual)
+		juego.punto_mira = juego.insectos[1].pos
+		if cual == Armas.Arma.BAZUCA:
+			juego.carga = 0.5
+			juego._soltar_bazuca()
+		else:
+			juego._apretar_disparo()
+		revisar(juego.partida.quedan(cual) == 0, "%s con 1 uso: al dispararla queda en 0" % Armas.NOMBRES[cual])
+		juego.queue_free()
+		await process_frame
+	Config.ARMAS_USOS = Config.USOS_NORMALES.duplicate()
 
 
 func _plana() -> Juego:

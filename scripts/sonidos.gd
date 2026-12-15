@@ -99,6 +99,14 @@ static func musica(nombre: String) -> void:
 		yo._cambiar_tema()
 
 
+## Los últimos segundos del turno: la música sube un poco de tono y de ritmo.
+static func apurar(si: bool) -> void:
+	if yo == null or not is_instance_valid(yo):
+		return
+	for p: AudioStreamPlayer in yo._musica:
+		p.pitch_scale = 1.12 if si else 1.0
+
+
 func _cambiar_tema() -> void:
 	if tema == "" or not _temas.has(tema):
 		return   # se apaga solo en _process; si aún no está listo, sonará apenas se arme
@@ -194,7 +202,35 @@ static func crear_todos() -> Dictionary:
 		"fin": _notas([523.0, 659.0, 784.0, 1047.0], 0.17, 0.35),
 		"logro": _notas([784.0, 1175.0], 0.09, 0.32),   # una tarea cumplida (tutorial)
 		"clic": _crear(azar, 0.05, 0.30, 880.0, 660.0, 0.0, 1.0),
+		# Los últimos segundos del turno: un tic por segundo, y los 3 últimos más agudos.
+		"tic": _notas([1250.0], 0.05, 0.28),
+		"tac": _notas([1660.0], 0.06, 0.34),
+		# Reacciones (reacciones.gd).
+		"coro": _coro([440.0, 554.4, 659.3, 880.0], 1.5, 0.30),   # "¡Aleluya!" de la granada
+		"sirena": _crear(azar, 1.20, 0.22, 600.0, 900.0, 0.0, 1.0, true),
+		"enojo": _crear(azar, 0.22, 0.30, 150.0, 110.0, 0.10, 0.5, true),
+		"risa": _notas([880.0, 740.0, 880.0, 740.0], 0.06, 0.22),
+		"mmm": _coro([196.0], 0.6, 0.20),
 	}
+
+
+## Un acorde sostenido con vibrato y algo de armónicos, que entra suave: suena a coro ("aaah").
+static func _coro(tonos: Array, segundos: float, fuerza: float) -> AudioStreamWAV:
+	var n := int(segundos * FRECUENCIA)
+	var datos := PackedByteArray()
+	datos.resize(n * 2)
+	for k in n:
+		var t := k / float(n)
+		var s := k / float(FRECUENCIA)
+		var v := 0.0
+		for f: float in tonos:
+			var vibrato := 1.0 + 0.012 * sin(TAU * 5.5 * s)
+			var fase := TAU * f * vibrato * s
+			v += sin(fase) + 0.45 * sin(2.0 * fase) + 0.2 * sin(3.0 * fase)
+		v /= tonos.size() * 1.65
+		var sobre := minf(1.0, t / 0.18) * minf(1.0, (1.0 - t) / 0.35)
+		datos.encode_s16(k * 2, int(clampf(v * sobre * fuerza * 2.0, -1.0, 1.0) * 32000.0))
+	return _wav(datos)
 
 
 static func _crear(azar: RandomNumberGenerator, segundos: float, fuerza: float, desde: float,

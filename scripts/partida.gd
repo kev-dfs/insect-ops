@@ -70,6 +70,15 @@ func quedan(arma: int, equipo := -1) -> int:
 	return maxi(Config.ARMAS_USOS[arma] - _gastadas.get([e, arma], 0), 0)
 
 
+## Empieza el ataque con esa arma y gasta un uso. Es el único camino para atacar con un arma,
+## para la persona y para el bot (así ninguna se olvida de gastar). False si no se puede atacar.
+func atacar_con(arma: int) -> bool:
+	if not atacar():
+		return false
+	gastar(arma)
+	return true
+
+
 func gastar(arma: int) -> void:
 	var clave := [actual().equipo, arma]
 	_gastadas[clave] = _gastadas.get(clave, 0) + 1

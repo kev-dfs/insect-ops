@@ -58,7 +58,7 @@ func _opciones_raras() -> void:
 	o = Menu.por_defecto()
 	o.usos = [-1, 0, 3]
 	revisar(Principal.validar(o).usos == Config.USOS_NORMALES, "una cantidad de armas que no sirve vuelve a la normal")
-	o.usos = [5, -1, -1, -1, -1, -1, -1, -1]
+	o.usos = [5, -1, -1, -1, -1, -1, -1, -1, 3, 2]
 	revisar(Principal.validar(o).usos == o.usos, "cantidades bien elegidas se mantienen")
 
 
@@ -90,8 +90,8 @@ func _jugar() -> void:
 	# Solo ataque aéreo, infinito.
 	p = Principal.new()
 	o = Menu.por_defecto()
-	o.armas = [false, false, false, false, false, false, false, true]
-	o.usos = [-1, -1, -1, -1, -1, -1, -1, -1]
+	o.armas = [false, false, false, false, false, false, false, true, false, false]
+	o.usos = [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1]
 	p.jugar(o)
 	p.free()
 	var a := Insecto.new(0, 0, Vector3.ZERO)
@@ -103,7 +103,7 @@ func _jugar() -> void:
 		"solo ataque aéreo e infinito: se puede usar siempre y las demás no están")
 	p = Principal.new()
 	o = Menu.por_defecto()
-	o.usos = [2, -1, 3, 4, 4, 2, 2, 1]
+	o.usos = [2, -1, 3, 4, 4, 2, 2, 1, 3, 2]
 	p.jugar(o)
 	p.free()
 	partida = Partida.new([a, Insecto.new(0, 1, Vector3.ZERO)])

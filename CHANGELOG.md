@@ -17,6 +17,11 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
   - Manteniendo Shift izquierdo, el insecto corre casi al doble de rápido mientras le quede aliento (2,5 segundos por turno). El aliento se ve como una barrita celeste bajo la vida.
   - Si saltas corriendo, el salto llega casi al doble de lejos (2,5 bloques en vez de 1,4).
   - Volando, Shift baja (Espacio sube).
+- **Más vida en la partida:**
+  - **Últimos 5 segundos del turno:** suena un tic por segundo (más agudo en los 3 últimos), el reloj se pone rojo y late, y la música se apura.
+  - **Gritos al atacar:** "¡Fuego!", "¡Aleluya!" con coro (granada), "¡Cúbranse!" con sirena (aéreo), "¡Jonrón!" (ramazo) y uno por cada arma.
+  - **Caras:** el que recibe daño pone cara de enojo y los compañeros del que atacó se ríen.
+  - **Nube de "mmm…"** si te quedas 5 segundos quieto pensando; los bots la muestran mientras calculan.
 - **Dos armas nuevas:**
   - **Espina (9):** un tiro recto y certero de 35 hasta 40 bloques. No explota: hay que ver al rival.
   - **Ramazo (0):** un palo al rival pegado a ti. Quita 15, pero lo lanza lejos.
@@ -29,6 +34,10 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 - **Historia: los bots van por el hormiguero (y el refugio).**
   - Cada tiro suma el daño a tus insectos y los bloques que rompe.
   - Eligen lo que más rinde: si tienes un insecto débil a tiro, van por él; si no, le disparan al hormiguero.
+
+### Arreglado
+
+- La bazuca y la metralleta no gastaban usos. Antes no se notaba (eran sin límite), pero con "Cantidad de cada arma" una bazuca de 2 usos habría quedado infinita. Ahora toda arma gasta por el mismo camino, para personas y bots.
 
 ## [0.11.0] - 2026-12-15
 

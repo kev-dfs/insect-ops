@@ -121,6 +121,8 @@ static var ayuda_vista := false        # la ayuda completa sale sola una vez: en
 var _ayuda_en_este_turno := false     # ...y es este (en la historia y el tutorial no: ya enseñan ellos)
 var _turno := Label.new()
 var _reloj := Label.new()
+const ULTIMOS_SEGUNDOS := 5
+var _ultimo_tic := -1
 var _final := Label.new()
 var _radar: Radar
 var _marcador := Marcador.new()
@@ -542,9 +544,7 @@ func paso(delta: float, mando: Dictionary) -> void:
 	_impacto = maxf(_impacto - delta, 0.0)
 	_suceso = maxf(_suceso - delta, 0.0)
 	var fase_antes := partida.fase
-	partida.avanzar(delta, proyectil != null or rafaga != null or not chorro.is_empty() or _impacto > 0.0 or _suceso > 0.0
-		or granada != null or not aereo.is_empty() or _segundo_tiro >= 0.0
-		or not _muertes.is_empty() or _tnt_cayendo or not mapa.detonadas.is_empty())
+	partida.avanzar(delta, _algo_pasa())
 	if not partida.puede_atacar():
 		carga = -1.0
 	if fase_antes == Partida.Fase.APUNTAR and partida.fase == Partida.Fase.RESOLVER and partida.tiempo <= 0.0:
@@ -577,19 +577,18 @@ func _jugar_bot(delta: float) -> Dictionary:
 		_usar_habilidad()
 	if orden.get("saltar", false):
 		_quiere_saltar = true
-	if orden.has("metralleta") and partida.atacar():
+	if orden.has("metralleta") and partida.atacar_con(Armas.Arma.METRALLETA):
 		arma = Armas.Arma.METRALLETA
 		giro = Seguimiento.giro_hacia(orden.metralleta - _boca())
 		_objetivo_bot = orden.metralleta
 		rafaga = Armas.Rafaga.new()
-	elif orden.has("bazuca") and partida.atacar():
+	elif orden.has("bazuca") and partida.atacar_con(Armas.Arma.BAZUCA):
 		arma = Armas.Arma.BAZUCA
 		giro = orden.giro
 		_lanzar(orden.bazuca)
-	elif orden.has("granada") and partida.atacar():
+	elif orden.has("granada") and partida.atacar_con(Armas.Arma.GRANADA):
 		arma = Armas.Arma.GRANADA
 		giro = orden.giro
-		partida.gastar(arma)
 		_lanzar_granada(orden.granada)
 	elif orden.has("escopeta") and partida.puede_atacar():
 		arma = Armas.Arma.ESCOPETA
@@ -597,31 +596,27 @@ func _jugar_bot(delta: float) -> Dictionary:
 		_objetivo_bot = orden.escopeta
 		_tirar_escopeta(_objetivo_bot)
 		_segundo_tiro = 0.7
-	elif orden.has("llamas") and partida.atacar():
+	elif orden.has("llamas") and partida.atacar_con(Armas.Arma.LANZALLAMAS):
 		arma = Armas.Arma.LANZALLAMAS
 		giro = Seguimiento.giro_hacia(orden.llamas - _boca())
-		partida.gastar(arma)
 		_objetivo_bot = orden.llamas
 		_lanzar_llamas(orden.llamas - _boca())
-	elif orden.has("aereo") and partida.atacar():
+	elif orden.has("aereo") and partida.atacar_con(Armas.Arma.AEREO):
 		arma = Armas.Arma.AEREO
-		partida.gastar(arma)
 		_pedir_aereo(orden.aereo, orden.rumbo)
 	elif orden.has("cuerpo") and partida.atacar():
 		arma = Armas.Arma.CUERPO
 		giro = Seguimiento.giro_hacia(orden.cuerpo.pos - partida.actual().pos)
 		_golpear(orden.cuerpo)
-	elif orden.has("mina") and partida.atacar():
+	elif orden.has("mina") and partida.atacar_con(Armas.Arma.MINA):
 		arma = Armas.Arma.MINA
 		giro = Seguimiento.giro_hacia(Vector3(orden.mina) + Vector3.ONE * 0.5 - _boca())
-		partida.gastar(arma)
 		_dejar_mina(orden.mina)
 		var sitio := Vector3(orden.mina) + Vector3.ONE * 0.5
 		_quedarse_mirando(sitio, sitio + Vector3(5.0, 6.0, 5.0), 1.6)
-	elif orden.has("tnt") and partida.atacar():
+	elif orden.has("tnt") and partida.atacar_con(Armas.Arma.TNT):
 		arma = Armas.Arma.TNT
 		giro = Seguimiento.giro_hacia(Vector3(orden.tnt) + Vector3.ONE * 0.5 - _boca())
-		partida.gastar(arma)
 		_dejar_tnt(orden.tnt)
 		var punto := Vector3(orden.tnt) + Vector3.ONE * 0.5
 		_quedarse_mirando(punto, punto + Vector3(5.0, 6.0, 5.0), 1.6)
@@ -746,10 +741,16 @@ func _avanzar_muertes(delta: float) -> void:
 		return
 
 
-## ¿Sigue en curso algún ataque (cohete, ráfaga, llamas, granada, bombas del avión)?
+## ¿Sigue en curso algún ataque? El disparo en el aire, el segundo escopetazo por venir o el
+## golpe recién dado (la cámara lo muestra).
 func _atacando() -> bool:
-	return proyectil != null or rafaga != null or not chorro.is_empty() or granada != null \
-		or not aereo.is_empty() or _segundo_tiro >= 0.0 or _impacto > 0.0
+	return _ocupado() or _segundo_tiro >= 0.0 or _impacto > 0.0
+
+
+## ¿Pasa algo que el turno tiene que esperar? Un ataque, una TNT o mina por estallar, alguien
+## volando hacia su explosión o un suceso que la cámara está mostrando.
+func _algo_pasa() -> bool:
+	return _atacando() or _suceso > 0.0 or not _muertes.is_empty() or _tnt_cayendo or not mapa.detonadas.is_empty()
 
 
 func _caer_tnt(delta: float) -> void:
@@ -1273,6 +1274,8 @@ func _rotar_arma(sentido: int) -> void:
 			return
 
 
+## ¿Hay un disparo en el aire (cohete, ráfaga, granada, bombas del avión o llamas)? Mientras, no
+## se puede disparar otro. Es la base de `_atacando` y `_algo_pasa`.
 func _ocupado() -> bool:
 	return proyectil != null or rafaga != null or granada != null or not aereo.is_empty() or not chorro.is_empty()
 
@@ -1284,45 +1287,56 @@ func _apretar_disparo() -> void:
 		Armas.Arma.BAZUCA, Armas.Arma.GRANADA:
 			carga = 0.0
 		Armas.Arma.METRALLETA:
-			if partida.atacar():
+			if partida.atacar_con(arma):
 				rafaga = Armas.Rafaga.new()
 		Armas.Arma.TNT:
 			var celda: Variant = _lugar_tnt()
 			if celda == null:
 				_avisar("Ahí no se puede dejar la TNT")
-			elif partida.atacar():
-				partida.gastar(arma)
+			elif partida.atacar_con(arma):
 				_dejar_tnt(celda)
 		Armas.Arma.MINA:
 			var celda: Variant = _lugar_tnt()
 			if celda == null or mapa.minas.has(celda):
 				_avisar("Ahí no se puede dejar la mina")
-			elif partida.atacar():
-				partida.gastar(arma)
+			elif partida.atacar_con(arma):
 				_dejar_mina(celda)
 		Armas.Arma.ESCOPETA:
 			_tirar_escopeta(punto_mira)
 		Armas.Arma.LANZALLAMAS:
 			var hacia := punto_mira - _boca()
-			if partida.atacar():
-				partida.gastar(arma)
+			if partida.atacar_con(arma):
 				_lanzar_llamas(hacia)
 		Armas.Arma.AEREO:
-			if partida.atacar():
-				partida.gastar(arma)
+			if partida.atacar_con(arma):
 				_pedir_aereo(_marca, Vector2(-sin(_rumbo_aereo), -cos(_rumbo_aereo)))
 		Armas.Arma.ESPINA:
-			if partida.atacar():
-				partida.gastar(arma)
+			if partida.atacar_con(arma):
 				_tirar_espina(punto_mira)
 		Armas.Arma.CUERPO, Armas.Arma.RAMAZO:
 			var victima := Armas.objetivo_cuerpo(insectos, partida.actual(), frente_en_suelo())
 			if victima == null:
 				_avisar("No hay ningún rival pegado a ti")
-			elif partida.atacar():
-				if arma == Armas.Arma.RAMAZO:
-					partida.gastar(arma)
+			elif partida.atacar_con(arma):
 				_golpear(victima, arma == Armas.Arma.RAMAZO)
+
+
+# Los últimos segundos del turno: tic por segundo (los 3 últimos, más agudo), el número en rojo
+# que late y la música un poco más rápida.
+func _apuro(fin: bool) -> void:
+	var segundos := ceili(partida.tiempo)
+	var apurado := not fin and partida.fase == Partida.Fase.APUNTAR and segundos <= ULTIMOS_SEGUNDOS \
+		and not presentando() and partida.tiempo > 0.0
+	if apurado and segundos != _ultimo_tic:
+		_ultimo_tic = segundos
+		Sonidos.tocar("tac" if segundos <= 3 else "tic")
+	if not apurado:
+		_ultimo_tic = -1
+	Sonidos.apurar(apurado)
+	var latido := partida.tiempo - floorf(partida.tiempo) if apurado else 0.0
+	_reloj.pivot_offset = _reloj.size / 2.0
+	_reloj.scale = Vector2.ONE * (1.0 + 0.3 * latido * latido)
+	_reloj.add_theme_color_override("font_color", Color(1.0, 0.3, 0.25) if apurado else Color.WHITE)
 
 
 # La espina: un solo tiro recto que termina el ataque.
@@ -1717,10 +1731,9 @@ func _velocidad_granada(cuanta_carga: float) -> Vector3:
 func _soltar_bazuca() -> void:
 	var potencia := carga
 	carga = -1.0
-	if not partida.atacar():
+	if not partida.atacar_con(arma):
 		return
 	if arma == Armas.Arma.GRANADA:
-		partida.gastar(arma)
 		_lanzar_granada(_velocidad_granada(potencia))
 	else:
 		_lanzar(_velocidad_tiro(potencia))
@@ -2216,6 +2229,7 @@ func _refrescar_pantalla(delta: float) -> void:
 		Partida.Fase.RETIRADA: _reloj.text = "" if es_turno_bot() else "¡Escóndete! %d  (Enter: listo)" % ceili(partida.retirada)
 		Partida.Fase.CAMBIO: _reloj.text = "Prepárate…"
 		_: _reloj.text = ""
+	_apuro(fin)
 	_turno.visible = not fin
 	_reloj.visible = not fin
 

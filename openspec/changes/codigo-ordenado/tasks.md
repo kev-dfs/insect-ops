@@ -15,8 +15,9 @@
 
 ## 3. Por etapas
 
-- [ ] 3.1 Un solo "hay un ataque en curso"
+- [x] 3.1 Un solo "hay un ataque en curso": `_ocupado` → `_atacando` → `_algo_pasa`, cada uno sobre el anterior
 - [ ] 3.2 Persona y bot disparan por el mismo camino (`_ejecutar(orden)`)
+  - [x] 3.2a Atacar y gastar el uso en una sola función, `Partida.atacar_con(arma)`, para persona y bot (antes cada arma lo hacía a mano y la bazuca y la metralleta no gastaban)
 - [ ] 3.3 Estado de cada arma en su objeto y acumulador de daño común
 - [ ] 3.4 Reglas que devuelven eventos; una función que los muestra
 - [ ] 3.5 Reglas de la partida en un objeto, no en variables globales
