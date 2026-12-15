@@ -130,6 +130,7 @@ func jugar(opciones: Dictionary) -> void:
 			juego.tipos_elegidos.append(equipo[k])
 	juego.salir_al_menu.connect(mostrar_menu)
 	juego.bots_quietos = tutorial
+	juego.presentacion = not tutorial and mision == ""   # paneo y equipos al empezar
 	if mision != "":
 		juego.equipo_inicial = 0   # en la historia partes tú
 	add_child(juego)

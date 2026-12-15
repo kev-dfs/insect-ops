@@ -4,6 +4,14 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Agregado
+
+- **Presentación al empezar:** la cámara pasa volando sobre la isla mientras un panel muestra el mapa y los jugadores en el orden de los turnos (J1 parte), si son persona o bot y con qué insectos juegan. Termina detrás del que parte. Cualquier tecla la salta (en línea no, para partir todos a la vez). No sale en el tutorial ni en la historia.
+
+### Cambiado
+
+- **Marcador:** los jugadores van en el orden de los turnos, con J1, J2, J3…, y los bots dicen "bot".
+
 ## [0.10.1] - 2026-12-14
 
 ### Arreglado

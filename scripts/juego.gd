@@ -26,6 +26,8 @@ const Registro = preload("res://scripts/registro.gd")
 const RegistroVista = preload("res://scripts/registro_vista.gd")
 const Ajustes = preload("res://scripts/ajustes.gd")
 const Estilo = preload("res://scripts/estilo.gd")
+const Presentacion = preload("res://scripts/presentacion.gd")
+const PRESENTACION := 6.5         # segundos del paneo inicial
 const Bitacora = preload("res://scripts/bitacora.gd")
 const SelectorArmas = preload("res://scripts/selector_armas.gd")
 const FichaTurno = preload("res://scripts/ficha_turno.gd")
@@ -79,6 +81,11 @@ var red: Node = null
 var _acciones: Array = []
 var semilla := -1             # la de la partida; -1: al azar
 var bots_quietos := false            # tutorial: los bots son muñecos que pasan su turno
+var presentacion := false            # paneo y equipos al empezar (no en el tutorial, la historia ni las pruebas)
+var parte := 0                       # el equipo que partió (J1 en el marcador)
+var _intro := 0.0                    # lo que le queda a la presentación (solo se ve)
+var _intro_vista: Presentacion
+var _giro_intro := 0.0
 var mision: Node = null              # modo historia: la misión en curso (mision.gd), que tiene su propio panel final
 var direccion_forzada := Vector2.ZERO   # camina sola hacia acá (pruebas y tutorial)
 var _pausa: Control
@@ -243,19 +250,75 @@ func nueva_partida(semilla: int, tipos: Array = []) -> void:
 		add_child(v)
 		vistas.append(v)
 	_radar.insectos = insectos
-	_marcador.preparar(insectos)
 	registro.preparar(insectos)
 	historial.jugadores = equipos_bot.size()
 	historial.filtro = "todo"
 	reloj_partida = 0.0
 	_aviso_agua = false
 	partida = Partida.new(insectos)
-	var parte := equipo_inicial if equipo_inicial >= 0 else azar.randi_range(0, equipos_bot.size() - 1)
+	parte = equipo_inicial if equipo_inicial >= 0 else azar.randi_range(0, equipos_bot.size() - 1)
 	partida.empezar(parte)
+	_marcador.preparar(insectos, equipos_bot, parte)
+	_empezar_presentacion()
 	registro.anotar(0.0, "Sorteo: parte %s" % registro.equipo(parte))
 	_avisar("Sorteo: parte %s" % Config.NOMBRES_EQUIPO[parte])
 	activo = -1
 	_seguir_turno()
+
+
+## El paneo sobre la isla con los equipos. La partida espera en "Prepárate…" lo mismo en todos los
+## computadores; lo que se ve (cámara y panel) es de cada uno, y en una partida local se puede saltar.
+func _empezar_presentacion() -> void:
+	if _intro_vista != null:
+		_intro_vista.queue_free()
+		_intro_vista = null
+	_intro = 0.0
+	if not presentacion:
+		return
+	partida.esperar(PRESENTACION)
+	_intro = PRESENTACION
+	var tipos: Array = []
+	for i: Insecto in insectos:
+		while tipos.size() <= i.equipo:
+			tipos.append([])
+		tipos[i.equipo].append(i.tipo)
+	var orden := Array(range(equipos_bot.size())).map(func(k: int) -> int: return (parte + k) % equipos_bot.size())
+	_intro_vista = Presentacion.new(Config.NOMBRES_MAPA[mapa.estilo], orden, equipos_bot,
+		range(equipos_bot.size()).map(func(e: int) -> int: return _nivel_de(e)), tipos, red == null)
+	add_child(_intro_vista)
+	# Termina detrás del primero que juega: parte del lado contrario y da casi media vuelta.
+	_giro_intro = insectos[partida.activo].mirada + PI - 1.9
+
+
+func presentando() -> bool:
+	return _intro > 0.0
+
+
+## Corta la presentación (una tecla o clic, solo en una partida local).
+func saltar_presentacion() -> void:
+	if _intro <= 0.0 or red != null:
+		return
+	_intro = 0.0
+	partida._pausa = minf(partida._pausa, 0.3)
+	_intro_vista.mostrar(0.0, PRESENTACION)
+
+
+# Vuela alrededor de la isla, alto, y al final baja detrás del insecto que parte.
+func _camara_intro(delta: float) -> void:
+	_intro = maxf(_intro - delta, 0.0)
+	_intro_vista.mostrar(_intro, PRESENTACION)
+	var t := 1.0 - _intro / PRESENTACION
+	var centro := Vector3(Config.ANCHO / 2.0, 2.0, Config.ANCHO / 2.0)
+	var angulo := _giro_intro + t * 1.9
+	var lejos := Config.ANCHO * lerpf(0.95, 0.7, t)
+	var vuelo := centro + Vector3(sin(angulo) * lejos, Config.ANCHO * lerpf(0.55, 0.35, t), cos(angulo) * lejos)
+	var toma := _elegir_toma()
+	var baja := smoothstep(0.7, 1.0, t)
+	camara.position = vuelo.lerp(toma.posicion, baja)
+	# Mira un poco a la izquierda de la isla: así queda a la derecha, sin el panel encima.
+	var izquierda := Vector3(-cos(angulo), 0.0, sin(angulo))
+	_mirada = (centro + izquierda * Config.ANCHO * 0.32).lerp(toma.mirar, baja)
+	camara.look_at(_mirada)
 
 
 # Cuando cambia el turno, la cámara pasa al insecto que juega.
@@ -818,6 +881,9 @@ func _camara_conquista(delta: float) -> void:
 
 
 func _mover_camara(delta: float) -> void:
+	if _intro > 0.0:
+		_camara_intro(delta)
+		return
 	if conquista != null and not viendo_mapa:
 		_camara_conquista(delta)
 		return
@@ -932,6 +998,11 @@ func _unhandled_input(evento: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if evento is InputEventKey and _escribiendo():
+		return
+	if presentando() and evento.is_pressed() and (evento is InputEventKey or evento is InputEventMouseButton):
+		if red == null:
+			saltar_presentacion()
+			get_viewport().set_input_as_handled()
 		return
 	if evento is InputEventKey and evento.physical_keycode == KEY_F2 and not evento.echo:
 		solo_isla = evento.pressed
@@ -2043,7 +2114,7 @@ func _centrar(texto: Label, tamano: int) -> void:
 
 # El arma elegida abajo y, si está abierto, el selector.
 func _dibujar_barra_armas(fin: bool) -> void:
-	var ver := not fin and not es_turno_bot() and not capturando_selector_prohibido()
+	var ver := not fin and not es_turno_bot() and not capturando_selector_prohibido() and not presentando()
 	if not ver:
 		selector.cerrar()
 		selector.mostrar_indicador(false)
@@ -2073,7 +2144,8 @@ func _refrescar_pantalla(delta: float) -> void:
 	_reloj_aviso -= delta
 	_aviso.visible = _reloj_aviso > 0.0
 	var fin := partida.fase == Partida.Fase.FIN
-	_mira.visible = not fin and not viendo_mapa and not es_turno_bot() and not apuntando_aereo() and aereo.is_empty()
+	_mira.visible = not fin and not viendo_mapa and not es_turno_bot() and not apuntando_aereo() and aereo.is_empty() \
+		and not presentando()
 	_dibujar_barra_armas(fin)
 	# La mira se apaga cuando la metralleta no alcanza.
 	var lejos: bool = _mira.visible and arma == Armas.Arma.METRALLETA \
@@ -2114,7 +2186,7 @@ func _refrescar_pantalla(delta: float) -> void:
 		_final.add_theme_color_override("font_color",
 			Color.WHITE if empate else Config.COLORES_EQUIPO[partida.resultado])
 
-	_ayuda.visible = not fin
+	_ayuda.visible = not fin and not presentando()   # en el paneo, la pantalla limpia
 	if viendo_mapa:
 		_ayuda.text = "MAPA COMPLETO\nMouse o A/D/W/S: girar   Rueda: acercar\nM: volver"
 	elif ver_controles or _ayuda_en_este_turno:
@@ -2152,7 +2224,7 @@ func _ordenar_recuadros(delta: float, fin: bool) -> void:
 	_momento_pantalla = maxf(_momento_pantalla - delta, 0.0)
 	var ver := not fin and (not Ajustes.limpia() or _momento_pantalla > 0.0 or viendo_mapa)
 	_marcador.visible = ver
-	ficha.visible = ver
+	ficha.visible = ver and not presentando()
 	_radar.visible = ver
 	# Lo que no hay que tapar: el insecto que juega y la mira.
 	var cuidar: Array[Vector2] = [get_viewport().get_visible_rect().size / 2.0]

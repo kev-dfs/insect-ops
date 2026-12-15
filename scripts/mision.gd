@@ -126,7 +126,7 @@ func _preparar_equipos() -> void:
 			i.vida = maxi(1, roundi(i.vida * porcentaje / 100.0))
 		else:
 			i.vida += Historia.vida_extra(progreso, i.tipo)
-	juego._marcador.preparar(juego.insectos)   # las barras, con la vida nueva como máximo
+	juego._marcador.preparar(juego.insectos, juego.equipos_bot, juego.parte)   # las barras, con la vida nueva como máximo
 
 
 # Los rivales parten cerca del agua (para las misiones de botarlos al mar), separados entre sí
@@ -157,7 +157,7 @@ func _preparar_jefe(d: Dictionary) -> void:
 	jefe = rivales()[0]
 	jefe.vida = d.vida
 	var k: int = juego.insectos.find(jefe)
-	juego._marcador.preparar(juego.insectos)
+	juego._marcador.preparar(juego.insectos, juego.equipos_bot, juego.parte)
 	var vista: Node3D = juego.vistas[k]
 	vista.scale = Vector3.ONE * d.get("escala", 1.5)
 	var rotulo := _rotulo(d.nombre.to_upper(), Color(1.0, 0.55, 0.3))

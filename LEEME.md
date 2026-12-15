@@ -167,9 +167,19 @@ La bala es la unidad de daño a los bloques. Un bazucazo vale 25 balas en el cen
 - En cada cambio de turno el fuego pasa a la madera pegada y lo que ardía desaparece.
 - Quita 10 de vida a quien esté pegado a un bloque que arde, y enciende la TNT que toque.
 
+## Presentación
+
+Al empezar una partida, la cámara pasa volando sobre la isla y termina detrás del insecto que parte. Mientras, un panel muestra el mapa y los jugadores en el orden de los turnos:
+- **J1** es el que parte; después juegan J2, J3… y se vuelve a J1.
+- Dice si cada uno es **Persona** o **Bot** (con su nivel) y con qué insectos juega.
+- Dura unos 6 segundos. En una partida en este computador, cualquier tecla o clic la salta. En línea no se salta, para que todos partan a la vez.
+- No sale en el tutorial ni en la historia.
+
 ## Marcador
 
 Arriba a la derecha: cada jugador con un tramo por insecto (lo lleno es su vida, la cruz es que quedó fuera) y su vida total, además del tiempo de partida y lo que falta para que suba el agua.
+- Los jugadores van en el **orden de los turnos**, con **J1, J2, J3…**; la fila del que juega está marcada.
+- Los bots dicen **bot** al lado del nombre.
 
 ## Historial
 

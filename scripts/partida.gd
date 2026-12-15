@@ -40,6 +40,12 @@ func empezar(equipo := 0) -> void:
 	_tomar(_siguiente_de(equipo))
 
 
+## Alarga el "Prepárate…" del primer turno (la presentación de la partida). Es parte de la simulación:
+## en red se llama igual en todos los computadores.
+func esperar(segundos: float) -> void:
+	_pausa = maxf(_pausa, segundos)
+
+
 func actual() -> Insecto:
 	return insectos[activo]
 

@@ -26,6 +26,7 @@ func _correr() -> void:
 	_volumen()
 	_marcador()
 	_historial()
+	await _presentacion()
 	await process_frame   # que se borre lo que quedó en la pantalla
 	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
 	quit(1 if fallas > 0 else 0)
@@ -149,6 +150,36 @@ func _marcador() -> void:
 	revisar(filas[0].insectos == [[40, 100], [0, 100]], "cada tramo es [vida, máximo]; el que quedó fuera cuenta 0")
 	revisar(filas[2].total == 200 and filas[2].vivos == 2, "el jugador 3 está entero")
 	m.queue_free()
+
+
+# Al empezar: paneo y equipos en el orden de los turnos, mientras la partida espera; se puede saltar.
+func _presentacion() -> void:
+	print("Presentación de la partida")
+	var p := Principal.new()
+	root.add_child(p)
+	await process_frame
+	var o := Menu.por_defecto()
+	o.jugadores = [{"bot": false, "nivel": 1, "color": 0}, {"bot": true, "nivel": 2, "color": 1},
+		{"bot": true, "nivel": 0, "color": 2}]
+	o.insectos = 2
+	o.equipos = [[0, 1], [2, 3], [4, 5]]
+	o.semilla = 99
+	p.jugar(o)
+	var j: Juego = p.juego
+	await create_timer(2.0).timeout
+	revisar(j.presentando() and j.partida.fase == j.partida.Fase.CAMBIO, "a los 2 s sigue la presentación y la partida espera")
+	var filas: Array[String] = j._intro_vista.filas
+	revisar(filas.size() == 3 and filas[0].begins_with("J1 %s" % Config.NOMBRES_EQUIPO[j.parte]),
+		"J1 es el que parte (%s)" % filas[0])
+	revisar(filas.any(func(f: String) -> bool: return f.contains("Bot difícil")) and filas.any(func(f: String) -> bool: return f.contains("Persona")),
+		"dice quién es persona y quién bot con su nivel")
+	revisar(j._marcador.orden[0] == j.parte and j._marcador.bots == [false, true, true],
+		"el marcador va en el orden de los turnos y sabe quién es bot")
+	j.saltar_presentacion()
+	await create_timer(1.0).timeout
+	revisar(not j.presentando() and j.partida.fase != j.partida.Fase.CAMBIO, "una tecla la salta y empieza el turno")
+	p.queue_free()
+	await process_frame
 
 
 func _historial() -> void:
