@@ -2179,7 +2179,8 @@ func _centrar(texto: Label, tamano: int) -> void:
 
 # El arma elegida abajo y, si está abierto, el selector.
 func _dibujar_barra_armas(fin: bool) -> void:
-	var ver := not fin and not es_turno_bot() and not capturando_selector_prohibido() and not presentando()
+	var ver := not fin and not es_turno_bot() and not capturando_selector_prohibido() and not presentando() \
+		and not _hay_dialogo()
 	if not ver:
 		selector.cerrar()
 		selector.mostrar_indicador(false)
@@ -2205,12 +2206,17 @@ func _avisar(texto: String) -> void:
 	_reloj_aviso = 3.0
 
 
+## ¿Está hablando un personaje de la historia? Entonces se ve solo el diálogo y de quién es el turno.
+func _hay_dialogo() -> bool:
+	return mision != null and mision.hablando()
+
+
 func _refrescar_pantalla(delta: float) -> void:
 	_reloj_aviso -= delta
-	_aviso.visible = _reloj_aviso > 0.0
+	_aviso.visible = _reloj_aviso > 0.0 and not _hay_dialogo()
 	var fin := partida.fase == Partida.Fase.FIN
 	_mira.visible = not fin and not viendo_mapa and not es_turno_bot() and not apuntando_aereo() and aereo.is_empty() \
-		and not presentando()
+		and not presentando() and not _hay_dialogo()
 	_dibujar_barra_armas(fin)
 	# La mira se apaga cuando la metralleta no alcanza.
 	var lejos: bool = _mira.visible and arma == Armas.Arma.METRALLETA \
@@ -2233,7 +2239,7 @@ func _refrescar_pantalla(delta: float) -> void:
 		_: _reloj.text = ""
 	_apuro(fin)
 	_turno.visible = not fin
-	_reloj.visible = not fin
+	_reloj.visible = not fin and not _hay_dialogo()
 
 	var estado := "usada" if partida.habilidad_usada else "disponible"
 	if i.volando > 0.0:
@@ -2252,10 +2258,10 @@ func _refrescar_pantalla(delta: float) -> void:
 		_final.add_theme_color_override("font_color",
 			Color.WHITE if empate else Config.COLORES_EQUIPO[partida.resultado])
 
-	_ayuda.visible = not fin and not presentando()   # en el paneo, la pantalla limpia
+	_ayuda.visible = not fin and not presentando() and not _hay_dialogo()   # en el paneo y al hablar, limpia
 	if viendo_mapa:
 		_ayuda.text = "MAPA COMPLETO\nMouse o A/D/W/S: girar   Rueda: acercar\nM: volver"
-	elif ver_controles or _ayuda_en_este_turno:
+	elif ver_controles or (_ayuda_en_este_turno and mision == null):   # la historia enseña los controles a su modo
 		_ayuda.text = "WASD: caminar   Shift: correr   Espacio: saltar   Q: habilidad\n" \
 			+ "Clic: disparar   Tab o 1-0: armas   F: sin arma\n" \
 			+ "M: mapa   Enter: pasar   H / J: historial   Esc: pausa\n" \

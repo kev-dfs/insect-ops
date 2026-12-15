@@ -71,6 +71,9 @@ func _init(el_juego: Node, la_mision: String) -> void:
 
 func _ready() -> void:
 	juego.mision = self
+	# En la historia nadie sortea quién parte, y los avisos van bajo el objetivo y sus estrellas.
+	juego._reloj_aviso = 0.0
+	juego._aviso.offset_top = 205
 	_preparar_equipos()
 	if datos.has("rivales_orilla"):
 		_rivales_a_la_orilla(datos.rivales_orilla)
@@ -101,6 +104,10 @@ func hablar(lineas: Array, al_terminar := Callable()) -> void:
 	if al_terminar.is_valid():
 		_dialogo.terminado.connect(al_terminar)
 	add_child(_dialogo)
+	# La partida queda en pausa: se ordena la pantalla ya, para que al hablar se vea solo el diálogo.
+	if is_inside_tree() and juego.partida != null:
+		_refrescar_cuadro()
+		juego._refrescar_pantalla(0.0)
 
 
 func hablando() -> bool:
@@ -728,6 +735,8 @@ func _refrescar_cuadro() -> void:
 			_reloj_detalle = 4.0
 		_progreso_antes = progreso
 	_detalle_cuadro.visible = detalle_visible()
+	# Mientras alguien habla, el objetivo espera: una cosa a la vez.
+	_cuadro.visible = not hablando() and not _panel.visible
 	for k in _desafios.size():
 		var d: Dictionary = datos.estrellas[k]
 		var extra := ""

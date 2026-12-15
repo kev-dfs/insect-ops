@@ -4,6 +4,15 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Cambiado
+
+- Historia: mientras un personaje habla, en pantalla quedan solo el diálogo y de quién es el turno. El objetivo, las estrellas, el reloj, la mira y la barra de armas aparecen al terminar de hablar.
+- Historia: ya no sale "Sorteo: parte…" (no hay sorteo) y los avisos van bajo el objetivo, sin taparlo.
+
+### Arreglado
+
+- En la historia aparecía la ayuda de controles completa en el primer turno, aunque las misiones ya la enseñan a su modo.
+
 ## [0.12.0] - 2026-12-15
 
 ### Agregado
