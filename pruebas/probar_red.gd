@@ -228,6 +228,27 @@ func _partida(red_a: Node, red_b: Node) -> void:
 	var vidas_a := a.insectos.map(func(i) -> int: return i.vida)
 	var vidas_b := b.insectos.map(func(i) -> int: return i.vida)
 	revisar(vidas_a == vidas_b, "las vidas coinciden: %s" % [vidas_a])
+	# El invitado "se va": desde el próximo paso su equipo lo juega un bot, igual en las dos pantallas.
+	pr_a._se_fue(red_b.mi_id())
+	var turnos_bot := {}
+	for k in 60 * 40:
+		a._physics_process(PASO)
+		b._physics_process(PASO)
+		if a.partida.actual().equipo == 1 and a.partida.fase == Partida.Fase.APUNTAR:
+			turnos_bot[a.activo] = true
+		await process_frame
+		if turnos_bot.size() >= 1 and a.partida.actual().equipo == 0 and a.partida.fase == Partida.Fase.APUNTAR:
+			break
+	for k in 120:
+		await process_frame
+		b._physics_process(PASO)
+		if pr_b.pasos == pr_a.pasos:
+			break
+	revisar(a.equipos_bot[1] and b.equipos_bot[1] and pr_b.duenos[1] == "", "el equipo del que se fue pasa a ser bot en las dos pantallas")
+	revisar(not b.me_toca() and turnos_bot.size() >= 1, "el bot jugó su turno y el invitado ya no lo controla")
+	revisar(a.registro.lineas.any(func(l: Dictionary) -> bool: return l.texto.contains("se desconectó")),
+		"el historial dice que se desconectó")
+	revisar(a.huella() == b.huella() and pr_b.desfases == 0, "y siguen calculando lo mismo (%d desfases)" % pr_b.desfases)
 	a.queue_free()
 	b.queue_free()
 	await process_frame

@@ -1144,6 +1144,26 @@ func me_toca() -> bool:
 	return not es_turno_bot() and (red == null or red.me_toca())
 
 
+## En línea: alguien se desconectó y un bot juega su equipo desde ahora (en el mismo paso en todos los
+## computadores). Si era su turno, el bot lo sigue desde donde quedó.
+func pasar_a_bot(equipo: int, nivel := 1) -> void:
+	if equipo >= equipos_bot.size() or equipos_bot[equipo]:
+		return
+	equipos_bot[equipo] = true
+	while niveles_bot.size() <= equipo:
+		niveles_bot.append(nivel_bot)
+	niveles_bot[equipo] = nivel
+	var quien := registro.equipo(equipo)
+	registro.anotar(reloj_partida, "%s se desconectó: ahora lo juega un bot" % quien, Registro.OTRO)
+	_avisar("%s se desconectó: ahora lo juega un bot" % Config.NOMBRES_EQUIPO[equipo])
+	Sonidos.tocar("turno")
+	if partida != null and partida.actual().equipo == equipo:
+		carga = -1.0
+		_acciones = []
+		bot.nivel = nivel
+		bot.nuevo_turno()
+
+
 ## Lo que pide la persona de esta pantalla (saltar, disparar, elegir arma…). En una partida local se hace
 ## al tiro; en red se guarda para el próximo mando, y lo hacen todos los computadores en el mismo paso.
 func pedir(a: Array) -> void:

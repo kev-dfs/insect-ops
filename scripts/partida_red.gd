@@ -6,6 +6,9 @@ extends Node
 ## - El invitado al que le toca envía su mando al anfitrión, y da los pasos que le llegan.
 ## - Cada segundo el anfitrión manda una "huella" de la partida; si un invitado calcula otra cosa,
 ##   se avisa (desincronizado).
+## - Si un invitado se va, un bot toma su equipo: el anfitrión elige el paso y todos lo cambian
+##   justo antes de ese paso, así siguen calculando lo mismo. (Volver a mitad de partida no se puede:
+##   habría que rehacer toda la partida en su computador.)
 
 signal desincronizado(paso: int)
 
@@ -23,12 +26,39 @@ var _acciones_remotas: Array = []
 var _hace := 0.0                # segundos desde el último mando del invitado
 var desfases := 0               # veces que la huella no coincidió
 var _activo := -1
+var _cambios: Array = []        # [paso, equipo]: antes de ese paso, el equipo pasa a ser bot
 
 
 func _init(el_juego: Node, duenos_por_equipo: Array) -> void:
 	juego = el_juego
 	duenos = duenos_por_equipo
 	name = "PartidaRed"
+
+
+func _ready() -> void:
+	multiplayer.peer_disconnected.connect(_se_fue)
+
+
+## Un invitado se desconectó: sus equipos los juega un bot desde el próximo paso.
+func _se_fue(id: int) -> void:
+	if not es_anfitrion() or juego.partida == null:
+		return
+	for equipo in duenos.size():
+		if duenos[equipo] == str(id):
+			_a_bot.rpc(pasos + 1, equipo)
+
+
+@rpc("authority", "reliable", "call_local")
+func _a_bot(numero: int, equipo: int) -> void:
+	_cambios.append([numero, equipo])
+
+
+func _aplicar_cambios(numero: int) -> void:
+	for c: Array in _cambios.duplicate():
+		if c[0] <= numero:
+			_cambios.erase(c)
+			duenos[c[1]] = ""
+			juego.pasar_a_bot(c[1])
 
 
 func es_anfitrion() -> bool:
@@ -75,6 +105,9 @@ func _paso_anfitrion(delta: float) -> void:
 				mando.subir = 0.0
 			mando.acciones = _acciones_remotas
 			_acciones_remotas = []
+	_aplicar_cambios(pasos + 1)
+	if juego.es_turno_bot():
+		mando = {}
 	juego.paso(delta, mando)
 	pasos += 1
 	_paso_del_anfitrion.rpc(pasos, delta, mando)
@@ -93,6 +126,7 @@ func _paso_invitado(delta: float) -> void:
 	var dados := 0
 	while not _pendientes.is_empty() and dados < PASOS_POR_CUADRO:
 		var p: Array = _pendientes.pop_front()
+		_aplicar_cambios(p[0])
 		_dar_paso(p[1], p[2])
 		pasos = p[0]
 		dados += 1

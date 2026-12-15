@@ -4,6 +4,10 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Agregado
+
+- **En línea, si alguien se desconecta, un bot juega su equipo** desde ese momento (también si era su turno), igual en todos los computadores. Sale un aviso y queda en el historial.
+
 ## [0.11.0] - 2026-12-15
 
 ### Agregado
