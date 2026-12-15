@@ -2,10 +2,12 @@
 
 Insectos de 2 a 8 jugadores se enfrentan por turnos en una isla de cubos que se puede destruir.
 
-Necesita **Godot 4.7.2** en Windows. Se instala una vez, desde una terminal: `winget install GodotEngine.GodotEngine --version 4.7.2`.
+Para jugar sin instalar nada, baja `InsectOps-X.Y.Z-windows.zip` de la página de **Releases** del repositorio (o desde itch.io) y abre `InsectOps.exe`.
+
+Para usar los atajos `.bat` de abajo hace falta **Godot 4.7.2** en Windows. Se instala una vez, desde una terminal: `winget install GodotEngine.GodotEngine --version 4.7.2`.
 
 - **Jugar:** doble clic en `JUGAR.bat`.
-- **Modo historia:** en el menú, **Historia**. "La Gran Colonia": misiones con objetivos y hasta 3 estrellas cada una. Son 6 capítulos (uno por mapa) con 18 misiones y dos jefes; cada 3 estrellas ganas una muda (+10 de vida para un insecto, solo en la historia). El progreso queda guardado.
+- **Modo historia:** en el menú, **Historia**. "La Gran Colonia": misiones con objetivos y hasta 3 estrellas cada una. Son 6 capítulos (uno por mapa) con 18 misiones y dos jefes; cada 3 estrellas ganas una muda (+10 de vida para un insecto, solo en la historia; hasta 3 por insecto). El progreso queda guardado.
 - **Aprender a jugar:** en el menú, **Tutorial**. Practicas con tus 8 insectos contra muñecos que no atacan; a la izquierda hay una lista de cosas por probar que se marcan solas.
 - **Correr las pruebas automáticas:** doble clic en `PROBAR.bat` (demora unos minutos).
 - **Mirar el mapa grande:** doble clic en `VER_MAPA.bat`.
@@ -16,37 +18,41 @@ Necesita **Godot 4.7.2** en Windows. Se instala una vez, desde una terminal: `wi
   - Todos entran a la **Sala en línea**:
     - cada uno toca sus insectos en el catálogo y marca **¡Listo!**;
     - todos **votan el mapa** (los bots también); gana el más votado y, si empatan, uno de ellos al azar;
-    - el que creó la partida elige insectos por jugador y bots (pueden ser 0), y aprieta **¡Empezar!** cuando todos están listos.
-  - **En la misma casa:** la dirección que sale en la pantalla de espera (por ejemplo `192.168.3.5`).
+    - el que creó la partida elige insectos por jugador, cuántos bots (0 a 6) y su nivel, y aprieta **¡Empezar con N personas!** cuando todos están listos (hacen falta al menos 2 jugadores, contando bots). Al pasar el mouse sobre un mapa se ve quién lo votó; los bots votan al azar.
+  - **En la misma casa:** la dirección que sale arriba en la Sala en línea del que creó la partida (por ejemplo `192.168.3.5`).
   - **En casas distintas, sin tocar el router:** quien crea la partida instala [playit.gg](https://playit.gg), crea un túnel **UDP** hacia el puerto local **24680** y le pasa a su amigo la dirección que le da playit (algo como `nombre.ply.gg:12345`). El amigo solo necesita el juego.
-  - Armas, vida y tiempos son los de la última partida que armó el anfitrión en el menú.
-  - **Chat:** en la Sala y en la partida, **T** abre la barra. Escribe y aprieta Enter, o toca un mensaje rápido ("¡Buena!", "Jajaja"…). Para hablar con voz, usen Discord o una llamada.
-- **Probar el juego en red en un solo PC:** doble clic en `JUGAR_RED.bat` abre dos ventanas, el anfitrión y un invitado conectado a él; en la del anfitrión, aprieta **¡Empezar!**.
+  - Armas, vida, tiempos, mapa, cómo termina y TNT escondida son los de la última partida que armó el anfitrión en el menú **desde que abrió el juego**; si no armó ninguna, los de siempre.
+  - Si alguien se desconecta en plena partida, un bot sigue con su equipo. Todavía no se puede volver a entrar.
+  - **Chat:** en la Sala y en la partida, **T** abre la barra. Escribe y aprieta Enter (o Enviar), o toca uno de los 6 mensajes rápidos ("¡Buena!", "Jajaja"…). Los mensajes se borran solos a los 10 segundos. Para hablar con voz, usen Discord o una llamada.
+- **Probar el juego en red en un solo PC:** doble clic en `JUGAR_RED.bat` abre dos ventanas, el anfitrión y un invitado conectado a él; en la del anfitrión, aprieta **¡Empezar con 2 personas!**. `JUGAR_RED.bat anfitrion` abre solo el anfitrión, y `JUGAR_RED.bat <dirección>` se une a esa dirección.
 
 ## Cómo se juega
 
-El menú principal tiene **Partida rápida** (juega de una con lo último elegido), **Historia**, **Nueva partida**, **En línea**, **Tutorial**, **Ajustes** (volumen general y de la música, y "Pantalla: completa / limpia") y **Salir**. Una partida nueva se arma en pasos:
+El menú principal tiene **Partida rápida** (juega de una con lo último elegido desde que abriste el juego; al abrirlo, 1 persona contra 1 bot con 3 insectos en Colinas), **Historia**, **Nueva partida**, **En línea** y **Tutorial**. Abajo están **Trofeos**, **Ajustes** (volumen de Sonido y de Música, "Pantalla: completa / limpia" y "Abrir carpeta de registros"), **Salir** y la versión del juego. Una partida nueva se arma en tres pasos:
 
-Los tres pasos usan el mismo panel, del mismo tamaño y en el mismo lugar.
+Los tres pasos usan el mismo panel, con la isla de fondo. Si lo de adentro no cabe, el panel sube para que siempre se vean los botones de abajo.
 
-1. **Jugadores:** agrega de 2 a 8, elige su color (hay 12, así que nunca se repiten), marca cada uno como **Persona** o **Bot** y el nivel de cada bot.
-2. **La partida** (tres pestañas: Armas, Reglas, Mapa y agua): armas (al menos una, y "Dejar TNT" sola no basta), insectos por jugador (1 a 4), vida base, segundos por turno, mapa, cómo termina la partida (agua que sube, muerte súbita o nada) y si hay TNT escondida en el mapa. En "Mapa y agua" se ve la isla de ejemplo desde arriba.
-3. **Sala:** una columna por jugador, todas a la vista. Toca el nombre de un jugador y después los insectos que quiere (se puede repetir). Un insecto elegido se quita tocándolo. Cada persona marca **¡Listo!** con su equipo completo y la Sala pasa sola a la siguiente; los bots ya vienen listos con su equipo al azar. Con todos listos, **¡A la batalla!** muestra los equipos frente a frente antes de jugar.
+1. **¿Quiénes juegan?:** agrega de 2 a 8 (el que agregas parte como Bot Normal), elige su color (hay 12, así que nunca se repiten), marca cada uno como **Persona** o **Bot** y el nivel de cada bot (Fácil, Normal o Difícil).
+2. **Reglas de la partida** (tres pestañas):
+   - **Armas:** cuáles se usan (al menos una, y "Dejar TNT" sola no basta) y, con **Munición…**, cuántos usos trae cada una.
+   - **Reglas:** insectos por jugador (1 a 4), vida base (50 a 200, de a 25) y segundos por turno (15 a 60, de a 5). Abajo dice cuántos insectos hay y el tamaño del mapa.
+   - **Mapa y agua:** mapa (con la isla de ejemplo vista desde arriba), cómo termina la partida (agua que sube, muerte súbita o nada) y si hay TNT escondida en el mapa.
+3. **Elijan sus insectos:** una columna por jugador, todas a la vista. Toca el nombre de un jugador y después los insectos que quiere (se puede repetir). Un insecto elegido se quita tocándolo. Cada persona marca **¡Listo!** con su equipo completo y la Sala pasa sola a la siguiente; los bots ya vienen listos con su equipo al azar. Con todos listos, **¡A la batalla!** muestra los equipos frente a frente, y **¡Jugar!** empieza. Si todos son bots, este paso se salta: el botón del paso 2 dice **Ver equipos** y va directo a "¡A la batalla!".
 
 Después:
 
 4. Cada turno dura 30 segundos (configurable). Puedes moverte, usar tu habilidad y hacer **un** ataque.
 5. Después de disparar tienes 3 segundos para esconderte.
-6. Todos contra todos: gana el último que quede con insectos. Quién parte se sortea.
+6. Todos contra todos: gana el último que quede con insectos (si los últimos caen a la vez, es empate). Quién parte se sortea.
 7. Al ganar, junto a tu insecto con más vida se iza una bandera de tu color: conquistaste la isla. Un clic muestra el panel final antes.
 
 El número de daño muestra el golpe completo (una bomba de 35 dice "-35" aunque al insecto le quedara 1). Un insecto que queda fuera espera en pie hasta que termina el ataque y recién ahí explota.
 
-Suena música: una en el menú, otra más tranquila en la partida y una de tensión cuando el agua empieza a subir. De fondo se oye el mar.
+Suena música hecha por el juego: una en el menú y en la partida una según la isla (Llanura y Colinas comparten la suya; Valles tiene una alegre; Ruinas y Pueblo, una de misterio; Nevado, una de campanitas). Cuando empieza a subir el agua o llega la muerte súbita, cambia a una de tensión, y al ganar suena una fanfarria. De fondo se oye el mar.
 
 ## El agua sube
 
-Para que las partidas no se alarguen, desde el segundo 600 (minuto 10) el mar sube un bloque cada 60 segundos, al cambiar de turno. Ambos tiempos se cambian en la pantalla de partida. El agua entra solo por donde hay camino: un valle rodeado de cerros sigue seco hasta que el mar pasa su borde más bajo, o hasta que alguien le abre un hueco.
+Para que las partidas no se alarguen, desde el segundo 600 (minuto 10) el mar sube un bloque cada 60 segundos, al cambiar de turno. Ambos tiempos se cambian en "Mapa y agua": desde cuándo (30 segundos a 15 minutos) y cada cuánto (10 a 90 segundos). El agua entra solo por donde hay camino: un valle rodeado de cerros sigue seco hasta que el mar pasa su borde más bajo, o hasta que alguien le abre un hueco.
 
 En "Mapa y agua" se elige **cómo termina la partida**, una sola de tres:
 
@@ -66,7 +72,7 @@ En la historia, cada misión trae su propia agua.
 - **Pueblo:** casas de madera, camas elásticas de goma y cajas de metal.
 - **Al azar:** uno de los seis.
 
-Al empezar, nadie parte a menos de 7 bloques del agua.
+Al empezar, nadie parte a menos de 7 bloques del agua (en una isla muy llena ese margen se achica, para que quepan todos).
 
 El mapa crece con la cantidad de insectos: de 48 bloques de lado (hasta 6) a 112 (con 32).
 
@@ -80,24 +86,24 @@ Haz un clic dentro de la ventana para que tome el mouse.
 | Correr (2,5 segundos por turno; la barrita celeste bajo la vida es el aliento) | Mantener Shift izquierdo mientras caminas |
 | Saltar (1 bloque) | Espacio. Si saltas corriendo, el salto llega casi al doble de lejos |
 | Mirar y apuntar | Mouse |
-| Elegir arma | **Tab** abre la ventana de armas (clic o tecla para elegir; Tab o Esc la cierra; mantener Tab y soltar también sirve). También 1 a 9, 0 o la rueda del mouse |
-| Atacar sin arma | F y clic izquierdo |
+| Elegir arma | **1 a 5** eligen una columna de armas; la misma tecla otra vez baja a la siguiente (ver "Armas"). **Tab** abre la ventana de armas: clic o tecla para elegir, Tab o Esc la cierra; mantener Tab y soltar sobre un arma también sirve |
+| Atacar sin arma | 4 y clic izquierdo |
 | Bazuca y granada | Mantener clic izquierdo para cargar y soltar |
 | Metralleta | Un clic (24 balas; fuerte de cerca, de lejos se abre; puedes corregir mientras dispara) |
 | Escopeta | Dos clics: son dos tiros por turno |
 | Lanzallamas | Un clic: lanza fuego por 3 segundos; mueve el mouse para seguir al blanco |
 | Dejar TNT o mina (donde marca el cubo rojo) | Un clic |
-| Ataque aéreo | 8; mueve la marca con el mouse o W A S D. Los círculos rojos son lo que daña cada bomba; las flechitas blancas avanzan hacia donde pasa el avión, y el avión chico marca por dónde entra. Rueda: gira 15°. Clic derecho: gira 45°. Clic izquierdo: bombardea |
+| Ataque aéreo | 5; mueve la marca con el mouse o W A S D. Los círculos rojos son lo que daña cada bomba; las flechitas blancas avanzan hacia donde pasa el avión, y el avión chico marca por dónde entra. Rueda: gira 15°. Clic derecho: gira 45°. Clic izquierdo: bombardea |
 | Habilidad (una vez por turno, antes de atacar) | Q |
-| Ver el mapa completo (rueda para acercar) | M |
+| Ver el mapa completo (rueda para acercar; mouse o W A S D giran la vista) | M |
 | Pasar el turno (o no esperar la retirada) | Enter |
 | Ver las últimas jugadas (sin pausar) | H |
 | Ver el historial completo | J |
-| Mostrar u ocultar la ayuda de controles | F1 (se ve sola en tu primer turno al abrir el juego) |
+| Mostrar u ocultar la ayuda de controles | F1 (se ve sola en tu primer turno al abrir el juego, menos en el tutorial y la historia) |
 | Ver solo la isla, sin textos ni recuadros | Mantener F2 |
 | Pausa / historial / ajustes / volver al menú | Esc |
 | Chat (en línea) | T abre la barra: escribe y Enter, o toca un mensaje rápido; Esc la cierra |
-| Jugar otra vez (al terminar) | R o el botón |
+| Jugar otra vez (al terminar) | R o el botón. En la historia repite la misión; en línea todavía no se puede |
 
 ## Insectos
 
@@ -105,16 +111,16 @@ La vida es con vida base 100; si la cambias, sube o baja en la misma proporción
 
 | Insecto | Vida | Habilidad | Cómo se maneja |
 |---|---|---|---|
-| Libélula | 80 | Vuela 3 segundos | W va hacia donde miras, Espacio sube y Shift baja. No se daña al caer. |
-| Saltamontes | 100 | Gran salto (6 de alto, 8 de largo) | Salta hacia donde miras; S lo frena, A y D lo desvían. |
+| Libélula | 80 | Vuela 3 segundos | W va hacia donde miras, Espacio sube y Shift baja. No se daña al caer. Si pica (su ataque sin arma) mientras vuela, deja de volar. |
+| Saltamontes | 100 | Gran salto (6 de alto, 8 de largo) | Salta hacia donde miras; S lo frena, A y D lo desvían. Al aterrizar del gran salto no se daña. |
 | Hormiga | 100 | Excava un túnel de 2 de alto y hasta 5 bloques (hasta 10 si el cerro es ancho, para salir al otro lado) | Va derecho hacia donde miras; mirando bien abajo, baja. |
 | Escarabajo | 125 | Cierra el caparazón (◆) | Recibe la mitad del daño hasta su próximo turno. |
-| Termita | 90 | Roe hasta 6 bloques de madera, pasto, tierra o arena | Come lo que tiene al frente (un paso de 2 de alto) hasta topar con algo duro. Cada bloque de madera le devuelve 3 de vida (hasta 15). Frente a piedra no se gasta. |
+| Termita | 90 | Roe hasta 6 bloques de madera, pasto, tierra o arena | Come lo que tiene al frente (un paso de 2 de alto) hasta topar con algo duro. Cada bloque de madera le devuelve 3 de vida (hasta 15). Solo roe parada en el suelo. Frente a algo duro (piedra, hielo, metal…) no se gasta. |
 | Abeja | 70 | Vuelo rasante de 8 bloques | Vuela recto hacia donde miras, sin bajar: cruza agua y huecos. Si choca, se detiene ahí. |
-| Araña | 100 | Tela de hasta 10 bloques | Apunta a un bloque (más arriba también) y la tela la sube hasta pararse encima. Sin daño al llegar. Si no apunta a nada, no se gasta. |
-| Luciérnaga | 70 | Destello | Los rivales a 8 bloques que la ven quedan encandilados: su próximo turno dura 10 segundos menos (nunca menos de 5). Además, mientras está en juego, marca con un rombo amarillo y un letrero ("TNT" o "MINA") la TNT, también la escondida, y las minas a 10 bloques. Esas marcas las ve solo su dueño, no el rival. |
+| Araña | 100 | Tela de hasta 10 bloques | Apunta a un bloque (más arriba también) y la tela la sube hasta pararse encima; trepa a lo más 4 bloques sobre el que tocó, y si arriba no cabe queda al lado (y puede caer). Sin daño al llegar. Si no apunta a nada, no se gasta. |
+| Luciérnaga | 70 | Destello | Los rivales a 8 bloques que la ven quedan encandilados: su próximo turno dura 10 segundos menos (nunca menos de 5). Se gasta aunque no encandile a nadie. Además, mientras está en juego, marca con un rombo amarillo y un letrero ("TNT" o "MINA") la TNT, también la escondida, y las minas a 10 bloques. Esas marcas las ve solo su dueño, no el rival. |
 
-Se puede elegir el mismo insecto varias veces. Bajo el número de vida aparecen los efectos que tiene cada uno: envenenado, pegado o encandilado.
+La habilidad se usa una vez por turno y solo antes de atacar (después del primer escopetazo ya no). Se puede elegir el mismo insecto varias veces. Bajo el número de vida aparecen los efectos que tiene cada uno: envenenado, pegado o encandilado.
 
 ## Armas
 
@@ -130,7 +136,7 @@ Las armas están ordenadas en 5 columnas por tipo, y las teclas **1 a 5** eligen
 | 4 | De cerca | Sin arma (el ataque de tu insecto), Ramazo, Lanzallamas |
 | 5 | Desde el aire | Ataque aéreo |
 
-En una partida nueva, en "La partida" → Armas, el botón **Munición…** abre una ventana para elegir cuántos usos trae cada arma: 1 a 10 o ∞ (sin límite).
+En una partida nueva, en "Reglas de la partida" → Armas, el botón **Munición…** abre una ventana para elegir cuántos usos trae cada arma: 1, 2, 3, 4, 5, 6, 8, 10 o ∞ (sin límite).
 - "Todo ∞" deja todas sin límite. Por ejemplo, si enciendes solo el ataque aéreo y le das ∞, sale una partida de puros bombardeos.
 - "Como siempre" vuelve a los usos de la tabla.
 
@@ -139,20 +145,20 @@ En una partida nueva, en "La partida" → Armas, el botón **Munición…** abre
 | 1 | Bazuca | sin límite | Llega a unos 20 bloques. Hasta 50 de daño, menos mientras más lejos explote (nada a 3 bloques). Empuja y también te daña. |
 | 1 ×3 | Metralleta | sin límite | Llega a 15 bloques. 24 balas de 2 de daño: 48 si entran todas, que de lejos no pasa porque se abren. |
 | 3 | Dejar TNT | 3 | Pone un bloque de TNT a 4 bloques o menos; en el aire, cae. No explota hasta que algo la alcance. Hasta 55 de daño (más que la bazuca, porque hay que acercarse y son pocas). |
-| 2 | Granada | 4 | Rebota y explota a los 3 segundos. Hasta 45 de daño. |
-| 1 ×2 | Escopeta | 4 | Dos tiros por turno, 25 de daño cada uno, hasta 8 bloques. |
-| 3 ×2 | Mina | 2 | Se arma al terminar tu turno. Explota cuando cualquiera pasa cerca (tú también). Hasta 45 de daño. |
+| 2 | Granada | 4 | Rebota y explota a los 3 segundos. Hasta 45 de daño. En la goma rebota casi el doble. |
+| 1 ×2 | Escopeta | 4 | Dos tiros por turno, 25 de daño cada uno, hasta 8 bloques. El uso se gasta con el primer tiro, y entre tiro y tiro puedes caminar. Contra un bloque pega como 8 balas: rompe todo menos concreto y metal. |
+| 3 ×2 | Mina | 2 | Se arma al terminar tu turno. Explota cuando cualquiera pasa a 1,4 bloques o menos (tú también). Hasta 45 de daño. Una explosión o el fuego la hacen estallar aunque no esté armada; si le quitan el suelo cae, y en el agua se pierde. |
 | 4 ×3 | Lanzallamas | 2 | Chorro de fuego por 3 segundos, hasta 5 bloques. Quema poco a poco: 35 en total a quien quede dentro todo el rato, y lo empuja suave. Los bloques lo detienen. Prende la madera y enciende TNT y minas. |
-| 5 | Ataque aéreo | 1 | Un avión suelta 5 bombas en línea. A un mismo insecto le quita a lo más 60. |
-| 1 ×4 | Espina | 3 | Un tiro recto y certero hasta 40 bloques: 35 de daño. No explota ni atraviesa: hay que tener al rival a la vista. Contra un bloque, lo triza. |
+| 5 | Ataque aéreo | 1 | Un avión suelta 5 bombas en línea, de hasta 35 cada una. A un mismo insecto le quita a lo más 60. |
+| 1 ×4 | Espina | 3 | Un tiro recto y certero hasta 40 bloques: 35 de daño. No explota ni atraviesa: hay que tener al rival a la vista. Contra un bloque pega como 4 balas: rompe arena, hielo, tierra, pasto y madera, y triza lo más duro. |
 | 4 ×2 | Ramazo | 2 | Un palo al rival pegado a ti: quita solo 15, pero lo lanza lejos y alto (sirve para botarlo al agua). |
 | 2 ×2 | Piña | 2 | Se lanza como la granada y estalla al tercer segundo: 20 de daño, y suelta 5 semillas que caen alrededor y estallan solas (15 cada una). Sirve para sacar a un grupo de su escondite. |
 | 2 ×3 | Gota de rocío | 2 | Vuela como el cohete de la bazuca. No quita vida ni rompe nada: empuja fuerte a los que moja (al agua, ojalá) y apaga el fuego. |
-| 3 ×3 | Hormiga kamikaze | 2 | Una hormiguita sale de tus pies y camina derecho hacia donde miras. Sube escalones de un bloque y cae por las orillas. Explota (hasta 45) al tocar a un insecto, al chocar con un muro de dos bloques o a los 7 segundos. Si se sale de la isla, se ahoga. |
+| 3 ×3 | Hormiga kamikaze | 2 | Una hormiguita sale de tus pies y camina derecho hacia donde miras. Sube escalones de un bloque y cae por las orillas. Explota (hasta 45) al tocar a un insecto (tú también, si se te devuelve), al chocar con un muro de dos bloques o a los 7 segundos. Si se sale de la isla, se ahoga. |
 
 ### Ataque sin arma (tecla 4)
 
-Siempre disponible, con un rival pegado a ti. Los bots que se quedan sin armas a distancia caminan hasta el rival más cercano y le pegan con este ataque; solo pasan el turno si no hay cómo llegar (por ejemplo, con agua al medio).
+Siempre disponible, con un rival pegado a ti. Los bots que se quedan sin armas a distancia, si pueden, dejan una mina o TNT junto a un rival; si no, caminan hasta un rival (eligen por cercanía y por la vida que le queda) y le pegan con este ataque; solo pasan el turno si no hay cómo llegar (por ejemplo, con agua al medio).
 
 | Insecto | Ataque | Daño | Efecto |
 |---|---|---|---|
@@ -160,7 +166,7 @@ Siempre disponible, con un rival pegado a ti. Los bots que se quedan sin armas a
 | Saltamontes | Patada | 15 | Lo lanza lejos: sirve para botarlo al agua. |
 | Hormiga | Mordida | 35 | El que más daña. |
 | Escarabajo | Cornada | 25 | Lo levanta y lo tira hacia atrás. |
-| Termita | Mordisco | 20 | Triza los bloques que tiene alrededor el rival. |
+| Termita | Mordisco | 20 | Golpea los bloques alrededor del rival (como 3 balas): rompe arena, hielo, tierra y pasto, y triza lo demás. |
 | Abeja | Aguijón | 10 | Lo envenena: pierde 5 al empezar cada uno de sus próximos 3 turnos (otro aguijón vuelve a contar 3, no suma). El veneno puede dejarlo fuera. |
 | Araña | Atrapar | 15 | Lo deja pegado en su próximo turno: no camina ni salta, pero puede disparar y usar su habilidad. |
 | Luciérnaga | Chispazo | 20 | Prende la madera a 2 bloques del rival. |
@@ -168,13 +174,13 @@ Siempre disponible, con un rival pegado a ti. Los bots que se quedan sin armas a
 ## Terreno
 
 - **Al quedar fuera en tierra,** el insecto termina de volar y caer, explota y quita hasta 25 a los de al lado. El que se ahoga no explota.
-- **TNT:** escondida en el terreno. Si la alcanza una bala o una explosión, o la hormiga la pica al excavar, estalla (hasta 40 de daño) y puede hacer estallar otras: explotan de a una, y cada una pega 20 % más que la primera (hasta el doble). Lanza a los insectos por el aire, y en cadena los empujones se suman.
+- **TNT:** escondida en el terreno (si está encendida "TNT escondida") o la que dejan los jugadores. Si la alcanza una bala, una explosión o el fuego, o la hormiga la pica al excavar, estalla (hasta 55 de daño) y puede hacer estallar otras. En cadena explotan de a una y cada una pega más que la anterior: la segunda 20 % más, la tercera 40 % más, y así hasta el doble; también alcanzan más lejos y abren más hoyo. Lanza a los insectos por el aire, y en cadena los empujones se suman.
 - **Caídas:** más de 3 bloques quitan 10 por cada bloque extra.
 - **Agua:** el que cae, o al que alcanza, queda fuera.
 
-La bala es la unidad de daño a los bloques. Un bazucazo vale 25 balas en el centro (una TNT, 20), menos mientras más lejos; lo que no se rompe queda trizado. No hay bloques indestructibles.
+La bala es la unidad de daño a los bloques. Un bazucazo vale 25 balas en el centro (una TNT, 27, y más en cadena), menos mientras más lejos; los golpes se suman de un ataque a otro hasta romper el bloque; lo que no se rompe queda trizado. No hay bloques indestructibles.
 
-| Material | Balas para romperlo | Bloques que rompe un bazucazo en suelo plano | Daño que deja pasar |
+| Material | Balas para romperlo | Bloques que rompe un bazucazo en suelo plano (más o menos, según dónde pegue) | Daño que deja pasar |
 |---|---|---|---|
 | Arena | 2 | 22 | 75 % |
 | Tierra y pasto | 3 | 18 | 50 % |
@@ -187,12 +193,13 @@ La bala es la unidad de daño a los bloques. Un bazucazo vale 25 balas en el cen
 
 - **Hielo:** cuesta partir y cuesta frenar; el que aterriza lanzado sigue resbalando.
 - **Goma:** el que cae encima rebota y no pierde vida; el que choca de lado volando rebota hacia atrás.
-- **Metal:** solo lo rompe un bazucazo directo o 20 balas.
+- **Metal:** hacen falta 20 balas en total: lo rompe un bazucazo directo, una TNT de cadena muy cerca o varios golpes sumados (por ejemplo, dos escopetazos y una espina).
 
 ### Fuego
 
 - Solo se quema la **madera**.
-- Se prende cuando una explosión la alcanza **sin llegar a romperla**, o con el lanzallamas. Las balas no la prenden.
+- Se prende cuando una explosión la alcanza **sin llegar a romperla**, con el lanzallamas o con el Chispazo de la luciérnaga. La escopeta y la espina también, porque al pegar en un bloque estallan un poco. La metralleta no.
+- La madera que toca el agua no se prende.
 - En cada cambio de turno el fuego pasa a la madera pegada y lo que ardía desaparece.
 - Quita 10 de vida a quien esté pegado a un bloque que arde, y enciende la TNT que toque.
 
@@ -203,7 +210,7 @@ En el menú, el botón **Trofeos** muestra cuántos llevas de 32 y abre la lista
 - Los ganados salen con su fecha. Los que se juntan de a poco (mapas jugados, insectos con que ganaste, bloques excavados) muestran su avance.
 - Los ocultos dicen "???" hasta que los ganas.
 - Al ganar uno, sale un aviso a la derecha sin pausar la partida.
-- Solo ganan las personas: lo que hace un bot no cuenta. En línea, cada uno gana en su computador.
+- Solo ganan las personas: lo que hace un bot no cuenta. En el tutorial no se ganan trofeos de partida. En línea, cada uno gana en su computador.
 - Se guardan en este PC. Cuando el juego esté en Steam, serán de tu cuenta de Steam.
 
 ## Presentación
@@ -228,7 +235,7 @@ Con **H** quedan fijas ahí mismo las últimas 5 jugadas, medio transparentes, s
 - Todo va agrupado por turno, con una barra del color del jugador.
 - Arriba hay un resumen por jugador: daño hecho, daño recibido y bajas.
 - Los botones filtran: Todo, Daño, Bajas o lo de un jugador.
-- La pestaña **Estadísticas** tiene una tabla por jugador (daño hecho y recibido, bajas, mejor golpe, insectos en pie) y gráficos: daño a rivales por jugador, daño por arma y la vida de cada jugador turno a turno (pasa el mouse para ver los números de un turno). Al terminar la partida, el botón **Estadísticas** abre directo esa pestaña.
+- La primera pestaña es **Lo que pasó**. La pestaña **Estadísticas** tiene una tabla por jugador (daño hecho y recibido, bajas, mejor golpe, insectos en pie) y gráficos: daño a rivales por jugador, daño por arma y la vida de cada jugador turno a turno (pasa el mouse para ver los números de un turno). Al terminar la partida, el botón **Estadísticas** abre directo esa pestaña.
 
 ## Radar
 
@@ -240,8 +247,9 @@ Vida, daños, alcances y tiempos están en `scripts/config.gd`.
 
 ## Pendiente para otra versión
 
-- **Juego en línea** (borrador en `openspec/changes/juego-en-linea`):
-  - **Configuración:** el anfitrión fija las reglas, se vota el mapa y un bot reemplaza a quien se desconecta.
-  - **Portabilidad:** exportar a `.exe` para que no haga falta Godot; Mac, navegador o celular piden cambios propios (firma, modo de dibujo, controles táctiles).
-  - **Salas en línea con nombre o código y clave** para invitar gente. Hace falta un servicio en internet (Steam, Epic, Nakama u otro) que el dueño debe elegir.
-- Velocidad del mouse, viento y dibujos definitivos.
+- **Juego en línea:**
+  - volver a entrar a una partida después de desconectarse;
+  - jugar otra vez sin volver a la Sala;
+  - salas en línea con nombre o código y clave, para invitar gente. Hace falta un servicio en internet (Steam, Epic, Nakama u otro) que el dueño debe elegir.
+- **Bots:** que usen la Gota de rocío.
+- **Otros:** velocidad del mouse configurable, viento, y dibujos y sonidos definitivos. Mac, navegador o celular piden cambios propios (firma, modo de dibujo, controles táctiles).

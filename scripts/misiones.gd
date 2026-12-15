@@ -69,7 +69,7 @@ const MISIONES := {
 			["Hormiga", "¡Hormigas café! Nunca había visto tantas iguales."],
 			["cigarra", "Son la Gran Colonia: millones de hormigas que se tratan como una sola familia y echan a todas las demás."],
 			["Saltamontes", "Ahí vienen dos exploradoras. Muéstrales quién vive aquí."],
-			["cigarra", "Camina con W A S D y mira con el mouse. Bazuca: mantén el clic para cargar y suelta. Pegado a un rival, F y clic."],
+			["cigarra", "Camina con W A S D y mira con el mouse. Bazuca: mantén el clic para cargar y suelta. Pegado a un rival, tecla 4 y clic."],
 		],
 		"durante": {
 			2: [["cigarra", "Con Q usas la habilidad de tu insecto. La Hormiga cava un túnel: sirve para esconderse."]],
@@ -85,7 +85,7 @@ const MISIONES := {
 		"tuyos": [1, 1, 2], "rivales": [2, 2, 2], "armas": [BAZUCA],
 		"nivel": 0, "vida_rivales": 60, "rivales_orilla": 3,
 		"objetivo": {"tipo": "ahogar", "cuantos": 2},
-		"pista": "Patada: pégate a un rival, F y clic. Ponte del lado de tierra para mandarlo al mar",
+		"pista": "Patada: pégate a un rival, tecla 4 y clic. Ponte del lado de tierra para mandarlo al mar",
 		"estrellas": [{"tipo": "sin_bajas"}, {"tipo": "turnos", "max": 8}],
 		"antes": [
 			["Saltamontes", "Mi patada los manda lejos: más de 8 bloques. ¡Y esas hormigas están paradas en la orilla!"],

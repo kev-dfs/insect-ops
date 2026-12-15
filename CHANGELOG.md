@@ -12,6 +12,8 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 - La ventana de cantidades se llama **Munición** y sus − y + quedan en columna.
 - El selector dice "Hormiga kamikaze" (antes solo "Kamikaze").
 - La marca amarilla de la Luciérnaga dice qué es ("TNT" o "MINA") y la ve solo su dueño, no el rival.
+- LEEME y README revisados contra el código: la TNT quita 55 (decía 40), las teclas nuevas, qué rompen la espina, la escopeta y el mordisco, cómo crece la cadena de TNT, la música por isla, los pasos con sus nombres reales, lo que ya está hecho del juego en línea y la lista completa de scripts y pruebas.
+- Dos pistas de la historia todavía decían "F y clic" para el ataque sin arma: ahora dicen tecla 4.
 
 ## [0.13.0] - 2026-12-15
 
