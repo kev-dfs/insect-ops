@@ -587,6 +587,16 @@ func _bot() -> void:
 	yo = _en(10.5, 20.5)
 	orden = _turno(bot, yo, m, [yo] + rivales)
 	revisar(not orden.is_empty() and not orden.has("aereo"), "gastado, ya no lo pide (usa %s)" % str(orden.keys()))
+	# Solo con piñas: las lanza como granadas.
+	var activas := Config.ARMAS_ACTIVAS
+	Config.ARMAS_ACTIVAS = Config.USOS_NORMALES.map(func(_u: int) -> bool: return false)
+	Config.ARMAS_ACTIVAS[Armas.Arma.PINA] = true
+	bot = Bot.new()
+	bot.azar.seed = 5
+	yo = _en(10.5, 20.5)
+	orden = _turno(bot, yo, m, [yo] + rivales)
+	revisar(orden.has("pina"), "con solo piñas, el bot las lanza (usa %s)" % str(orden.keys()))
+	Config.ARMAS_ACTIVAS = activas
 
 
 func _turno(bot: Bot, yo: Insecto, m: Mapa, insectos: Array) -> Dictionary:

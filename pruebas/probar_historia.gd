@@ -122,7 +122,7 @@ func _mision_1_1() -> void:
 	revisar(tuyos == [1, 2], "tu equipo: hormiga y saltamontes")
 	var rival = j.insectos.filter(func(i) -> bool: return i.equipo == 1)[0]
 	revisar(rival.vida == Config.vida_de(rival.tipo) / 2, "las exploradoras tienen la mitad de vida")
-	revisar(Config.ARMAS_ACTIVAS == [true, false, false, false, false, false, false, false, false, false], "solo la bazuca (y el ataque sin arma)")
+	revisar(Config.ARMAS_ACTIVAS == [true, false, false, false, false, false, false, false, false, false, false, false, false], "solo la bazuca (y el ataque sin arma)")
 	revisar(Config.ESTILO_MAPA == Mapa.Estilo.LLANURA, "se juega en la Llanura")
 	revisar(Config.NOMBRES_EQUIPO[1] == "Colonia", "el rival se llama Colonia")
 	revisar(j.partida.actual().equipo == 0, "partes tú")

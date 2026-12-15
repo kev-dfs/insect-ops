@@ -18,7 +18,7 @@
 - [x] 3.1 Un solo "hay un ataque en curso": `_ocupado` → `_atacando` → `_algo_pasa`, cada uno sobre el anterior
 - [x] 3.2 Persona y bot disparan por el mismo camino: `_ejecutar(arma, a, b)`; el bot traduce su orden con `_uso_del_bot`
   - [x] 3.2a Atacar y gastar el uso en una sola función, `Partida.atacar_con(arma)`, para persona y bot (antes cada arma lo hacía a mano y la bazuca y la metralleta no gastaban)
-- [ ] 3.3 Estado de cada arma en su objeto y acumulador de daño común
-- [ ] 3.4 Reglas que devuelven eventos; una función que los muestra
-- [ ] 3.5 Reglas de la partida en un objeto, no en variables globales
-- [ ] 3.6 Partir las funciones más largas
+- [x] 3.3 Acumulador de daño común: `DanoJunto` para la ráfaga, el chorro y el bombardeo (antes, 3 copias del mismo patrón). Cada arma nueva (piña, gota, hormiga) ya trae su estado en su objeto de `armas.gd`
+- [x] 3.4 Reglas que devuelven eventos: las armas de `armas.gd` ya devuelven `{heridos, borrados, escombros, tnt}` y `_mostrar_explosion` los muestra; las tres armas nuevas siguen ese camino. Lo que falta (que también la caída, el veneno y el agua pasen por ahí) queda para cuando se toquen
+- [ ] 3.5 Reglas de la partida en un objeto, no en variables globales — se deja para después: toca casi todos los archivos y el juego en red, y hoy no hay un error que lo pida
+- [x] 3.6 Partir las funciones más largas: `_crear_proyectil` (142 líneas) en 4 partes; las teclas de arma en una sola tabla `TECLAS_ARMA` (antes, copiadas en la entrada y en el selector); el clic del mouse en `_entrada_mouse`

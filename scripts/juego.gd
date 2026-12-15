@@ -24,6 +24,7 @@ const Musica = preload("res://scripts/musica.gd")
 const AguaVista = preload("res://scripts/agua_vista.gd")
 const Marcador = preload("res://scripts/marcador.gd")
 const Registro = preload("res://scripts/registro.gd")
+const DanoJunto = preload("res://scripts/dano_junto.gd")
 const RegistroVista = preload("res://scripts/registro_vista.gd")
 const Ajustes = preload("res://scripts/ajustes.gd")
 const Estilo = preload("res://scripts/estilo.gd")
@@ -134,12 +135,11 @@ var _reloj_polvo := 0.0               # cada cuánto sale polvo al correr
 var _subita_hecha := false             # ya llegó la muerte súbita en esta partida
 var _reloj_aviso := 0.0
 var _bajas := {}
-var _dano_rafaga := {}
+var _junto_rafaga := DanoJunto.new()   # el daño de la ráfaga en curso, un número por insecto
 var registro := Registro.new()
 var historial: RegistroVista
 var _ajustes: Ajustes
-var _rafaga_anotada := {}            # víctimas de la ráfaga que ya están en el registro
-var _rafaga_hirio := false
+var _rafaga_hirio := false           # hirió a alguien o encendió una TNT
 var _pausado_antes := false          # el historial se abrió desde la pausa o ya en pausa
 var _mouse_antes := Input.MOUSE_MODE_VISIBLE
 var _muertes: Array = []             # los que van a explotar: [{insecto, espera}]
@@ -227,7 +227,7 @@ func nueva_partida(semilla: int, tipos: Array = []) -> void:
 	espera_final = 0.0
 	insectos.clear()
 	_bajas.clear()
-	_dano_rafaga.clear()
+	_junto_rafaga = DanoJunto.new()
 	mapa.detonadas.clear()
 	_muertes.clear()
 	_tnt_cayendo = false
@@ -680,9 +680,11 @@ func _revisar_bajas() -> void:
 		if i.vivo or _bajas.has(i):
 			continue
 		_bajas[i] = true
-		_anotar_rafaga(i)   # primero el daño y después la baja
-		_anotar_chorro(i)
-		_anotar_aereo(i)
+		# Si queda fuera a medio ataque, primero su daño y después la baja.
+		_junto_rafaga.anotar(registro, reloj_partida, i)
+		for curso: Dictionary in [chorro, aereo]:
+			if not curso.is_empty():
+				curso.junto.anotar(registro, reloj_partida, i)
 		registro.baja(reloj_partida, i, "agua" if i.al_agua else "fuera")
 		var motivo := "cayó al agua" if i.al_agua else "quedó fuera"
 		if i.al_agua:
@@ -1095,34 +1097,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		else:
 			giro -= evento.relative.x * SENSIBILIDAD
 			inclinacion = clampf(inclinacion - evento.relative.y * SENSIBILIDAD, -1.1, 1.0)
-	elif evento is InputEventMouseButton and not evento.pressed:
-		if evento.button_index == MOUSE_BUTTON_LEFT and carga >= 0.0:
-			pedir(["soltar"])
 	elif evento is InputEventMouseButton:
-		if not capturado and not capturando:
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED  # el primer clic solo toma el mouse
-			return
-		match evento.button_index:
-			MOUSE_BUTTON_LEFT:
-				if not viendo_mapa:
-					pedir(["apretar"])
-			MOUSE_BUTTON_RIGHT:
-				if apuntando_aereo():
-					_rumbo_aereo += PI / 4.0
-			MOUSE_BUTTON_WHEEL_UP:
-				if viendo_mapa:
-					lejania = maxf(lejania - Config.ANCHO * 0.08, Config.ANCHO * 0.4)
-				elif apuntando_aereo():
-					_rumbo_aereo += GIRO_AEREO_RUEDA
-				else:
-					pedir(["rotar", -1])
-			MOUSE_BUTTON_WHEEL_DOWN:
-				if viendo_mapa:
-					lejania = minf(lejania + Config.ANCHO * 0.08, Config.ANCHO * 2.0)
-				elif apuntando_aereo():
-					_rumbo_aereo -= GIRO_AEREO_RUEDA
-				else:
-					pedir(["rotar", 1])
+		_entrada_mouse(evento, capturado)
 	elif evento is InputEventKey and evento.pressed and not evento.echo:
 		match evento.physical_keycode:
 			KEY_SPACE:
@@ -1137,34 +1113,47 @@ func _unhandled_input(evento: InputEvent) -> void:
 				viendo_mapa = not viendo_mapa
 				if carga >= 0.0:
 					pedir(["cancelar"])
-			KEY_1:
-				pedir(["arma", Armas.Arma.BAZUCA])
-			KEY_2:
-				pedir(["arma", Armas.Arma.METRALLETA])
-			KEY_3:
-				pedir(["arma", Armas.Arma.TNT])
-			KEY_4:
-				pedir(["arma", Armas.Arma.GRANADA])
-			KEY_5:
-				pedir(["arma", Armas.Arma.ESCOPETA])
-			KEY_6:
-				pedir(["arma", Armas.Arma.MINA])
-			KEY_7:
-				pedir(["arma", Armas.Arma.LANZALLAMAS])
-			KEY_8:
-				pedir(["arma", Armas.Arma.AEREO])
-			KEY_9:
-				pedir(["arma", Armas.Arma.ESPINA])
-			KEY_0:
-				pedir(["arma", Armas.Arma.RAMAZO])
-			KEY_Z:
-				pedir(["arma", Armas.Arma.PINA])
-			KEY_X:
-				pedir(["arma", Armas.Arma.GOTA])
-			KEY_C:
-				pedir(["arma", Armas.Arma.KAMIKAZE])
-			KEY_F:
-				pedir(["arma", Armas.Arma.CUERPO])
+			_ when TECLAS_ARMA.has(evento.physical_keycode):
+				pedir(["arma", TECLAS_ARMA[evento.physical_keycode]])
+
+
+# Clics y rueda: soltar o cargar el disparo, girar el avión, acercar el mapa o cambiar de arma.
+func _entrada_mouse(evento: InputEventMouseButton, capturado: bool) -> void:
+	if not evento.pressed:
+		if evento.button_index == MOUSE_BUTTON_LEFT and carga >= 0.0:
+			pedir(["soltar"])
+		return
+	if not capturado and not capturando:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED  # el primer clic solo toma el mouse
+		return
+	match evento.button_index:
+		MOUSE_BUTTON_LEFT:
+			if not viendo_mapa:
+				pedir(["apretar"])
+		MOUSE_BUTTON_RIGHT:
+			if apuntando_aereo():
+				_rumbo_aereo += PI / 4.0
+		MOUSE_BUTTON_WHEEL_UP:
+			if viendo_mapa:
+				lejania = maxf(lejania - Config.ANCHO * 0.08, Config.ANCHO * 0.4)
+			elif apuntando_aereo():
+				_rumbo_aereo += GIRO_AEREO_RUEDA
+			else:
+				pedir(["rotar", -1])
+		MOUSE_BUTTON_WHEEL_DOWN:
+			if viendo_mapa:
+				lejania = minf(lejania + Config.ANCHO * 0.08, Config.ANCHO * 2.0)
+			elif apuntando_aereo():
+				_rumbo_aereo -= GIRO_AEREO_RUEDA
+			else:
+				pedir(["rotar", 1])
+
+
+# La tecla de cada arma (las mismas que muestra el selector), en juego y con el selector abierto.
+const TECLAS_ARMA := {KEY_1: Armas.Arma.BAZUCA, KEY_2: Armas.Arma.METRALLETA, KEY_3: Armas.Arma.TNT,
+	KEY_4: Armas.Arma.GRANADA, KEY_5: Armas.Arma.ESCOPETA, KEY_6: Armas.Arma.MINA, KEY_7: Armas.Arma.LANZALLAMAS,
+	KEY_8: Armas.Arma.AEREO, KEY_9: Armas.Arma.ESPINA, KEY_0: Armas.Arma.RAMAZO, KEY_Z: Armas.Arma.PINA,
+	KEY_X: Armas.Arma.GOTA, KEY_C: Armas.Arma.KAMIKAZE, KEY_F: Armas.Arma.CUERPO}
 
 
 # Tab abre el selector; con él abierto, Esc o Tab lo cierran y las teclas de arma eligen.
@@ -1188,10 +1177,8 @@ func _entrada_selector(evento: InputEvent) -> bool:
 	if tecla == KEY_ESCAPE:
 		selector.cerrar()
 		return true
-	var por_tecla := {KEY_1: 0, KEY_2: 1, KEY_3: 2, KEY_4: 3, KEY_5: 4, KEY_6: 5, KEY_7: 6, KEY_8: 7, KEY_9: 8, KEY_0: 9,
-		KEY_Z: Armas.Arma.PINA, KEY_X: Armas.Arma.GOTA, KEY_C: Armas.Arma.KAMIKAZE, KEY_F: Armas.Arma.CUERPO}
-	if por_tecla.has(tecla):
-		pedir(["arma", por_tecla[tecla]])
+	if TECLAS_ARMA.has(tecla):
+		pedir(["arma", TECLAS_ARMA[tecla]])
 		selector.cerrar()
 		return true
 	return false
@@ -1383,6 +1370,7 @@ func _ejecutar(cual: int, a: Variant = null, b: Variant = null) -> bool:
 			_lanzar_granada(a)
 		Armas.Arma.METRALLETA:
 			rafaga = Armas.Rafaga.new()
+			_junto_rafaga = DanoJunto.new(partida.actual(), "metralleta")
 		Armas.Arma.TNT:
 			_dejar_tnt(a)
 		Armas.Arma.MINA:
@@ -1476,8 +1464,8 @@ func _avanzar_segundo_tiro(delta: float) -> void:
 
 ## Enciende el lanzallamas: el chorro dura Config.LLAMA_DURACION y se avanza en _avanzar_chorro.
 func _lanzar_llamas(_direccion: Vector3) -> void:
-	chorro = {"tiempo": 0.0, "tramos": 0, "quemado": {}, "danos": {}, "anotados": {}, "autor": partida.actual(),
-		"sonido": 0.0}
+	chorro = {"tiempo": 0.0, "tramos": 0, "quemado": {}, "junto": DanoJunto.new(partida.actual(), "llamas"),
+		"autor": partida.actual(), "sonido": 0.0}
 
 
 func _avanzar_chorro(delta: float) -> void:
@@ -1501,18 +1489,18 @@ func _avanzar_chorro(delta: float) -> void:
 		chorro.tramos += 1
 		var res := Armas.lanzallamas(mapa, insectos, tirador, origen, direccion, 1.0 / total, chorro.quemado)
 		for herido in res.heridos:
-			chorro.danos[herido.insecto] = chorro.danos.get(herido.insecto, 0) + herido.dano
+			chorro.junto.sumar(herido.insecto, herido.dano)
 		res.heridos = []   # el número de daño sale uno solo, al terminar el chorro
 		_mostrar_explosion(res, tirador, false)
 	if chorro.tramos >= total or not tirador.vivo:
 		var termino := chorro
 		chorro = {}
 		efectos.humo_llama(origen + direccion * 1.5)
-		for i: Insecto in termino.danos:
-			_mostrar_dano(i, termino.danos[i])
-			if not termino.anotados.has(i):
-				registro.dano(reloj_partida, tirador, i, termino.danos[i], "llamas")
-		if termino.danos.is_empty():
+		var junto: DanoJunto = termino.junto
+		for i: Insecto in junto.danos:
+			_mostrar_dano(i, junto.danos[i])
+		junto.anotar_todos(registro, reloj_partida)
+		if not junto.hirio():
 			registro.anotar(reloj_partida, "El lanzallamas de %s no quemó a nadie" % registro.nombre(tirador), Registro.FALLO,
 			{"autor": tirador, "causa": "llamas"})
 		partida.termino_disparo()
@@ -1521,11 +1509,6 @@ func _avanzar_chorro(delta: float) -> void:
 			_quedarse_mirando(toma.mirar, toma.posicion, 1.4)
 
 
-# Si alguien queda fuera en pleno chorro, su daño se anota antes que la baja.
-func _anotar_chorro(victima: Insecto) -> void:
-	if not chorro.is_empty() and chorro.danos.has(victima) and not chorro.anotados.has(victima):
-		chorro.anotados[victima] = true
-		registro.dano(reloj_partida, chorro.autor, victima, chorro.danos[victima], "llamas")
 
 
 func _golpear(victima: Insecto, con_ramazo := false) -> void:
@@ -1777,7 +1760,7 @@ func _pedir_aereo(centro: Vector3, rumbo: Vector2) -> void:
 	avion.rotation.y = Seguimiento.giro_hacia(d)
 	aereo = {"tiempo": 0.0, "pendientes": Armas.bombas_aereas(mapa, centro, rumbo), "en_vuelo": [],
 		"centro": centro, "d": d, "avion": avion, "autor": partida.actual(), "fin": 0.0, "heridos": false,
-		"recibido": {}, "danos": {}}
+		"recibido": {}, "junto": DanoJunto.new(partida.actual(), "aereo")}
 	Sonidos.tocar("avion")
 	_avisar("¡Ataque aéreo!")
 	registro.anotar(reloj_partida, "%s pidió un ataque aéreo" % registro.nombre(partida.actual()), Registro.OTRO,
@@ -1811,7 +1794,7 @@ func _avanzar_aereo(delta: float) -> void:
 			var res := Armas.explotar_bomba(mapa, insectos, impacto, bomba.previo, aereo.recibido)
 			aereo.heridos = aereo.heridos or not res.heridos.is_empty()
 			for h in res.heridos:
-				aereo.danos[h.insecto] = aereo.danos.get(h.insecto, 0) + h.dano
+				aereo.junto.sumar(h.insecto, h.dano)
 			Sonidos.tocar("explosion")
 			efectos.destello(impacto, Config.AEREO_CRATER + 0.5)
 			_mostrar_explosion(res, aereo.autor, false)
@@ -1824,8 +1807,7 @@ func _avanzar_aereo(delta: float) -> void:
 	if pendientes.is_empty() and aereo.en_vuelo.is_empty():
 		aereo.fin += delta
 		if aereo.fin >= 1.2:
-			for victima: Insecto in aereo.danos.keys():
-				_anotar_aereo(victima)
+			aereo.junto.anotar_todos(registro, reloj_partida)
 			if not aereo.heridos:
 				registro.anotar(reloj_partida, "El ataque aéreo de %s no hirió a nadie" % registro.nombre(aereo.autor), Registro.FALLO,
 			{"autor": aereo.autor, "causa": "aereo"})
@@ -1833,11 +1815,6 @@ func _avanzar_aereo(delta: float) -> void:
 			partida.termino_disparo()
 
 
-# Lo que le quitó todo el ataque va en una sola línea por insecto.
-func _anotar_aereo(victima: Insecto) -> void:
-	if not aereo.is_empty() and aereo.danos.has(victima):
-		registro.dano(reloj_partida, aereo.autor, victima, aereo.danos[victima], "aereo")
-		aereo.danos.erase(victima)
 
 
 func _terminar_aereo() -> void:
@@ -2025,7 +2002,7 @@ func _avanzar_armas(delta: float) -> void:
 			if _autor_cadena == null:
 				_autor_cadena = tirador
 		if res.insecto != null:
-			_dano_rafaga[res.insecto] = _dano_rafaga.get(res.insecto, 0) + res.dano
+			_junto_rafaga.sumar(res.insecto, res.dano)
 			_rafaga_hirio = true
 		elif res.bloque != null:
 			efectos.escombros(res.punto, _color_de(res.tipo), 6 if res.roto else 1)
@@ -2036,25 +2013,25 @@ func _avanzar_armas(delta: float) -> void:
 		if es_turno_bot():
 			var toma := _toma_de_lejos(_boca(), _objetivo_bot)
 			_quedarse_mirando(toma.mirar, toma.posicion, 1.4)
-		for i: Insecto in _dano_rafaga:
-			_mostrar_dano(i, _dano_rafaga[i])
-			_anotar_rafaga(i)
+		for i: Insecto in _junto_rafaga.danos:
+			_mostrar_dano(i, _junto_rafaga.danos[i])
+		_junto_rafaga.anotar_todos(registro, reloj_partida)
 		if not _rafaga_hirio:
 			registro.anotar(reloj_partida, "La metralleta de %s no hirió a nadie" % registro.nombre(tirador), Registro.FALLO,
 			{"autor": tirador, "causa": "metralleta"})
-		_dano_rafaga.clear()
-		_rafaga_anotada.clear()
+		_junto_rafaga = DanoJunto.new()
 		_rafaga_hirio = false
 
 
-# El daño de la ráfaga va en una sola línea por insecto.
-func _anotar_rafaga(victima: Insecto) -> void:
-	if _dano_rafaga.has(victima) and not _rafaga_anotada.has(victima):
-		_rafaga_anotada[victima] = true
-		registro.dano(reloj_partida, partida.actual(), victima, _dano_rafaga[victima], "metralleta")
-
-
+## Las piezas de cada arma que se ven en el aire (y las marcas para apuntar), una vez por partida.
 func _crear_proyectil() -> void:
+	_crear_cohete()
+	_crear_fantasma()
+	_crear_lanzables()
+	_crear_marcas_aereo()
+
+
+func _crear_cohete() -> void:
 	_cohete = MeshInstance3D.new()
 	var malla := BoxMesh.new()
 	malla.size = Vector3(0.18, 0.18, 0.42)
@@ -2067,6 +2044,10 @@ func _crear_proyectil() -> void:
 	_cohete.mesh = malla
 	_cohete.visible = false
 	add_child(_cohete)
+
+
+# La caja roja donde va a quedar la TNT o la mina.
+func _crear_fantasma() -> void:
 	var caja := BoxMesh.new()
 	caja.size = Vector3.ONE * 1.02
 	var rojo := StandardMaterial3D.new()
@@ -2080,6 +2061,10 @@ func _crear_proyectil() -> void:
 	_parpadeo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_parpadeo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_parpadeo.albedo_color = Color(1.0, 0.95, 0.7, 0.5)
+
+
+# Granada, piña, gota y hormiga kamikaze.
+func _crear_lanzables() -> void:
 	_granada_forma.add_child(_cubo(Vector3(0.3, 0.34, 0.3), Color(0.18, 0.46, 0.16), Vector3.ZERO))
 	_granada_forma.add_child(_cubo(Vector3(0.1, 0.1, 0.1), Color(0.8, 0.82, 0.86), Vector3(0, 0.22, 0)))
 	_granada_nodo.add_child(_granada_forma)
@@ -2116,6 +2101,10 @@ func _crear_proyectil() -> void:
 	_granada_nodo.add_child(_granada_cuenta)
 	_granada_nodo.visible = false
 	add_child(_granada_nodo)
+
+
+# Los anillos donde caen las bombas y las flechitas del rumbo del avión.
+func _crear_marcas_aereo() -> void:
 	var anillo := TorusMesh.new()
 	anillo.inner_radius = 0.18   # el punto donde cae la bomba
 	anillo.outer_radius = 0.34
