@@ -33,7 +33,7 @@ const DESCRIPCIONES := [
 	"Dos tiros por turno de 25 cada uno, hasta 8 bloques.",
 	"Se arma al terminar tu turno y salta con quien pase cerca (tú también). Hasta 45.",
 	"Chorro de fuego de 3 segundos hasta 5 bloques. Quema, empuja suave y prende la madera.",
-	"Un avión suelta 5 bombas en línea. Eliges el punto y desde dónde viene.",
+	"Un abejorro pasa volando y lanza 5 abejas kamikaze en línea. Eliges el punto y desde dónde viene.",
 	"Un tiro recto y certero de 35, hasta 40 bloques. No explota: hay que verlo.",
 	"Un palo al que está pegado a ti: quita 15, pero lo lanza lejos (al agua).",
 	"Se lanza como la granada. Estalla chico (20) y suelta 5 semillas que estallan solas (15 cada una).",

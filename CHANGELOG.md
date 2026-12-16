@@ -5,6 +5,7 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 ## [Sin publicar]
 
 ### Cambiado
+- **Ataque aéreo con un abejorro:** ya no pasa un avión. Un abejorro grande, a rayas y con una franja del color de tu equipo, cruza aleteando con su zumbido y lanza 5 abejas kamikaze que bajan en picada y revientan al llegar. Es redondo en el estilo jardín y de bloques en el de cubos, y el ícono también es un abejorro. Daño y alcance, iguales.
 - **En línea = Nueva partida:** el juego en línea usa las mismas pantallas que el local, con los mismos pasos: ¿Quiénes juegan? (cada persona que se conecta aparece sola como una tarjeta, con su nombre; el anfitrión agrega bots con su nivel y cada uno elige su color), Reglas de la partida (las del local completas: armas, munición, vida, segundos, cómo termina, TNT), **Voten el mapa** (paso nuevo, solo en línea), Elijan sus insectos (cada uno su columna) y ¡A la batalla!. El anfitrión lleva los pasos; los demás ven todo y tocan solo lo suyo. Reemplaza a la Sala en línea.
 - **Hormiga:** su Q ya no excava túneles (traían insectos enterrados y la loma rota). Ahora es **Fuerza de hormiga**: todo el daño que hace en ese turno pega el doble. El trofeo "Topo con diploma" pasa a ser "Hormiga forzuda": 300 de daño con la fuerza.
 - **Mapas sin rocas sueltas:** Llanura, Colinas, Valles y Nevado ya no tienen las piedras cuadradas (se veían como cubos en el jardín y dejaban insectos flotando). Ruinas y Pueblo siguen con sus búnkeres y casas.

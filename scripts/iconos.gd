@@ -61,9 +61,9 @@ const DIBUJOS := {
 		".....y......", "....yy......", "....yo...y..", "...yoo..yy..", "..yoooy.yo..", "..yorooyoo..",
 		".yoorrooroy.", ".yorrrrrroy.", ".yorryyrroy.", "..yoryyroy..", "...yoooyy...", "....yyyy....",
 	],
-	"aereo": [
-		".....gg.....", ".....gg.....", "....gGGg....", "ggggggGggggg", "GGGGGGGGGGGG", ".....gG.....",
-		".....gG.....", ".....gG.....", "....gGGg....", "...gGGGGg...",
+	"aereo": [   # un abejorro y la abejita que lanza
+		"....ww.ww...", "...wwwwwww..", "....wwwww...", "..kyykyykk..", ".kyykyykkkk.", ".kyykyykkwk.",
+		"..kyykyykk..", "...k..k.k...", "......w.....", ".....kyk....", ".....yky....", "......k.....",
 	],
 	"picada": [
 		".....cc.....", ".....cc.....", ".....cc.....", ".....cc.....", ".....cc.....", "..c..cc..c..",

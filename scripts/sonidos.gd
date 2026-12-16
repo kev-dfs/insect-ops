@@ -198,7 +198,7 @@ static func crear_todos() -> Dictionary:
 		"llamas": _crear(azar, 1.10, 0.50, 110.0, 80.0, 0.97, 0.25),
 		"golpe": _crear(azar, 0.22, 0.75, 180.0, 45.0, 0.35, 0.20),
 		"mina": _notas([1320.0, 1320.0], 0.07, 0.30),
-		"avion": _crear(azar, 3.60, 0.50, 95.0, 70.0, 0.35, 0.06, true),
+		"avion": _crear(azar, 3.60, 0.40, 185.0, 165.0, 0.2, 0.06, true),   # el zumbido del abejorro
 		"silbido": _crear(azar, 1.40, 0.35, 1500.0, 420.0, 0.02, 0.5),
 		"salto": _crear(azar, 0.16, 0.30, 260.0, 620.0, 0.0, 1.0),
 		"agua": _crear(azar, 0.55, 0.55, 500.0, 160.0, 0.92, 0.35),

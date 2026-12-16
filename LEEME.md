@@ -48,7 +48,7 @@ Después:
 6. Todos contra todos: gana el último que quede con insectos (si los últimos caen a la vez, es empate). Quién parte se sortea.
 7. Al ganar, junto a tu insecto con más vida se iza una bandera de tu color: conquistaste la isla. Un clic muestra el panel final antes.
 
-El número de daño muestra el golpe completo (una bomba de 35 dice "-35" aunque al insecto le quedara 1). Un insecto que queda fuera espera en pie hasta que termina el ataque y recién ahí explota.
+El número de daño muestra el golpe completo (una explosión de 35 dice "-35" aunque al insecto le quedara 1). Un insecto que queda fuera espera en pie hasta que termina el ataque y recién ahí explota.
 
 Suena música hecha por el juego: una en el menú y en la partida una según la isla (Llanura y Colinas comparten la suya; Valles tiene una alegre; Ruinas y Pueblo, una de misterio; Nevado, una de campanitas). Cuando empieza a subir el agua o llega la muerte súbita, cambia a una de tensión, y al ganar suena una fanfarria. De fondo se oye el mar.
 
@@ -95,7 +95,7 @@ Haz un clic dentro de la ventana para que tome el mouse.
 | Escopeta | Dos clics: son dos tiros por turno |
 | Lanzallamas | Un clic: lanza fuego por 3 segundos; mueve el mouse para seguir al blanco y camina para acercarte |
 | Dejar TNT o mina (donde marca el cubo rojo) | Un clic |
-| Ataque aéreo | 5; mueve la marca con el mouse o W A S D. Los círculos rojos son lo que daña cada bomba; las flechitas blancas avanzan hacia donde pasa el avión, y el avión chico marca por dónde entra. Rueda: gira 15°. Clic derecho: gira 45°. Clic izquierdo: bombardea |
+| Ataque aéreo | 5; mueve la marca con el mouse o W A S D. Los círculos rojos son lo que daña cada bomba; las flechitas blancas avanzan hacia donde pasa el abejorro, y el abejorro chico marca por dónde entra. Rueda: gira 15°. Clic derecho: gira 45°. Clic izquierdo: bombardea |
 | Habilidad (una vez por turno, antes de atacar) | Q |
 | Ver el mapa completo (rueda para acercar; mouse o W A S D giran la vista) | M |
 | Pasar el turno (o no esperar la retirada) | Enter |
@@ -151,7 +151,7 @@ En una partida nueva, en "Reglas de la partida" → Armas, el botón **Munición
 | 1 ×2 | Escopeta | 4 | Dos tiros por turno, 25 de daño cada uno, hasta 8 bloques. El uso se gasta con el primer tiro, y entre tiro y tiro puedes caminar. Contra un bloque pega como 8 balas: rompe todo menos concreto y metal. |
 | 3 ×2 | Mina | 2 | Se arma al terminar tu turno. Explota cuando cualquiera pasa a 1,4 bloques o menos (tú también). Hasta 45 de daño. Una explosión o el fuego la hacen estallar aunque no esté armada; si le quitan el suelo cae, y en el agua se pierde. |
 | 4 ×3 | Lanzallamas | 2 | Chorro de fuego por 3 segundos, hasta 5 bloques. Quema poco a poco: 35 en total a quien quede dentro todo el rato, y lo empuja suave. Los bloques lo detienen. Prende la madera y enciende TNT y minas. |
-| 5 | Ataque aéreo | 1 | Un avión suelta 5 bombas en línea, de hasta 35 cada una. A un mismo insecto le quita a lo más 60. |
+| 5 | Ataque aéreo | 1 | Un abejorro grande pasa volando y lanza 5 abejas kamikaze en línea, de hasta 35 cada una. A un mismo insecto le quita a lo más 60. |
 | 1 ×4 | Espina | 3 | Un tiro recto y certero hasta 40 bloques: 35 de daño. No explota ni atraviesa: hay que tener al rival a la vista. Contra un bloque pega como 4 balas: rompe arena, hielo, tierra, pasto y madera, y triza lo más duro. |
 | 4 ×2 | Ramazo | ∞ | Un palo al rival pegado a ti: quita solo 15, pero lo lanza un poco más que la bazuca (sirve para botarlo al agua si está cerca de la orilla). |
 | 2 ×2 | Piña | 2 | Se lanza como la granada y estalla al tercer segundo: 20 de daño, y suelta 5 semillas que caen alrededor y estallan solas (15 cada una). Sirve para sacar a un grupo de su escondite. |

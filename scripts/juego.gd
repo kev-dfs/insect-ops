@@ -1942,7 +1942,7 @@ func _pedir_aereo(centro: Vector3, rumbo: Vector2) -> void:
 	var d := Vector3(rumbo.x, 0, rumbo.y).normalized()
 	var avion := _crear_avion(Config.COLORES_EQUIPO[partida.actual().equipo])
 	add_child(avion)
-	avion.position = Vector3(centro.x, Config.AEREO_ALTURA + 0.8, centro.z) - d * Config.AEREO_ENTRADA
+	avion.position = Vector3(centro.x, Config.AEREO_ALTURA + 1.9, centro.z) - d * Config.AEREO_ENTRADA   # las abejitas salen bajo sus patas
 	avion.rotation.y = Seguimiento.giro_hacia(d)
 	aereo = {"tiempo": 0.0, "pendientes": Armas.bombas_aereas(mapa, centro, rumbo), "en_vuelo": [],
 		"centro": centro, "d": d, "avion": avion, "autor": partida.actual(), "fin": 0.0, "heridos": false,
@@ -1958,12 +1958,11 @@ func _avanzar_aereo(delta: float) -> void:
 		return
 	aereo.tiempo += delta
 	aereo.avion.position += aereo.d * Config.AEREO_VELOCIDAD * delta
+	_aletear(aereo.avion, aereo.tiempo)
 	var pendientes: Array = aereo.pendientes
 	while not pendientes.is_empty() and pendientes[0].espera <= aereo.tiempo:
 		var b: Dictionary = pendientes.pop_front()
-		var nodo := Node3D.new()
-		nodo.add_child(_cubo(Vector3(0.34, 0.34, 0.8), Color(0.16, 0.18, 0.14), Vector3.ZERO))
-		nodo.add_child(_cubo(Vector3(0.6, 0.06, 0.2), Color(0.9, 0.4, 0.1), Vector3(0, 0, 0.34)))
+		var nodo := _crear_abejita()
 		nodo.position = b.pos
 		add_child(nodo)
 		aereo.en_vuelo.append([Armas.Proyectil.new(b.pos, b.vel), nodo])
@@ -1975,7 +1974,7 @@ func _avanzar_aereo(delta: float) -> void:
 		nodo.position = bomba.pos
 		if absf(bomba.vel.normalized().y) < 0.99:
 			nodo.look_at(bomba.pos + bomba.vel)
-		efectos.humo(bomba.pos - bomba.vel.normalized() * 0.5)
+		_aletear(nodo, aereo.tiempo + nodo.get_instance_id() % 7)   # las abejitas también aletean (sin humo)
 		if impacto != null:
 			var res := Armas.explotar_bomba(mapa, insectos, impacto, bomba.previo, aereo.recibido)
 			aereo.heridos = aereo.heridos or not res.heridos.is_empty()
@@ -2012,25 +2011,72 @@ func _terminar_aereo() -> void:
 	aereo = {}
 
 
-# Un bombardero de cubos, con la franja del color de quien lo pidió. Mira hacia -Z.
+# El que hace el ataque aéreo: un abejorro grande, peludo y a rayas, con una franja del color de
+# quien lo pidió. Mira hacia -Z. En el jardín es redondo; en el estilo de cubos, de bloques.
+# Sus alas (nodos "ala_izq" y "ala_der") aletean con _aletear.
 func _crear_avion(color: Color) -> Node3D:
-	var avion := Node3D.new()
-	var gris := Color(0.45, 0.5, 0.56)
-	var oscuro := Color(0.22, 0.25, 0.3)
-	for pieza in [
-			[Vector3(0.9, 0.85, 4.6), gris, Vector3.ZERO],
-			[Vector3(0.6, 0.55, 0.8), oscuro, Vector3(0, -0.05, -2.6)],
-			[Vector3(0.7, 0.35, 0.8), Color(0.6, 0.85, 1.0), Vector3(0, 0.55, -1.2)],
-			[Vector3(8.4, 0.16, 1.3), gris, Vector3(0, 0.05, -0.2)],
-			[Vector3(1.2, 0.2, 1.34), color, Vector3(-2.9, 0.06, -0.2)],
-			[Vector3(1.2, 0.2, 1.34), color, Vector3(2.9, 0.06, -0.2)],
-			[Vector3(0.55, 0.55, 1.2), oscuro, Vector3(-1.7, -0.25, -0.3)],
-			[Vector3(0.55, 0.55, 1.2), oscuro, Vector3(1.7, -0.25, -0.3)],
-			[Vector3(3.0, 0.14, 0.7), gris, Vector3(0, 0.2, 2.1)],
-			[Vector3(0.14, 1.3, 0.8), color, Vector3(0, 0.95, 2.1)],
-			[Vector3(0.95, 0.2, 4.0), color, Vector3(0, -0.2, 0.1)]]:
-		avion.add_child(_cubo(pieza[0], pieza[1], pieza[2]))
-	return avion
+	var abejorro := Node3D.new()
+	var negro := Color(0.1, 0.09, 0.08)
+	var amarillo := Color(0.98, 0.78, 0.18)
+	var pieza := func(tam: Vector3, tono: Color, donde: Vector3) -> MeshInstance3D:
+		var p: MeshInstance3D = _forma("elipse", tam, tono, donde) if InsectoVista.redondo else _cubo(tam * 0.85, tono, donde)
+		abejorro.add_child(p)
+		return p
+	# El abdomen a rayas (atrás, +Z), el tórax peludo y la cabeza con sus ojos.
+	pieza.call(Vector3(2.3, 2.1, 3.0), amarillo, Vector3(0, 0, 1.3))
+	pieza.call(Vector3(2.4, 2.2, 0.5), negro, Vector3(0, 0, 0.7))
+	pieza.call(Vector3(2.2, 2.0, 0.5), color, Vector3(0, 0, 1.5))   # la franja del equipo
+	pieza.call(Vector3(1.6, 1.4, 0.6), negro, Vector3(0, 0, 2.55))
+	pieza.call(Vector3(2.1, 2.0, 1.8), Color(0.2, 0.16, 0.1), Vector3(0, 0.1, -0.6))
+	pieza.call(Vector3(1.9, 0.7, 1.4), amarillo, Vector3(0, 0.85, -0.6))   # el "cuello" peludo
+	pieza.call(Vector3(1.4, 1.3, 1.1), negro, Vector3(0, 0.0, -1.8))
+	for lado in [-1.0, 1.0]:
+		pieza.call(Vector3(0.45, 0.55, 0.4), Color(0.35, 0.3, 0.3), Vector3(lado * 0.5, 0.25, -2.2))
+		# Patitas colgando.
+		pieza.call(Vector3(0.18, 0.9, 0.18), negro, Vector3(lado * 0.55, -1.2, -0.4))
+		pieza.call(Vector3(0.18, 0.8, 0.18), negro, Vector3(lado * 0.45, -1.1, 0.5))
+		# Las alas: un pivote en el lomo y el ala transparente hacia el costado.
+		var pivote := Node3D.new()
+		pivote.name = "ala_der" if lado > 0 else "ala_izq"
+		pivote.position = Vector3(lado * 0.6, 1.0, -0.6)
+		abejorro.add_child(pivote)
+		var ala: MeshInstance3D = _forma("elipse", Vector3(3.0, 0.08, 1.3), Color(0.92, 0.96, 1.0, 0.72),
+			Vector3(lado * 1.5, 0, 0.3)) if InsectoVista.redondo \
+			else _cubo(Vector3(2.6, 0.08, 1.1), Color(0.9, 0.95, 1.0), Vector3(lado * 1.3, 0, 0.3))
+		pivote.add_child(ala)
+	return abejorro
+
+
+# Las alas suben y bajan rápido (zumbido).
+func _aletear(abejorro: Node3D, tiempo: float) -> void:
+	var angulo := sin(tiempo * 40.0) * 0.5
+	for nombre in ["ala_izq", "ala_der"]:
+		var ala := abejorro.get_node_or_null(nombre) as Node3D
+		if ala != null:
+			ala.rotation.z = angulo if nombre == "ala_izq" else -angulo
+
+
+# Lo que lanza el abejorro: una abejita kamikaze que baja en picada, la cabeza adelante (-Z),
+# el aguijón atrás y las alitas pegadas al lomo. Revienta al llegar.
+func _crear_abejita() -> Node3D:
+	var nodo := Node3D.new()
+	var negro := Color(0.1, 0.09, 0.08)
+	var amarillo := Color(0.98, 0.78, 0.18)
+	var pieza := func(tam: Vector3, tono: Color, donde: Vector3) -> void:
+		nodo.add_child(_forma("elipse", tam, tono, donde) if InsectoVista.redondo else _cubo(tam * 0.85, tono, donde))
+	pieza.call(Vector3(0.4, 0.4, 0.55), amarillo, Vector3(0, 0, 0.12))
+	pieza.call(Vector3(0.42, 0.42, 0.12), negro, Vector3(0, 0, 0.12))
+	pieza.call(Vector3(0.3, 0.3, 0.12), negro, Vector3(0, 0, 0.34))
+	pieza.call(Vector3(0.3, 0.3, 0.3), negro, Vector3(0, 0, -0.25))
+	pieza.call(Vector3(0.06, 0.06, 0.18), negro, Vector3(0, 0, 0.46))   # el aguijón
+	for lado in [-1.0, 1.0]:
+		var pivote := Node3D.new()
+		pivote.name = "ala_der" if lado > 0 else "ala_izq"
+		pivote.position = Vector3(lado * 0.08, 0.2, 0.0)
+		nodo.add_child(pivote)
+		pivote.add_child(_forma("elipse", Vector3(0.38, 0.04, 0.2), Color(0.92, 0.96, 1.0, 0.75), Vector3(lado * 0.19, 0, 0))
+			if InsectoVista.redondo else _cubo(Vector3(0.34, 0.04, 0.18), Color(0.92, 0.96, 1.0), Vector3(lado * 0.17, 0, 0)))
+	return nodo
 
 
 func _boca() -> Vector3:
@@ -2723,7 +2769,7 @@ func _refrescar_pantalla(delta: float) -> void:
 		_ayuda.text = "F1: controles"
 	if apuntando_aereo():
 		_ayuda.text = "ATAQUE AÉREO\nMouse o WASD: mover la marca\nRueda: girar 15°   Clic derecho: girar 45°\n" \
-			+ "Las flechitas: hacia dónde pasa el avión\nClic izquierdo: ¡bombardear!\nTab o 1-5: otra arma"
+			+ "Las flechitas: hacia dónde pasa el abejorro\nClic izquierdo: ¡bombardear!\nTab o 1-5: otra arma"
 	# Los avisos del historial van justo debajo de la ayuda.
 	historial.arriba = (_ayuda.position.y + _ayuda.get_combined_minimum_size().y + 8.0) if _ayuda.visible else 12.0
 	_marcador.activo = activo
