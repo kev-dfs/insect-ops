@@ -255,13 +255,17 @@ func _preparar_objetivo(o: Dictionary) -> void:
 				_decorado.append(r)
 		"llegar":
 			# La meta va en un pedazo plano de 3 × 3: así todo el anillo queda a la misma altura.
-			var c := _buscar_lugar(o.get("lugar", "lejos"), 3, 4.0, 0, false)
+			# Si se puede, tierra adentro: en la orilla un bazucazo te tiraba al agua desde la meta.
+			var c := _buscar_lugar(o.get("lugar", "lejos"), 3, 4.0, 0, false, 2)
+			if c.x < 0:
+				c = _buscar_lugar(o.get("lugar", "lejos"), 3, 4.0, 0, false)
 			if c.x >= 0:
 				meta = Vector3(c.x + 1.5, mapa.altura(c.x + 1, c.y + 1), c.y + 1.5)
 			else:   # sin un plano tan grande, en una sola columna
 				c = _buscar_lugar(o.get("lugar", "lejos"), 1, 4.0)
 				if c.x >= 0:
 					meta = Vector3(c.x + 0.5, mapa.altura(c.x, c.y), c.y + 0.5)
+			if meta != Vector3.INF:
 				_poner_meta("META")
 		"rescatar":
 			var jaula: bool = o.get("jaula", false)
@@ -664,8 +668,13 @@ func _revisar_objetivo() -> void:
 			if not bloques.is_empty() and en_pie() == 0:
 				_forzar(TUYO)
 		"llegar":
-			if en_la_meta() >= o.get("cuantos", 1):
+			var cuantos: int = o.get("cuantos", 1)
+			if en_la_meta() >= cuantos:
 				_forzar(TUYO)
+			elif tuyos().filter(func(i) -> bool: return i.vivo).size() < cuantos:
+				# Ya no se puede: no esperar a que caigan todos.
+				motivo = "Quedan menos insectos de los %d que había que llevar" % cuantos
+				_forzar(COLONIA)
 		"rescatar":
 			var libre := en_pie() == 0 if o.get("jaula", false) else en_la_meta() >= 1
 			if libre and meta != Vector3.INF:

@@ -155,8 +155,8 @@ const MINA_SENSOR := 1.4            # a esta distancia salta
 # Lanzallamas
 const LLAMA_DANO := 35              # en total, al que aguanta todo el chorro
 const LLAMA_DURACION := 3.0         # segundos que dura el chorro
-const LLAMA_TRAMO := 0.1            # cada cuánto quema y empuja
-const LLAMA_EMPUJE := 1.1           # velocidad del empujón suave de cada tramo
+const LLAMA_PULSOS := 5             # quemadas del chorro: cada una daña, empuja, suena y muestra el número a la vez
+const LLAMA_EMPUJE := 3.0           # velocidad del empujón suave de cada quemada
 const LLAMA_ALCANCE := 5.0
 const LLAMA_APERTURA := 0.42        # radianes a cada lado
 

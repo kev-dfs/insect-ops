@@ -27,6 +27,12 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 - Historia: cuando habla un insecto que está en la partida (por ejemplo, la Araña), la cámara lo muestra; antes se veía al insecto del turno y parecía que hablaba él.
 - Misiones de proteger (1-3 El hormiguero, 4-2 El refugio): ahora es un búnker de 5 × 5 con techo y una puerta hacia tus insectos, donde se puede entrar a esconderse. Ya no lleva la capa amarilla encima (parecía un bloque de mantequilla). Se pierde cuando queda menos de un cuarto en pie.
 - Rescatar (3-1): la abeja queda lejos (unos 14 bloques o más de todos) y tierra adentro, no en la orilla, así que ya no se llega en un turno. Al rescatarla se queda a la vista en vez de desaparecer.
+- Llegar a la meta: ahora siempre se ve el poste y el anillo (en la 3-2 y otras solo salía en el mapa).
+- Si hay que llevar 2 insectos a la meta y te queda 1 vivo, la misión se pierde al tiro, sin esperar a que caigan todos.
+- En tu turno, cuando termina la retirada (o la saltas con Enter), la cámara sigue a la hormiga kamikaze, la granada o el cohete y se queda mirando dónde explotó o cayó al agua. Antes explotaban fuera de la vista y no se sabía qué habían hecho.
+- El lanzallamas quema en 5 quemadas: en cada una pasa todo junto (el daño, el sonido, el número chico y el empujón). Al final sale el total grande. Antes quemaba de a poquito sin mostrar nada y el sonido iba por su lado.
+- Llegar a la meta: la meta va tierra adentro cuando se puede (en la 3-3 quedaba en la orilla y un bazucazo te tiraba al agua).
+- En línea caben 6 jugadores en total, contando al anfitrión y los bots (antes eran 8). Al que no cabe se le avisa que la partida puede estar llena. En el mismo computador siguen siendo hasta 8.
 - Mientras cargas la bazuca o la granada puedes usar Q (por ejemplo, el gran salto del Saltamontes) y soltar el disparo en el aire. Antes la Q no hacía nada mientras cargabas.
 - La Cigarra que narra tiene su retrato: una cigarra café grisáceo con alas transparentes, y su nombre va en beige (no es de ningún equipo).
 - Historia: el radar de abajo a la derecha marca la meta (el poste celeste) con un punto celeste; si está lejos, una flecha en el borde apunta hacia ella.

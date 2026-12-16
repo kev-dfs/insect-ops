@@ -292,7 +292,7 @@ func _todas_arman() -> void:
 				bien = bien and m.bloques.size() >= (18 if o.tipo == "proteger" else o.cuantos * 2) and m.en_pie() == m.bloques.size()
 				que = "%d bloques" % m.bloques.size()
 			"llegar", "rescatar":
-				bien = bien and m.meta != Vector3.INF and not m.llego(j.insectos[0])
+				bien = bien and m.meta != Vector3.INF and not m.llego(j.insectos[0]) and (o.tipo != "llegar" or (m._poste != null and m._anillo != null))
 				if o.get("jaula", false):
 					bien = bien and m.bloques.size() == 25
 				que = "meta a %.0f bloques" % Vector2(m.meta.x, m.meta.z).distance_to(m._centro(m.tuyos()))
@@ -337,6 +337,16 @@ func _objetivos_nuevos() -> void:
 	m.tuyos()[1].pos = m.meta + Vector3(0.3, 0.001, 0.0)
 	await _pasos(3)
 	revisar(j.partida.forzar == 0, "con 2 sí")
+	# Si quedan menos vivos de los que hay que llevar, se pierde al tiro.
+	m = await _empezar("3-2")
+	j = p.juego
+	m._dialogo.cerrar()
+	var vivos := m.tuyos()
+	for k in vivos.size() - 1:
+		vivos[k].vivo = false
+	await _pasos(3)
+	revisar(j.partida.forzar == 1 and m.motivo.begins_with("Quedan menos insectos"),
+		"si piden 2 y queda 1 vivo, la misión se pierde sin esperar")
 	# Destruir: sin depósitos, ganas.
 	m = await _empezar("4-3")
 	j = p.juego

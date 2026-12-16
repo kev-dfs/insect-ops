@@ -1047,7 +1047,7 @@ func _mover_camara(delta: float) -> void:
 		return
 	var toma := _elegir_toma()
 	# En el turno del bot y al cambiar de turno, la cámara se desliza.
-	if es_turno_bot() or partida.fase == Partida.Fase.CAMBIO or not aereo.is_empty() or apuntando_aereo() \
+	if es_turno_bot() or _resolviendo() or partida.fase == Partida.Fase.CAMBIO or not aereo.is_empty() or apuntando_aereo() \
 			or (_suceso > 0.0 and partida.fase != Partida.Fase.APUNTAR):
 		var k := 1.0 - exp(-5.0 * delta)
 		camara.position = camara.position.lerp(toma.posicion, k)
@@ -1075,7 +1075,9 @@ func _elegir_toma() -> Dictionary:
 	# Lo que pasa solo (insectos que explotan, TNT, minas) se muestra siempre, salvo mientras apuntas.
 	if _suceso > 0.0 and (es_turno_bot() or partida.fase != Partida.Fase.APUNTAR):
 		return _toma_suceso
-	if es_turno_bot():
+	# En el turno del bot, y en el tuyo una vez que terminó la retirada, la cámara sigue lo que todavía
+	# anda suelto (granada, kamikaze, cohete) y muestra dónde explotó.
+	if es_turno_bot() or _resolviendo():
 		if _impacto > 0.0:
 			return _toma_impacto
 		if granada != null:
@@ -1086,11 +1088,15 @@ func _elegir_toma() -> Dictionary:
 		if proyectil != null:
 			var rumbo := Vector3(proyectil.vel.x, 0, proyectil.vel.z).normalized()
 			return {"posicion": _despejar(proyectil.pos - rumbo * 6.0 + Vector3.UP * 3.5), "mirar": proyectil.pos}
-		if rafaga != null or not chorro.is_empty() or _segundo_tiro >= 0.0:
+		if es_turno_bot() and (rafaga != null or not chorro.is_empty() or _segundo_tiro >= 0.0):
 			return _toma_de_lejos(_boca(), _objetivo_bot)
-		if partida.puede_atacar() and bot.presentando() and bot.rival != null:
+		if es_turno_bot() and partida.puede_atacar() and bot.presentando() and bot.rival != null:
 			return _toma_de_lejos(_boca(), bot.rival.pos)
 	return Seguimiento.calcular(mapa, vistas[activo].position, giro, inclinacion)
+
+
+func _resolviendo() -> bool:
+	return partida.fase == Partida.Fase.RESOLVER
 
 
 # Vista desde el costado y desde arriba, con los dos puntos a la vista.
@@ -1572,7 +1578,7 @@ func _avanzar_segundo_tiro(delta: float) -> void:
 ## Enciende el lanzallamas: el chorro dura Config.LLAMA_DURACION y se avanza en _avanzar_chorro.
 func _lanzar_llamas(_direccion: Vector3) -> void:
 	chorro = {"tiempo": 0.0, "tramos": 0, "quemado": {}, "junto": DanoJunto.new(partida.actual(), "llamas"),
-		"autor": partida.actual(), "sonido": 0.0}
+		"autor": partida.actual()}
 
 
 func _avanzar_chorro(delta: float) -> void:
@@ -1587,19 +1593,23 @@ func _avanzar_chorro(delta: float) -> void:
 	var direccion := (apunta - origen).normalized()
 	if direccion == Vector3.ZERO:
 		direccion = Vector3(frente_en_suelo().x, 0, frente_en_suelo().y)
-	if chorro.tiempo >= chorro.sonido:
-		Sonidos.tocar("llamas")
-		chorro.sonido += 0.9
 	efectos.llama(origen, direccion, Armas.largo_llama(mapa, origen, direccion))
-	var total := int(Config.LLAMA_DURACION / Config.LLAMA_TRAMO)
-	while chorro.tramos < total and chorro.tramos * Config.LLAMA_TRAMO <= chorro.tiempo:
+	# El chorro quema en pulsos, a mitad de cada tramo. En cada uno pasa todo junto: el daño, el
+	# empujón, el sonido y el número chico. Al terminar sale el total grande.
+	var total := Config.LLAMA_PULSOS
+	var tramo := Config.LLAMA_DURACION / total
+	while chorro.tramos < total and (chorro.tramos + 0.5) * tramo <= chorro.tiempo:
 		chorro.tramos += 1
+		Sonidos.tocar("llamas")
 		var res := Armas.lanzallamas(mapa, insectos, tirador, origen, direccion, 1.0 / total, chorro.quemado)
 		for herido in res.heridos:
 			chorro.junto.sumar(herido.insecto, herido.dano)
-		res.heridos = []   # el número de daño sale uno solo, al terminar el chorro
+			if herido.dano > 0:
+				var quemado: Insecto = herido.insecto
+				efectos.numero(quemado.pos + Vector3.UP * 0.9, "-%d" % herido.dano, Config.COLORES_EQUIPO[quemado.equipo], 0.6)
+		res.heridos = []   # el total grande sale al terminar el chorro
 		_mostrar_explosion(res, tirador, false)
-	if chorro.tramos >= total or not tirador.vivo:
+	if chorro.tiempo >= Config.LLAMA_DURACION or not tirador.vivo:
 		var termino := chorro
 		chorro = {}
 		efectos.humo_llama(origen + direccion * 1.5)
@@ -1669,10 +1679,10 @@ func _mover_granada(delta: float) -> void:
 		if res.heridos.is_empty() and mapa.detonadas.is_empty() and not granada.pina:
 			registro.anotar(reloj_partida, "%s de %s no hirió a nadie" % [que, registro.nombre(autor)], Registro.FALLO,
 			{"autor": autor, "causa": causa})
-		if es_turno_bot():
-			_quedarse_mirando(punto, punto + Vector3(6.0, 8.0, 6.0), 1.8)
+		_quedarse_mirando(punto, punto + Vector3(6.0, 8.0, 6.0), 1.8)
 	elif granada.al_agua:
 		Sonidos.tocar("agua")
+		_quedarse_mirando(granada.pos, granada.pos + Vector3(6.0, 8.0, 6.0), 1.4)   # para ver que cayó al agua
 		efectos.escombros(granada.pos, Color(0.6, 0.82, 1.0), 14)
 		registro.anotar(reloj_partida, "%s de %s cayó al agua" % [que, registro.nombre(autor)], Registro.FALLO,
 			{"autor": autor, "causa": causa})
@@ -1730,10 +1740,10 @@ func _mover_kamikaze(delta: float) -> void:
 		if res.heridos.is_empty() and mapa.detonadas.is_empty():
 			registro.anotar(reloj_partida, "La hormiga kamikaze de %s no hirió a nadie" % registro.nombre(autor),
 				Registro.FALLO, {"autor": autor, "causa": "kamikaze"})
-		if es_turno_bot():
-			_quedarse_mirando(punto, punto + Vector3(6.0, 8.0, 6.0), 1.8)
+		_quedarse_mirando(punto, punto + Vector3(6.0, 8.0, 6.0), 1.8)
 	elif kamikaze.al_agua:
 		Sonidos.tocar("agua")
+		_quedarse_mirando(kamikaze.pos, kamikaze.pos + Vector3(6.0, 8.0, 6.0), 1.4)   # para ver que cayó al agua
 		efectos.escombros(kamikaze.pos, Color(0.6, 0.82, 1.0), 10)
 		registro.anotar(reloj_partida, "La hormiga kamikaze de %s se cayó al agua" % registro.nombre(autor),
 			Registro.FALLO, {"autor": autor, "causa": "kamikaze"})
@@ -2009,9 +2019,8 @@ func _mover_proyectil(delta: float) -> void:
 		Sonidos.tocar("agua")
 		efectos.escombros(proyectil.pos, Color(0.6, 0.82, 1.0), 14)
 	if proyectil.terminado:
-		if es_turno_bot():
-			var atras := Vector3(rumbo.x, 0, rumbo.z).normalized()
-			_quedarse_mirando(proyectil.pos, proyectil.pos - atras * 7.0 + Vector3.UP * 8.0, 2.2)
+		var atras := Vector3(rumbo.x, 0, rumbo.z).normalized()
+		_quedarse_mirando(proyectil.pos, proyectil.pos - atras * 7.0 + Vector3.UP * 8.0, 2.2)
 		proyectil = null
 		_cohete.visible = false
 		_gota_nodo.visible = false

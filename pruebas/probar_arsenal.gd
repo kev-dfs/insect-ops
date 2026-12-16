@@ -160,7 +160,7 @@ func _chorro() -> void:
 	m.poner(Vector3i(12, 1, 18), Mapa.PIEDRA)
 	m.poner(Vector3i(12, 2, 18), Mapa.PIEDRA)
 	var todos := [yo, rival, escapa, tras_muro]
-	var total := int(Config.LLAMA_DURACION / Config.LLAMA_TRAMO)
+	var total := Config.LLAMA_PULSOS
 	var quemado := {}
 	var partida_x := rival.pos.x
 	var dano_escapa := 0
@@ -169,7 +169,7 @@ func _chorro() -> void:
 		# La primera mitad apunta entre los dos; después, hacia el otro lado.
 		var hacia := Vector3(1.0, 0.0, 0.35) if k < total / 2 else Vector3(1.0, 0.0, -0.35)
 		Armas.lanzallamas(m, todos, yo, boca, hacia, 1.0 / total, quemado)
-		for paso in int(Config.LLAMA_TRAMO / PASO):
+		for paso in roundi(Config.LLAMA_DURACION / total / PASO):
 			for i: Insecto in todos:
 				i.avanzar(PASO, m)
 		if k == total / 2 - 1:
@@ -592,6 +592,30 @@ func _en_partida() -> void:
 			"correr": false, "acciones": [], "marca": juego._marca, "rumbo": 0.0, "mira": blanco.caja().get_center()})
 	revisar(tira.pos.distance_to(desde) > 1.0, "con el lanzallamas encendido se puede caminar")
 	revisar(blanco.vida < vida_blanco, "y la llama sigue a la mira: quema al que se apuntó después")
+	var numeros := juego.efectos.get_children().filter(func(n: Node) -> bool:
+		return n is Label3D and (n as Label3D).text.begins_with("-"))
+	revisar(numeros.size() >= 2, "  y cada quemada muestra su daño (%d números)" % numeros.size())
+	juego.queue_free()
+	await process_frame
+
+	# En tu turno, al terminar la retirada, la cámara sigue a la hormiga kamikaze.
+	juego = _plana()
+	var lanza: Insecto = juego.partida.actual()
+	juego._elegir_arma(Armas.Arma.KAMIKAZE)
+	juego.giro = -PI / 2.0
+	juego._apretar_disparo()
+	revisar(juego.kamikaze != null, "kamikaze soltada")
+	juego.partida.pasar()   # sin esperar la retirada
+	_avanzar(juego, 1.0)
+	var toma: Dictionary = juego._elegir_toma()
+	revisar(juego.kamikaze != null and (toma.mirar as Vector3).distance_to(juego.kamikaze.pos) < 0.5,
+		"  la cámara la sigue en tu turno")
+	for k in int(Config.KAMIKAZE_TIEMPO / PASO):
+		if juego.kamikaze == null:
+			break
+		juego._physics_process(PASO)
+	revisar(juego.kamikaze == null and juego._impacto > 0.0 and juego._resolviendo(), "  y muestra donde terminó")
+	revisar(lanza.vivo, "  (el que la tiró sigue vivo)")
 	juego.queue_free()
 	await process_frame
 
