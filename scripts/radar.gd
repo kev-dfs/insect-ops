@@ -13,6 +13,7 @@ const COLORES := [Color(0.42, 0.74, 0.3), Color(0.58, 0.42, 0.26), Color(0.62, 0
 
 var mapa: Mapa
 var insectos: Array = []
+var meta := Vector3.INF   # en la historia: el poste celeste (si está lejos, una flecha en el borde)
 var activo := 0
 var giro := 0.0
 var _imagen: ImageTexture
@@ -102,6 +103,26 @@ static func imagen_de(m: Mapa) -> Image:
 	return img
 
 
+const CELESTE := Color(0.45, 0.85, 1.0)
+
+
+func _dibujar_meta(p: Vector2, centro: Vector2) -> void:
+	var dentro := Rect2(Vector2.ONE * 10, size - Vector2.ONE * 20)
+	if dentro.has_point(p):
+		draw_circle(p, 7.0, Color.BLACK)
+		draw_circle(p, 5.0, CELESTE)
+		draw_arc(p, 10.0, 0, TAU, 20, CELESTE, 2.0)
+		return
+	# Lejos: una flecha celeste en el borde, apuntando hacia ella.
+	var hacia := (p - centro).normalized()
+	var escala := minf((size.x / 2.0 - 12.0) / maxf(absf(hacia.x), 0.001), (size.y / 2.0 - 12.0) / maxf(absf(hacia.y), 0.001))
+	var punta := centro + hacia * escala
+	var lado := Vector2(-hacia.y, hacia.x)
+	var flecha := PackedVector2Array([punta + hacia * 6.0, punta - hacia * 6.0 + lado * 6.0, punta - hacia * 6.0 - lado * 6.0])
+	draw_colored_polygon(flecha, CELESTE)
+	draw_polyline(PackedVector2Array([flecha[0], flecha[1], flecha[2], flecha[0]]), Color.BLACK, 1.5)
+
+
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.08, 0.25, 0.45, 0.85))
 	if insectos.is_empty() or _imagen == null:
@@ -112,6 +133,8 @@ func _draw() -> void:
 	draw_set_transform(centro + punto(-mio, giro), giro, Vector2.ONE * ESCALA)
 	draw_texture(_imagen, Vector2.ZERO)
 	draw_set_transform(Vector2.ZERO)
+	if meta != Vector3.INF:
+		_dibujar_meta(centro + punto(Vector2(meta.x, meta.z) - mio, giro), centro)
 	for i: Insecto in insectos:
 		if not i.vivo:
 			continue

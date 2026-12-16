@@ -14,7 +14,10 @@ uniform vec3 hondo : source_color = vec3(0.05, 0.30, 0.62);
 uniform vec3 claro : source_color = vec3(0.16, 0.55, 0.84);
 uniform vec3 bajo : source_color = vec3(0.28, 0.82, 0.80);
 uniform vec3 espuma : source_color = vec3(0.95, 0.99, 1.0);
-uniform float calma = 0.0;   // jardín: lejos el agua se aquieta (sin dibujo que parezca pixelado)
+uniform float calma = 0.0;
+uniform float rugosidad = 0.25;   // jardín: más mate, para que no refleje el cielo claro y se vea blanca
+uniform float brillo = 0.5;
+uniform float opaco = 0.82;       // jardín: mar adentro no hay fondo dibujado, así que no se transparenta   // jardín: lejos el agua se aquieta (sin dibujo que parezca pixelado)
 varying vec3 mundo;
 
 void vertex() {
@@ -35,8 +38,9 @@ void fragment() {
 	color = mix(color, mix(hondo, claro, 0.45), lejos);
 	cresta *= 1.0 - lejos;
 	ALBEDO = mix(color, espuma, max(borde * 0.85, cresta * 0.22));
-	ALPHA = mix(0.82, 0.95, borde);
-	ROUGHNESS = 0.25;
+	ALPHA = mix(mix(opaco, 0.82, orilla), 0.95, borde);
+	ROUGHNESS = rugosidad;
+	SPECULAR = brillo;
 }
 """
 
@@ -55,9 +59,12 @@ func _init(m: Mapa) -> void:
 	_material.shader = sombreado
 	if Ajustes.jardin():
 		# Colores más apagados, como el resto del jardín, y agua quieta a lo lejos.
-		_material.set_shader_parameter("hondo", Color(0.13, 0.31, 0.46))
-		_material.set_shader_parameter("claro", Color(0.22, 0.44, 0.58))
-		_material.set_shader_parameter("bajo", Color(0.34, 0.56, 0.55))
+		_material.set_shader_parameter("hondo", Color(0.09, 0.25, 0.38))
+		_material.set_shader_parameter("claro", Color(0.14, 0.33, 0.46))
+		_material.set_shader_parameter("bajo", Color(0.20, 0.40, 0.46))   # cerca del hondo: la orilla no hace franja
+		_material.set_shader_parameter("rugosidad", 0.7)
+		_material.set_shader_parameter("brillo", 0.15)
+		_material.set_shader_parameter("opaco", 1.0)
 		_material.set_shader_parameter("espuma", Color(0.88, 0.90, 0.88))
 		_material.set_shader_parameter("calma", 1.0)
 	add_child(_malla)
@@ -102,10 +109,12 @@ func rehacer() -> void:
 			_cuadro(v, c, Vector3(x, y, z), 1.0, 1.0,
 				orillas[e], orillas[e + 1], orillas[e + lado + 2], orillas[e + lado + 1])
 	# El mar abierto, alrededor del mapa.
-	_cuadro(v, c, Vector3(-_LEJOS, alto, -_LEJOS), _LEJOS * 2 + lado, _LEJOS, 0.0, 0.0, 0.0, 0.0)
-	_cuadro(v, c, Vector3(-_LEJOS, alto, lado), _LEJOS * 2 + lado, _LEJOS, 0.0, 0.0, 0.0, 0.0)
-	_cuadro(v, c, Vector3(-_LEJOS, alto, 0), _LEJOS, lado, 0.0, 0.0, 0.0, 0.0)
-	_cuadro(v, c, Vector3(lado, alto, 0), _LEJOS, lado, 0.0, 0.0, 0.0, 0.0)
+	# Se montan un poco (s) sobre el mapa: si no, entre las piezas queda una rendija que deja ver el cielo.
+	var s := 0.05
+	_cuadro(v, c, Vector3(-_LEJOS, alto, -_LEJOS), _LEJOS * 2 + lado, _LEJOS + s, 0.0, 0.0, 0.0, 0.0)
+	_cuadro(v, c, Vector3(-_LEJOS, alto, lado - s), _LEJOS * 2 + lado, _LEJOS + s, 0.0, 0.0, 0.0, 0.0)
+	_cuadro(v, c, Vector3(-_LEJOS, alto, 0), _LEJOS + s, lado, 0.0, 0.0, 0.0, 0.0)
+	_cuadro(v, c, Vector3(lado - s, alto, 0), _LEJOS + s, lado, 0.0, 0.0, 0.0, 0.0)
 
 	var normales := PackedVector3Array()
 	normales.resize(v.size())

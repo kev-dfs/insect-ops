@@ -177,8 +177,9 @@ func _detalle(progreso: Dictionary) -> Control:
 		tuyos.append(Config.NOMBRES[tipo])
 	izquierda.add_child(_dato("Juegas con", ", ".join(tuyos)))
 	var armas: Array[String] = []
+	var usos := Historia.usos(elegida)
 	for a: int in m.armas:
-		armas.append(Armas.NOMBRES[a])
+		armas.append(Armas.NOMBRES[a] + (" (sin límite)" if usos[a] < 0 else " ×%d" % usos[a]))
 	izquierda.add_child(_dato("Armas", ", ".join(armas) if not armas.is_empty() else "solo sus ataques"))
 	var derecha := VBoxContainer.new()
 	derecha.add_theme_constant_override("separation", 2)

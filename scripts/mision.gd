@@ -57,6 +57,8 @@ var _panel: Control
 var _marcas: Array[MeshInstance3D] = []   # una por bloque de `bloques`
 var _decorado: Array[Node3D] = []         # meta, insecto atrapado, rótulos
 var _atrapado: Node3D                     # el insecto que hay que rescatar (solo se ve)
+var _poste: Node3D                        # el poste celeste de la meta
+var _anillo: Node3D                       # y su anillo en el suelo
 var _azar := RandomNumberGenerator.new()
 
 
@@ -385,6 +387,7 @@ func _poner_meta(texto: String) -> void:
 	poste.mesh = malla
 	poste.position = meta + Vector3(0, 2.0, 0)
 	juego.add_child(poste)
+	_poste = poste
 	_decorado.append(poste)
 	var anillo := MeshInstance3D.new()
 	var disco := CylinderMesh.new()
@@ -398,6 +401,7 @@ func _poner_meta(texto: String) -> void:
 	anillo.mesh = disco
 	anillo.position = meta + Vector3(0, 0.05, 0)
 	juego.add_child(anillo)
+	_anillo = anillo
 	_decorado.append(anillo)
 	if texto != "":
 		_marcar(texto, COLOR_META, meta + Vector3(0, 4.6, 0))
@@ -416,7 +420,7 @@ func en_la_meta() -> int:
 func llego(i: Insecto) -> bool:
 	# Hay que estar arriba, en el anillo: al pie del cerro no cuenta.
 	return i.vivo and Vector2(i.pos.x - meta.x, i.pos.z - meta.z).length() <= EN_LA_META \
-		and absf(i.pos.y - meta.y) <= 0.9
+		and absf(i.pos.y - meta.y) <= 1.2   # un escalón de diferencia vale; dos (al pie del cerro) no
 
 
 # --- Durante la partida ---
@@ -441,7 +445,31 @@ func _process(delta: float) -> void:
 				and partida.fase == Partida.Fase.APUNTAR:
 			partida.pasar()
 		_revisar_objetivo()
+	_seguir_el_suelo()
 	_refrescar_cuadro()
+
+
+# La meta y el insecto atrapado siguen al suelo: si una explosión lo baja, bajan con él (no flotan),
+# y en el jardín se apoyan en la loma, que se arma de a poco al empezar.
+func _seguir_el_suelo() -> void:
+	if meta == Vector3.INF:
+		return
+	var o: Dictionary = datos.objetivo
+	if o.tipo in ["llegar", "rescatar"] and not o.get("jaula", false):
+		# Si le volaron todo el suelo, queda flotando en el agua (a la altura del mar).
+		var h := float(maxi(juego.mapa.altura(floori(meta.x), floori(meta.z)), juego.mapa.superficie()))
+		if h < meta.y:
+			meta.y = h
+	var y: float = meta.y + (juego.jardin.desnivel(meta) if juego.jardin != null else 0.0)
+	if _atrapado != null:
+		_atrapado.position.y = y
+	if _anillo != null:
+		_anillo.position.y = y + 0.05
+	if _poste != null:
+		_poste.position.y = y + 2.0
+	var radar = juego.get("_radar")
+	if radar != null:
+		radar.meta = meta
 
 
 func _empieza_tu_turno() -> void:

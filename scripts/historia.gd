@@ -137,6 +137,15 @@ static func insectos_ganados(datos: Dictionary) -> Array:
 	return lista
 
 
+## Cuántas veces se puede usar cada arma en esa misión: los normales, salvo los que la misión cambia.
+static func usos(id: String) -> Array:
+	var lista: Array = Config.USOS_NORMALES.duplicate()
+	var cambios: Dictionary = Misiones.mision(id).get("usos", {})
+	for k: int in cambios:
+		lista[k] = cambios[k]
+	return lista
+
+
 ## Las opciones de partida de una misión (las lee principal.gd, como las del tutorial).
 static func opciones(id: String) -> Dictionary:
 	var m := Misiones.mision(id)
@@ -144,6 +153,7 @@ static func opciones(id: String) -> Dictionary:
 	for k in Config.USOS_NORMALES.size():
 		armas.append(k in m.armas)
 	return {
+		"usos": usos(id),
 		"jugadores": [{"bot": false, "nivel": 1, "color": COLOR_TUYO},
 			{"bot": true, "nivel": m.nivel, "color": COLOR_COLONIA}],
 		"armas": armas, "insectos": m.tuyos.size(), "vida": m.vida, "segundos": m.segundos,

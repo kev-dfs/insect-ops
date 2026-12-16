@@ -11,7 +11,7 @@ En la pantalla Historia, tocar una misión abierta MUST mostrar su detalle sin e
 
 ### Requirement: Llegar es estar arriba
 
-Una misión de llegar MUST contar a un insecto solo si está dentro del anillo y a la altura de la meta (±0,9 bloques). La meta MUST poder alcanzarse caminando desde tus insectos, subiendo de a un bloque.
+Una misión de llegar MUST contar a un insecto solo si está dentro del anillo y a la altura de la meta (±1,2 bloques). La meta MUST poder alcanzarse caminando desde tus insectos, subiendo de a un bloque.
 
 #### Scenario: Al pie del cerro
 

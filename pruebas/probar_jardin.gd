@@ -137,6 +137,12 @@ func _explosion() -> void:
 			m._ensuciar(Vector3i(tx, alto - dy, tz))
 		j.actualizar()
 		revisar(j.tierra_alto(tx, tz) == alto, "un túnel bajo tierra no corta la loma (%d → %d)" % [alto, j.tierra_alto(tx, tz)])
+		var adentro := Vector3(tx + 0.5, alto - 4, tz + 0.5)
+		var encima := Vector3(tx + 0.5, alto, tz + 0.5)
+		j.marcar_insectos([encima, adentro])
+		var abiertos: PackedVector3Array = j._material_suelo.get_shader_parameter("tapados")
+		revisar(abiertos[0] == adentro and abiertos[1].y < -100,
+			"la loma se abre solo donde hay un insecto tapado (en el túnel), no sobre el que camina arriba")
 	j.free()
 
 
@@ -165,7 +171,12 @@ func _insecto_apoyado() -> void:
 	revisar(i.pos == antes, "el dibujo no mueve al insecto de las reglas")
 	revisar(absf(v.position.y - j.altura_suave(i.pos.x, i.pos.z)) < 0.05, "el dibujo queda tocando la loma")
 	revisar(v.basis.y.angle_to(Vector3.UP) > 0.02, "y se inclina con la pendiente")
-	revisar(j.desnivel(Vector3(i.pos.x, i.pos.y + 3.0, i.pos.z)) == j.desnivel(i.pos), "en el aire se corre lo mismo")
+	revisar(j.desnivel(Vector3(i.pos.x, i.pos.y + 3.0, i.pos.z)) == 0.0, "en el aire, sobre la loma, no se corre")
+	# Apoyado en el borde de la columna de al lado (más alta) con el centro sobre la baja: no flota.
+	var borde := Vector3(lugar.x + 0.9, j.tierra_alto(lugar.x + 1, lugar.y) + 0.001, lugar.y + 0.5)
+	var dibujo := borde.y + j.desnivel(borde)
+	revisar(dibujo <= maxf(borde.y, j.altura_suave(borde.x, borde.z)) + 0.01,
+		"apoyado en el borde de un bloque no flota (dibujo a %.2f, patas a %.2f)" % [dibujo, borde.y])
 	v.free()
 	j.free()
 

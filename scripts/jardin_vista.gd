@@ -16,6 +16,35 @@ const PASADAS := 2               # cuánto se suaviza (cada pasada redondea medi
 const FONDO := -0.6              # el fondo bajo el agua
 const TIERRAS := [Mapa.PASTO, Mapa.TIERRA, Mapa.ARENA]
 const MAX_BICHOS := 32           # insectos que agachan el pasto
+const MAX_TAPADOS := 8
+
+const SHADER_SUELO := """
+shader_type spatial;
+uniform sampler2D detalle : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 tapados[8];
+varying vec3 mundo;
+
+vec3 a_lineal(vec3 c) {
+	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+}
+
+void vertex() {
+	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	float borde = 1.0;
+	for (int k = 0; k < 8; k++) {
+		float d = distance(mundo, tapados[k] + vec3(0.0, 0.5, 0.0));
+		if (d < 1.4) {
+			discard;
+		}
+		borde = min(borde, smoothstep(1.4, 1.8, d));
+	}
+	ALBEDO = a_lineal(COLOR.rgb) * texture(detalle, UV).rgb * mix(0.45, 1.0, borde);
+	ROUGHNESS = 0.95;
+}
+"""
 
 # Por tipo de bloque: color, cuán redondo (1: esfera; cerca de 0: caja), aspereza y variación.
 const FORMAS := {
@@ -40,7 +69,8 @@ var _suave := PackedFloat32Array()
 var _alto := PackedInt32Array()  # tierra_alto de cada columna
 var _manchas := FastNoiseLite.new()
 var _detalle: ImageTexture
-var _material_suelo := StandardMaterial3D.new()
+var _material_suelo := ShaderMaterial.new()
+var _tapados := PackedVector3Array()   # insectos metidos en una cueva o túnel: la loma se abre ahí
 var _materiales_forma := {}
 var _cubos := {}
 var _pasto := ShaderMaterial.new()
@@ -58,10 +88,10 @@ func _init(m: Mapa) -> void:
 	_manchas.seed = 3
 	_manchas.frequency = 0.05
 	_detalle = _textura_detalle()
-	_material_suelo.vertex_color_use_as_albedo = true
-	_material_suelo.vertex_color_is_srgb = true
-	_material_suelo.albedo_texture = _detalle
-	_material_suelo.roughness = 0.95
+	_material_suelo.shader = Shader.new()
+	_material_suelo.shader.code = SHADER_SUELO
+	_material_suelo.set_shader_parameter("detalle", _detalle)
+	_tapados.resize(MAX_TAPADOS)
 	_pasto.shader = Shader.new()
 	_pasto.shader.code = SHADER_PASTO
 	_brizna = _malla_brizna()
@@ -202,7 +232,12 @@ func desnivel(pos: Vector3) -> float:
 		y -= 1
 	if y < 0 or y + 1 != tierra_alto(x, z):
 		return 0.0
-	return altura_suave(pos.x, pos.z) - (y + 1)
+	var suave := altura_suave(pos.x, pos.z)
+	# Más arriba que el suelo de su columna (va por el aire, o se apoya en el borde de la de al lado):
+	# solo se sube si la loma le queda por encima; nunca se le suma el desnivel de la columna de abajo.
+	if pos.y - (y + 1) > 0.05:
+		return clampf(suave - pos.y, 0.0, 1.0)
+	return suave - (y + 1)
 
 
 ## Hacia dónde mira la loma en ese punto (para inclinar al insecto).
@@ -213,10 +248,29 @@ func normal(pos: Vector3) -> Vector3:
 
 
 ## Dónde están los insectos, para que el pasto se agache ahí.
+# ¿Tiene tierra encima, a uno a tres bloques de su cabeza? (está en un túnel o una cueva)
+func _bajo_techo(p: Vector3) -> bool:
+	var celda := Vector3i(floori(p.x), floori(p.y + 0.01), floori(p.z))
+	for arriba in range(1, 4):
+		if mapa.solido(celda + Vector3i(0, arriba, 0)):
+			return true
+	return false
+
+
 func marcar_insectos(posiciones: Array) -> void:
 	for k in MAX_BICHOS:
 		_bichos[k] = posiciones[k] if k < posiciones.size() else Vector3(-999, -999, -999)
 	_pasto.set_shader_parameter("bichos", _bichos)
+	# Uno que quedó bajo la loma (en un túnel o una cueva que dejaron las explosiones) no se vería:
+	# la loma se abre alrededor de él.
+	var n := 0
+	for p: Vector3 in posiciones:
+		if n < MAX_TAPADOS and _bajo_techo(p) and p.y + 0.6 < altura_suave(p.x, p.z):
+			_tapados[n] = p
+			n += 1
+	for k in range(n, MAX_TAPADOS):
+		_tapados[k] = Vector3(-999, -999, -999)
+	_material_suelo.set_shader_parameter("tapados", _tapados)
 
 
 # --- Cada trozo ---
@@ -319,7 +373,14 @@ func _poner_formas(clave: Vector2i, nodo: Node3D, azar: RandomNumberGenerator) -
 			var p: Vector3i = lista[k]
 			var giro := azar.randf_range(-0.08, 0.08) if t == Mapa.PIEDRA else 0.0
 			var tam := Vector3.ONE * 1.04 * azar.randf_range(1.0 - datos[3] * 0.5, 1.0 + datos[3] * 0.3)
-			multi.set_instance_transform(k, Transform3D(Basis(Vector3.UP, giro).scaled(tam), Vector3(p) + Vector3.ONE * 0.5))
+			var centro := Vector3(p) + Vector3.ONE * 0.5
+			# El de abajo de cada pila llega hasta la loma: en una ladera, la loma suavizada queda
+			# más baja que el bloque y la piedra se veía flotando.
+			var hueco := _hueco_bajo(p)
+			if hueco > 0.0:
+				tam.y += hueco
+				centro.y -= hueco / 2.0
+			multi.set_instance_transform(k, Transform3D(Basis(Vector3.UP, giro).scaled(tam), centro))
 			var c: Color = datos[0]
 			if t == Mapa.PASTO and mapa.estilo == Mapa.Estilo.NEVADO:
 				c = Color(0.86, 0.89, 0.93)
@@ -329,6 +390,16 @@ func _poner_formas(clave: Vector2i, nodo: Node3D, azar: RandomNumberGenerator) -
 		dibujo.multimesh = multi
 		dibujo.material_override = _material_forma(t)
 		nodo.add_child(dibujo)
+
+
+# Cuánto queda entre la base del bloque y la loma, si apoya en el suelo (0 si no hay hueco).
+func _hueco_bajo(p: Vector3i) -> float:
+	if p.y != tierra_alto(p.x, p.z):
+		return 0.0
+	var mas_baja := INF
+	for e: Vector2 in [Vector2(0.1, 0.1), Vector2(0.9, 0.1), Vector2(0.1, 0.9), Vector2(0.9, 0.9), Vector2(0.5, 0.5)]:
+		mas_baja = minf(mas_baja, altura_suave(p.x + e.x, p.z + e.y))
+	return clampf(p.y - mas_baja + 0.1, 0.0, 1.5)
 
 
 # Se dibuja si toca aire o asoma sobre la loma.

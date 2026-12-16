@@ -20,7 +20,15 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 - Pantalla Historia: tocar una misión muestra su detalle, ordenado: a la izquierda el objetivo, con qué insectos y armas se juega; a la derecha las 3 estrellas, una por línea. El botón amarillo de abajo dice **Iniciar misión**. Antes tocarla la empezaba al tiro y el botón amarillo era el de Mudas. El de Mudas ahora dice "Mudas: +vida" y va al lado de Volver.
 - Ventana de mudas: explica qué son, muestra los 8 insectos (los que aún no se suman dicen en qué misión llegan) y el botón "+10 vida" tiene el estilo del resto.
 
+- Misión 2-2 Tras los cerros: granadas sin límite (con 4 no alcanzaba y quedaba solo pelear cuerpo a cuerpo). El detalle de cada misión muestra cuántos usos tiene cada arma.
+
 ### Arreglado
+- Historia: el radar de abajo a la derecha marca la meta (el poste celeste) con un punto celeste; si está lejos, una flecha en el borde apunta hacia ella.
+- Rescatar o llegar: también vale llegar con un escalón de diferencia (por ejemplo, al lado de la abeja desde un cerrito). Si una explosión le quita el suelo a la meta o a la abeja, bajan con él en vez de quedar flotando.
+- Jardín: un insecto apoyado en el borde de un bloque (por ejemplo, después de un empujón) ya no se ve flotando.
+- Jardín: un insecto metido en una cueva o túnel bajo la loma ya no queda escondido: la loma se abre a su alrededor.
+- Jardín: las piedras en una ladera ya no se ven flotando: el bloque de abajo llega hasta la loma. La abeja atrapada y la meta también se apoyan en la loma.
+- Jardín: el mar lejos ya no se ve blanco ni con una franja marcada en la orilla, y no queda una rendija en el borde del mapa.
 - Misiones de llegar a la meta (como 2-1 La cima): ya no se gana solo por quedar al pie del cerro, hay que estar arriba en el anillo. La meta va en un lugar plano de tierra al que se llega caminando (antes podía caer sobre una torre de piedra).
 - Al ganar con mudas por dar, el aviso dice qué son: "+10 de vida para un insecto, en Historia → Mudas".
 - Jardín: el túnel de la hormiga ya no deja bloques sueltos ni invisibles; la loma lo sigue tapando.

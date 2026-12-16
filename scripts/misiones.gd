@@ -5,6 +5,7 @@ extends RefCounted
 ## - mapa: estilo (0 Llanura ... 5 Pueblo). semilla: la isla es siempre la misma.
 ## - tuyos / rivales: los insectos de cada lado (igual cantidad). Tú juegas Verde; la Gran Colonia, Café.
 ## - armas: las que se pueden usar (números de Armas.Arma); el ataque sin arma (F) siempre está.
+## - usos: { arma: veces } para cambiar los usos normales en esta misión (-1: sin límite).
 ## - nivel: nivel de los bots (0 Fácil, 1 Normal, 2 Difícil). vida_rivales: % de su vida normal.
 ## - rivales_orilla: si está, los rivales parten a esa distancia del agua (en bloques).
 ## - pista: una línea de ayuda que queda a la vista en el cuadro de la misión.
@@ -141,9 +142,9 @@ const MISIONES := {
 		"titulo": "Tras los cerros",
 		"mapa": 1, "semilla": 2211, "vida": 100, "segundos": 45,
 		"tuyos": [HORMIGA, SALTAMONTES, ESCARABAJO], "rivales": [HORMIGA, HORMIGA, HORMIGA],
-		"armas": [GRANADA], "nivel": 1, "vida_rivales": 70,
+		"armas": [GRANADA], "usos": {GRANADA: -1}, "nivel": 1, "vida_rivales": 70,
 		"objetivo": {"tipo": "eliminar"},
-		"pista": "Solo granadas: cárgala más o menos para que caiga detrás del cerro",
+		"pista": "Granadas sin límite: cárgala más o menos para que caiga detrás del cerro",
 		"estrellas": [{"tipo": "sin_bajas"}, {"tipo": "turnos", "max": 8}],
 		"antes": [
 			["cigarra", "Las hormigas se esconden detrás de los cerros: una bazuca choca con la tierra."],

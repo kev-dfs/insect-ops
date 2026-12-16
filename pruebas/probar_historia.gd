@@ -357,9 +357,21 @@ func _objetivos_nuevos() -> void:
 	m = await _empezar("3-1")
 	j = p.juego
 	m._dialogo.cerrar()
-	m.tuyos()[0].pos = m.meta + Vector3(0.4, 0.001, 0.0)
+	await _pasos(1)
+	revisar(j._radar.meta == m.meta, "el radar marca dónde está la meta")
+	m.tuyos()[0].pos = m.meta + Vector3(1.2, 1.001, 0.0)   # a su lado, un escalón más arriba
 	await _pasos(3)
-	revisar(j.partida.forzar == 0, "rescatar: llegar hasta la abeja gana")
+	revisar(j.partida.forzar == 0, "rescatar: llegar al lado de la abeja (aunque sea un escalón más arriba) gana")
+	# Si una explosión le quita el suelo, la meta baja con él.
+	m = await _empezar("3-1")
+	j = p.juego
+	m._dialogo.cerrar()
+	var celda := Vector3i(floori(m.meta.x), int(m.meta.y) - 1, floori(m.meta.z))
+	var alto_antes := m.meta.y
+	j.mapa.explotar(Vector3(celda) + Vector3(0.5, 0.5, 0.5), 0.6, 999)
+	await _pasos(2)
+	revisar(m.meta.y < alto_antes and m.meta.y == maxi(j.mapa.altura(celda.x, celda.z), j.mapa.superficie()),
+		"sin suelo bajo la abeja, baja con él (%.0f → %.0f)" % [alto_antes, m.meta.y])
 	# Jefe: vencerlo gana, aunque queden otros.
 	m = await _empezar("5-3")
 	j = p.juego
