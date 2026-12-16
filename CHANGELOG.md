@@ -4,6 +4,8 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+## [0.14.0] - 2026-12-16
+
 ### Agregado
 - Los golpes se sienten: la cámara tiembla con cada explosión (según su tamaño y lo cerca que está) y con cada daño; con 10 o más de daño la partida queda quieta un instante; los números de daño crecen con el golpe y uno de 40 o más suena grave. Cuando un insecto queda fuera suena distinto y hay un momento de cámara lenta. En línea no se congela ni va lento (todos tienen que avanzar igual), pero sí tiembla. Nada de esto cambia la partida.
 - Ajustes: "Temblor de cámara: sí / no", por si marea.
@@ -302,7 +304,8 @@ Primera versión numerada del prototipo, todavía con el nombre provisorio "Bich
 - Radar, marcador, historial de la partida (H), sonido con volumen y pausa.
 - Versión visible en el menú principal.
 
-[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.13.1...HEAD
+[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/kev-dfs/insect-ops/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/kev-dfs/insect-ops/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/kev-dfs/insect-ops/compare/v0.12.1...v0.13.0
 [0.12.1]: https://github.com/kev-dfs/insect-ops/compare/v0.12.0...v0.12.1
