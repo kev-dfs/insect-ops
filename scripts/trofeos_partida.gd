@@ -12,7 +12,7 @@ const Mapa = preload("res://scripts/mapa.gd")
 const ULTIMO_EN_PIE_VIDA := 10
 const AUTOGOL_SEGUNDOS := 3   # cuánto puede pasar entre tu golpe y quedar fuera
 const FRANCOTIRADOR_DISTANCIA := 15.0
-const CAPARAZON_GOLPE := 40
+const CAPARAZON_GOLPE := 40   # el golpe entero: con el caparazón quita la mitad
 
 var juego: Node
 var _ultimo_dano := {}    # víctima -> la última línea de daño que recibió
@@ -50,9 +50,6 @@ func linea(l: Dictionary) -> void:
 			_dano(l)
 		Registro.BAJA:
 			_baja(l)
-		Registro.EXPLOSION:
-			if l.get("cuantas", 0) >= 3 and _mio(l.get("autor")):
-				Trofeos.ganar("FUEGOS_ARTIFICIALES")
 		Registro.HABILIDAD:
 			_habilidad(l.get("autor"))
 
@@ -67,7 +64,7 @@ func _dano(l: Dictionary) -> void:
 			Trofeos.ganar("LLUVIA_DE_FIERRO")
 	if Insecto.golpe_fuerte and _mio(autor) and autor.tipo == Config.Tipo.HORMIGA and autor.equipo != v.equipo:
 		Trofeos.sumar("HORMIGA_FORZUDA", l.cuanto)
-	if v.caparazon and l.cuanto >= CAPARAZON_GOLPE and v.vida > 0 and _mio(v):
+	if v.caparazon and l.cuanto * 2 >= CAPARAZON_GOLPE and v.vida > 0 and _mio(v):
 		Trofeos.ganar("CAPARAZON_DE_ACERO")
 
 
@@ -98,6 +95,8 @@ func _baja(l: Dictionary) -> void:
 			Trofeos.ganar("PICADURA_LENTA")
 		"mina":
 			Trofeos.ganar("PISASTE_EL_PALITO")
+		"tnt":   # ya no se deja TNT: es la escondida, que alguien hizo estallar
+			Trofeos.ganar("FUEGOS_ARTIFICIALES")
 	if v.pegado:
 		Trofeos.ganar("PEGADO_COMO_CHICLE")
 	if d.get("en_aire", false):

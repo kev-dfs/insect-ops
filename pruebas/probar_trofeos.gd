@@ -139,7 +139,18 @@ func _partida() -> void:
 	revisar(not Trofeos.ganado("FRANCOTIRADOR") or hormiga.pos.distance_to(suyos[1].pos) >= 15.0,
 		"Francotirador solo con la bazuca a 15 bloques o más")
 	j.registro.anotar(4.0, "¡Explotaron 3 TNT en cadena!", Registro.EXPLOSION, {"cuantas": 3, "autor": hormiga})
-	revisar(Trofeos.ganado("FUEGOS_ARTIFICIALES"), "3 TNT en cadena: Fuegos artificiales")
+	revisar(not Trofeos.ganado("FUEGOS_ARTIFICIALES"), "la cadena sola ya no da Fuegos artificiales")
+	j.registro.dano(4.0, hormiga, suyos[0], 55, "tnt")
+	suyos[0].vivo = false
+	j.registro.baja(4.0, suyos[0], "fuera")
+	revisar(Trofeos.ganado("FUEGOS_ARTIFICIALES"), "baja con una TNT escondida: Fuegos artificiales")
+	# Caparazón de acero: el daño anotado ya viene a la mitad (19 = golpe de 38; 20 = golpe de 40).
+	mios[0].caparazon = true
+	j.registro.dano(4.5, suyos[2], mios[0], 19, "bazuca")
+	revisar(not Trofeos.ganado("CAPARAZON_DE_ACERO"), "un golpe de 38 con caparazón no basta")
+	j.registro.dano(4.6, suyos[2], mios[0], 20, "bazuca")
+	revisar(Trofeos.ganado("CAPARAZON_DE_ACERO"), "un golpe de 40 con caparazón: Caparazón de acero")
+	mios[0].caparazon = false
 	# Termina: gana el equipo 0 con 2 de 3 insectos (Intocable no), contra un bot difícil (Domador no).
 	j.partida.resultado = 0
 	j.partida.fase = Partida.Fase.FIN

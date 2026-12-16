@@ -8,6 +8,7 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 - **Logo en el menú:** la cara del insecto (la de la bandera) junto al nombre, y los íconos de Historia, Nueva partida, En línea y Tutorial más grandes.
 - **Efectos del jardín sin cubos:** la llama del lanzallamas, la tierra que salta, el polvo y el humo son bolitas suaves en el estilo jardín (en el de cubos siguen siendo cubos).
 - **Pétalos del final:** más chicos y planos, y caen alrededor de la bandera en vez de volar por todo el cielo.
+- **Trofeos al día:** «Fuegos artificiales» ahora se gana al dejar fuera a un rival con una TNT escondida (ya no se puede dejar TNT, así que 3 en cadena casi nunca pasaba); «Caparazón de acero» mide el golpe entero, antes de que el caparazón lo rebaje a la mitad; «Lluvia de fierro» pasa a llamarse «Lluvia de abejas», por el abejorro.
 
 ### Arreglado
 - Apretar Esc durante la presentación de la partida la salta y abre la pausa de una vez (antes solo la saltaba y había que apretar otra vez).
