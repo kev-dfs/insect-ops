@@ -65,6 +65,8 @@ func _dano(l: Dictionary) -> void:
 		_aereo_turno[v] = true
 		if _aereo_turno.size() >= 3:
 			Trofeos.ganar("LLUVIA_DE_FIERRO")
+	if Insecto.golpe_fuerte and _mio(autor) and autor.tipo == Config.Tipo.HORMIGA and autor.equipo != v.equipo:
+		Trofeos.sumar("HORMIGA_FORZUDA", l.cuanto)
 	if v.caparazon and l.cuanto >= CAPARAZON_GOLPE and v.vida > 0 and _mio(v):
 		Trofeos.ganar("CAPARAZON_DE_ACERO")
 
@@ -110,13 +112,6 @@ func _habilidad(yo: Insecto) -> void:
 		return
 	if yo.tipo == Config.Tipo.LUCIERNAGA and yo.resultado_habilidad.get("encandilados", []).size() >= 3:
 		Trofeos.ganar("APAGA_Y_VAMONOS")
-	if yo.tipo == Config.Tipo.HORMIGA and not yo.tunel.is_empty():
-		var bloques := 0
-		for tramo: Dictionary in yo.tunel:
-			for p: Vector3i in tramo.romper:
-				if juego.mapa.solido(p):
-					bloques += 1
-		Trofeos.sumar("TOPO_CON_DIPLOMA", bloques)
 
 
 func _process(_delta: float) -> void:

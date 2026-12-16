@@ -11,6 +11,8 @@ const Estilo = preload("res://scripts/estilo.gd")
 const Retrato = preload("res://scripts/retrato.gd")
 const Sonidos = preload("res://scripts/sonidos.gd")
 const SalaRed = preload("res://scripts/sala_red.gd")
+const Armas = preload("res://scripts/armas.gd")
+const Iconos = preload("res://scripts/iconos.gd")
 
 const FICHA := Vector2(104, 128)
 
@@ -23,6 +25,7 @@ var problema := ""             # si algo falló ("No se pudo conectar…"), se m
 var _caja: VBoxContainer
 var _estudio := Node.new()     # donde se sacan las fotos de los insectos
 var _fotos := {}
+var _ventana_reglas: Control   # "Reglas de la partida" (solo el anfitrión); se rehace con cada sala nueva
 
 
 func _init(la_red: Node, es_anfitrion: bool, texto_direcciones := "") -> void:
@@ -44,7 +47,10 @@ func _ready() -> void:
 	_caja.add_theme_constant_override("separation", 10)
 	_caja.custom_minimum_size.x = 900
 	panel.add_child(_caja)
-	red.sala_cambio.connect(func(_s: Dictionary) -> void: dibujar())
+	red.sala_cambio.connect(func(_s: Dictionary) -> void:
+		dibujar()
+		if _ventana_reglas != null:
+			_abrir_reglas())
 	dibujar()
 
 
@@ -78,6 +84,7 @@ func dibujar() -> void:
 	if anfitrion:
 		aviso.text = direcciones
 	_caja.add_child(_reglas(sala))
+	_caja.add_child(_fila_reglas(sala))
 	_caja.add_child(_votacion(sala))
 	_caja.add_child(_separador())
 	_caja.add_child(_jugadores(sala))
@@ -162,6 +169,140 @@ func _reglas(sala: Dictionary) -> Control:
 		else:
 			caja.add_child(_texto(d[2], 17, Color.WHITE))
 	return fila
+
+
+# Las reglas de la partida en una línea; el anfitrión además tiene el botón para cambiarlas.
+func _fila_reglas(sala: Dictionary) -> Control:
+	var fila := HBoxContainer.new()
+	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila.add_theme_constant_override("separation", 12)
+	if SalaRed.reglas_validas(sala.get("reglas")):
+		fila.add_child(_texto(SalaRed.resumen_reglas(sala.reglas), 14, Estilo.GRIS))
+	if anfitrion:
+		var b := _boton("reglas", "Reglas de la partida…", _abrir_reglas, 15)
+		b.custom_minimum_size = Vector2(0, 30)
+		fila.add_child(b)
+	return fila
+
+
+## La ventana del anfitrión: armas y munición, vida, segundos, cómo termina y TNT escondida.
+## Cada cambio se pide a la red como el resto de la sala.
+func _abrir_reglas() -> void:
+	if _ventana_reglas != null:
+		_ventana_reglas.queue_free()
+	var r: Dictionary = red.sala.get("reglas", {})
+	if not SalaRed.reglas_validas(r):
+		return
+	var fondo := ColorRect.new()
+	fondo.color = Color(0, 0, 0, 0.6)
+	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fondo.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(fondo)
+	_ventana_reglas = fondo
+	var centro := CenterContainer.new()
+	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fondo.add_child(centro)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", Estilo.panel(20))
+	centro.add_child(panel)
+	var columna := VBoxContainer.new()
+	columna.add_theme_constant_override("separation", 8)
+	panel.add_child(columna)
+	columna.add_child(_texto("Reglas de la partida", 26, Color.WHITE))
+	columna.add_child(_texto("Toca un arma para encenderla o apagarla; ‹ › cambia cuántas veces se puede usar", 13, Estilo.GRIS))
+	var grilla := GridContainer.new()
+	grilla.columns = 2
+	grilla.add_theme_constant_override("h_separation", 24)
+	grilla.add_theme_constant_override("v_separation", 4)
+	columna.add_child(grilla)
+	for k in r.armas.size():
+		grilla.add_child(_fila_arma(r, k))
+	columna.add_child(_separador())
+	var tabla := GridContainer.new()
+	tabla.columns = 2
+	tabla.add_theme_constant_override("h_separation", 16)
+	tabla.add_theme_constant_override("v_separation", 4)
+	tabla.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	columna.add_child(tabla)
+	var nombres_final := {"agua": "Sube el agua", "subita": "Muerte súbita", "nada": "Nada"}
+	_regla(tabla, "vida", "Vida base", str(r.vida),
+		func(s: int) -> Variant: return clampi(r.vida + s * SalaRed.VIDA[2], SalaRed.VIDA[0], SalaRed.VIDA[1]))
+	_regla(tabla, "segundos", "Segundos por turno", str(r.segundos),
+		func(s: int) -> Variant: return clampi(r.segundos + s * SalaRed.SEGUNDOS[2], SalaRed.SEGUNDOS[0], SalaRed.SEGUNDOS[1]))
+	_regla(tabla, "final", "Cómo termina", nombres_final[r.final],
+		func(s: int) -> Variant: return SalaRed.FINALES[posmod(SalaRed.FINALES.find(r.final) + s, SalaRed.FINALES.size())])
+	if r.final != "nada":
+		_regla(tabla, "agua", "Muerte súbita a los" if r.final == "subita" else "El agua sube a los", "%d s" % r.agua,
+			func(s: int) -> Variant: return SalaRed.AGUA[clampi(SalaRed.AGUA.find(r.agua) + s, 0, SalaRed.AGUA.size() - 1)])
+	if r.final == "agua":
+		_regla(tabla, "cada", "Y vuelve a subir cada", "%d s" % r.cada,
+			func(s: int) -> Variant: return SalaRed.CADA[clampi(SalaRed.CADA.find(r.cada) + s, 0, SalaRed.CADA.size() - 1)])
+	var tnt := _boton("regla_tnt", "TNT escondida en el mapa: %s" % ("sí" if r.tnt else "no"),
+		_pedir_regla.bind("tnt", not r.tnt), 15)
+	tnt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	Estilo.ficha(tnt, r.tnt)
+	columna.add_child(tnt)
+	var listo := _boton("reglas_listo", "Listo", func() -> void:
+		_ventana_reglas.queue_free()
+		_ventana_reglas = null, 18)
+	listo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	Estilo.principal(listo)
+	columna.add_child(listo)
+
+
+func _fila_arma(r: Dictionary, k: int) -> HBoxContainer:
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 6)
+	var icono := TextureRect.new()
+	icono.texture = Iconos.textura(Iconos.DE_ARMA[k])
+	icono.custom_minimum_size = Vector2(24, 24)
+	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icono.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	fila.add_child(icono)
+	var prendida: bool = r.armas[k]
+	var nombre := _boton("arma_%d" % k, ("✓ " if prendida else "   ") + Armas.NOMBRES[k], func() -> void:
+		var armas: Array = r.armas.duplicate()
+		armas[k] = not armas[k]
+		_pedir_regla("armas", armas), 14)
+	nombre.custom_minimum_size = Vector2(190, 28)
+	nombre.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	Estilo.ficha(nombre, prendida)
+	fila.add_child(nombre)
+	for s in [[-1, "‹"], [1, "›"]]:
+		var b := _boton("usos%d_%s" % [k, "menos" if s[0] < 0 else "mas"], s[1], func() -> void:
+			var usos: Array = r.usos.duplicate()
+			usos[k] = SalaRed.USOS[posmod(SalaRed.USOS.find(usos[k]) + s[0], SalaRed.USOS.size())]
+			_pedir_regla("usos", usos), 15)
+		b.custom_minimum_size = Vector2(26, 28)
+		b.disabled = not prendida
+		fila.add_child(b)
+		if s[0] < 0:
+			var valor := _texto("∞" if r.usos[k] < 0 else str(r.usos[k]), 16, Estilo.AMARILLO if prendida else Estilo.GRIS)
+			valor.custom_minimum_size.x = 30
+			fila.add_child(valor)
+	return fila
+
+
+# Una fila "Nombre  ‹ valor ›"; `siguiente` da el valor nuevo hacia un lado (-1) o el otro (1).
+func _regla(tabla: GridContainer, clave: String, nombre: String, valor: String, siguiente: Callable) -> void:
+	var rotulo := _texto(nombre, 15, Estilo.GRIS)
+	rotulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	tabla.add_child(rotulo)
+	var caja := HBoxContainer.new()
+	caja.add_theme_constant_override("separation", 4)
+	tabla.add_child(caja)
+	caja.add_child(_boton("menos_" + clave, "‹", func() -> void: _pedir_regla(clave, siguiente.call(-1)), 15))
+	var texto := _texto(valor, 16, Color.WHITE)
+	texto.custom_minimum_size.x = 120
+	caja.add_child(texto)
+	caja.add_child(_boton("mas_" + clave, "›", func() -> void: _pedir_regla(clave, siguiente.call(1)), 15))
+
+
+# Pide la sala con una regla cambiada (si no vale, por ejemplo sin armas, el anfitrión la ignora).
+func _pedir_regla(clave: String, valor: Variant) -> void:
+	var reglas: Dictionary = red.sala.reglas.duplicate(true)
+	reglas[clave] = valor
+	red.pedir_sala({"que": "reglas", "reglas": reglas})
 
 
 func _flecha(nombre: String, signo: String, clave: String, valor: int) -> Button:

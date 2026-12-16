@@ -60,6 +60,11 @@ func _reproductor() -> void:
 	await process_frame
 	revisar(s._musica[s._sonando].playing and s._musica[s._sonando].stream == s._temas["menu"],
 		"suena el tema del menú apenas está listo")
+	for k in 600:
+		if s._temas.has("olas"):
+			break
+		await create_timer(0.05).timeout
+	await process_frame
 	revisar(s._olas.playing, "y de fondo, las olas")
 	for k in 600:
 		if s._temas.has("partida") and s._sonidos.has("victoria"):

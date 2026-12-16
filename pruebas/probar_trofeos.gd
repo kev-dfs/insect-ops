@@ -62,9 +62,9 @@ func _guardado() -> void:
 	revisar(Trofeos.avance_de("MOCHILERO") == 5 and not Trofeos.ganado("MOCHILERO"), "los mapas se cuentan sin repetir (5 de 6)")
 	Trofeos.juntar("MOCHILERO", 5)
 	revisar(Trofeos.ganado("MOCHILERO"), "con el sexto mapa se gana Mochilero")
-	Trofeos.sumar("TOPO_CON_DIPLOMA", 60)
-	Trofeos.sumar("TOPO_CON_DIPLOMA", 40)
-	revisar(Trofeos.ganado("TOPO_CON_DIPLOMA"), "60 + 40 bloques excavados: Topo con diploma")
+	Trofeos.sumar("HORMIGA_FORZUDA", 200)
+	Trofeos.sumar("HORMIGA_FORZUDA", 100)
+	revisar(Trofeos.ganado("HORMIGA_FORZUDA"), "200 + 100 de daño con la fuerza: Hormiga forzuda")
 	var archivo := FileAccess.open(Trofeos.ruta(), FileAccess.WRITE)
 	archivo.store_string("{roto")
 	archivo.close()
@@ -169,7 +169,7 @@ func _historia() -> void:
 func _pantalla() -> void:
 	print("Pantalla de trofeos")
 	Trofeos.ganar("PRIMERAS_PATITAS")
-	Trofeos.sumar("TOPO_CON_DIPLOMA", 30)
+	Trofeos.sumar("HORMIGA_FORZUDA", 30)
 	var v := TrofeosVista.new()
 	root.add_child(v)
 	await process_frame

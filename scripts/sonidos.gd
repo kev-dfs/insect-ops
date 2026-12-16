@@ -68,13 +68,19 @@ func _leer(ajustes: ConfigFile, clave: String, antes: int) -> int:
 	return antes
 
 
-# En otro hilo: arma cada tema y lo entrega al hilo principal apenas está.
+# En otro hilo: arma cada tema y lo entrega al hilo principal apenas está. Primero el que suena
+# al abrir el juego (el menú), así la música parte enseguida; la fanfarria recién se usa al ganar.
 func _armar_musica() -> void:
-	_listo.call_deferred("olas", Musica.olas())
-	_listo.call_deferred("victoria", Musica.fanfarria())
-	for nombre in ["menu", "partida", "valles", "ruinas", "nevado", "tension"]:
-		if not is_queued_for_deletion():
-			_listo.call_deferred(nombre, Musica.crear(nombre))
+	var orden: Array[String] = ["menu", "olas", "partida", "valles", "ruinas", "nevado", "tension", "victoria"]
+	for nombre in orden:
+		if is_queued_for_deletion():
+			return
+		var sonido: AudioStreamWAV
+		match nombre:
+			"olas": sonido = Musica.olas()
+			"victoria": sonido = Musica.fanfarria()
+			_: sonido = Musica.crear(nombre)
+		_listo.call_deferred(nombre, sonido)
 
 
 func _listo(nombre: String, sonido: AudioStreamWAV) -> void:

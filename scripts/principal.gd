@@ -491,7 +491,7 @@ func abrir_red(direccion: String, nombre := "") -> void:
 	var texto := ""
 	if anfitrion:
 		var base := _base_en_red()
-		red.sala = SalaRed.nueva(base.insectos, base.mapa)
+		red.sala = SalaRed.nueva(base.insectos, base.mapa, base)
 		error = red.crear(nombre if nombre != "" else "Anfitrión")
 		texto = "Se conectan a %s en tu casa, o a la dirección de playit.gg (túnel UDP al puerto %d) desde otra casa." \
 			% [", ".join(Red.direcciones()), Red.PUERTO]

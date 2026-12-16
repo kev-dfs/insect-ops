@@ -14,7 +14,7 @@ const Mapa = preload("res://scripts/mapa.gd")
 const FINO := 2                  # puntos por bloque en la loma
 const PASADAS := 2               # cuánto se suaviza (cada pasada redondea medio bloque más)
 const FONDO := -0.6              # el fondo bajo el agua
-const TIERRAS := [Mapa.PASTO, Mapa.TIERRA, Mapa.ARENA]
+const TIERRAS := [Mapa.PASTO, Mapa.TIERRA, Mapa.ARENA, Mapa.HIELO]   # el hielo del Nevado es loma, no cubos
 const MAX_BICHOS := 32           # insectos que agachan el pasto
 const MAX_TAPADOS := 8
 
@@ -381,6 +381,9 @@ func _color_suelo(x: float, z: float, normal_aqui: Vector3) -> Color:
 				c = Color(0.82, 0.85, 0.90).lerp(Color(0.92, 0.94, 0.97), manchas)
 		Mapa.ARENA:
 			c = Color(0.60, 0.53, 0.39).lerp(Color(0.68, 0.61, 0.45), manchas)
+		Mapa.HIELO:   # manchón de hielo sobre la nieve: celeste
+			c = Color(0.62, 0.78, 0.90).lerp(Color(0.72, 0.86, 0.95), manchas)
+			return c
 		Mapa.PIEDRA:
 			c = Color(0.42, 0.41, 0.38).lerp(Color(0.52, 0.50, 0.46), manchas)
 			return c   # la roca no se cubre de tierra en lo empinado

@@ -38,9 +38,9 @@ func _anota_y_errores() -> void:
 	_ok(texto.contains("ERROR falla de prueba") and texto.contains("turno 7, Hormiga de Rojo, arma Bazuca"),
 		"un error queda con lo que estaba pasando")
 	_ok(texto.contains("probar_bitacora.gd"), "y con el archivo donde ocurrió")
-	# 50 seguidos: 1 línea (2 si el equipo anda lento y pasó más de un segundo).
+	# 50 seguidos: 1 línea (unas pocas más si el equipo anda lento y pasó más de un segundo).
 	var veces := texto.count("aviso repetido")
-	_ok(veces >= 1 and veces <= 2, "un error repetido se anota una vez por segundo (%d de 50)" % veces)
+	_ok(veces >= 1 and veces <= 5, "un error repetido se anota una vez por segundo (%d de 50)" % veces)
 	_ok(texto.contains("1:05 Hormiga (Rojo) hizo algo"), "el historial llega sin colores")
 	Bitacora.cerrar()
 

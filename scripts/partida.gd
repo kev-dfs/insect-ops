@@ -201,6 +201,7 @@ func _tomar(indice: int) -> void:
 	_ultimo[actual().equipo] = indice
 	actual().caparazon = false   # dura hasta su próximo turno
 	actual().aliento = Config.ALIENTO
+	Insecto.golpe_fuerte = false   # la fuerza de hormiga dura solo su turno
 	habilidad_usada = false
 	escopetazos = 0
 	tiempo = Config.TURNO_SEGUNDOS

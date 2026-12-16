@@ -125,8 +125,8 @@ func actualizar(delta: float, yo: Insecto, mapa: Mapa, insectos: Array) -> Dicti
 			_revision = 0.0
 			_desde = yo.pos
 			return orden
-		# Las habilidades (túnel, vuelo, salto…) son para acercarse a un insecto; con la estructura de
-		# blanco no se usan: si no, la hormiga se la comería por dentro con un túnel.
+		# Las habilidades (vuelo, salto…) son para acercarse a un insecto; con la estructura de
+		# blanco no se usan.
 		if yo.tipo != Config.Tipo.ESCARABAJO and azar.randf() < Config.BOT_USA_HABILIDAD[nivel] \
 				and rival != _senuelo and not _de_cerca(yo, mapa, insectos):
 			_plan = planear_habilidad(yo, mapa, insectos)
@@ -388,7 +388,7 @@ func planear_habilidad(yo: Insecto, mapa: Mapa, insectos: Array) -> Dictionary:
 	match yo.tipo:
 		Config.Tipo.SALTAMONTES: return _planear_salto(yo, mapa, insectos)
 		Config.Tipo.LIBELULA: return _planear_vuelo(yo, mapa, insectos)
-		Config.Tipo.HORMIGA: return _planear_excavacion(yo, mapa)
+		Config.Tipo.HORMIGA: return {} if not yo.en_suelo else {"llega": yo.pos}   # fuerza: siempre, antes de atacar
 		Config.Tipo.TERMITA: return _planear_roer(yo, mapa)
 		Config.Tipo.ABEJA: return _planear_rasante(yo, mapa, insectos)
 		Config.Tipo.ARANA: return _planear_tela(yo, mapa, insectos)

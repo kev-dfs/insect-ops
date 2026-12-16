@@ -217,7 +217,9 @@ func _habilidades() -> void:
 				revisar(not orden.get("uso_habilidad", true), "fácil: %s no usa su habilidad" % nombres[tipo])
 			else:
 				var acerco := antes.distance_to(rival.pos) - yo.pos.distance_to(rival.pos)
-				revisar(orden.get("uso_habilidad", false) and yo.vivo and acerco > 1.0,
+				# La hormiga no se mueve con su fuerza: solo tiene que usarla.
+				var se_acerca := acerco > 1.0 or tipo == Config.Tipo.HORMIGA
+				revisar(orden.get("uso_habilidad", false) and yo.vivo and se_acerca,
 					"difícil: %s usa su habilidad, sigue vivo y se acerca %.1f bloques" % [nombres[tipo], acerco])
 	for nivel in 3:
 		var yo := _en(10.5, 10.5, 1, Config.Tipo.ESCARABAJO)

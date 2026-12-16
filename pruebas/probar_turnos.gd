@@ -54,6 +54,7 @@ func _correr() -> void:
 	await _secretos_de_luz()
 	await _golpes_que_se_sienten()
 	await _pantalla_quieta()
+	await _mouse_fuera()
 	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
 	quit(1 if fallas > 0 else 0)
 
@@ -165,6 +166,19 @@ func _muerte_subita() -> void:
 		await process_frame
 	Config.AGUA_DESDE = agua
 	Config.SUBITA_DESDE = 0.0
+
+
+func _mouse_fuera() -> void:
+	print("Ventana: salir del juego no deja un disparo cargado")
+	var j := _juego()
+	await process_frame
+	j.carga = 0.5
+	j._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	revisar(j.carga < 0.0, "al salir de la ventana se cancela la carga")
+	j._refrescar_pantalla(0.0)
+	revisar(j._mouse_suelto.visible, "y avisa que el mouse está fuera (el clic para volver no dispara)")
+	j.queue_free()
+	await process_frame
 
 
 func _golpes_que_se_sienten() -> void:

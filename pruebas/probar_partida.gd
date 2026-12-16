@@ -18,7 +18,7 @@ func _init() -> void:
 	_una_habilidad()
 	_vuelo()
 	_gran_salto()
-	_tunel()
+	_fuerza()
 	_caparazon()
 	_radar()
 	_varios_jugadores()
@@ -191,45 +191,21 @@ func _gran_salto() -> void:
 	revisar(i.pos.y > 5.9 and i.en_suelo and i.vida == 100, "sube a un cerro de 5 bloques sin perder vida")
 
 
-func _tunel() -> void:
+func _fuerza() -> void:
 	print("Hormiga")
 	var m := _llano()
-	for x in range(12, 15):
-		for y in range(1, 4):
-			for z in range(8, 14):
-				m.poner(Vector3i(x, y, z), Mapa.TIERRA)
 	var i := _en(11.5, 10.5)
-	revisar(i.usar_habilidad(m, Vector2.RIGHT, 0.0), "excava frente a un muro de 3 de grosor")
-	_mover(i, m, 2.0)
-	revisar(i.pos.x > 15.0 and i.en_suelo and i.vida == 100, "queda al otro lado (x=%.1f)" % i.pos.x)
-	revisar(not m.solido(Vector3i(13, 1, 10)) and not m.solido(Vector3i(13, 2, 10)) and m.solido(Vector3i(13, 3, 10)),
-		"el túnel mide 2 bloques de alto (y deja el techo)")
-	# Un cerro más ancho que el túnel normal: sigue hasta salir, no queda enterrada.
-	for x in range(10, 18):
-		for y in range(1, 5):
-			for z in range(4, 7):
-				m.poner(Vector3i(x, y, z), Mapa.TIERRA)
-	i = _en(9.5, 5.5)
-	revisar(i.usar_habilidad(m, Vector2.RIGHT, 0.0), "excava un cerro de 8 de ancho")
-	_mover(i, m, 4.0)
-	revisar(i.pos.x > 18.0 and i.en_suelo, "sale por el otro lado (x=%.1f)" % i.pos.x)
-	# La cámara dentro del túnel: cabe detrás de la hormiga, sin quedar metida en la tierra.
-	var en_medio := Vector3(14.5, 1.001, 5.5)
-	var toma := Seguimiento.calcular(m, en_medio, Seguimiento.giro_hacia(Vector3.RIGHT), 0.0)
-	revisar(not m.solido(Vector3i(toma.posicion.floor())) and toma.posicion.x < 13.0,
-		"en el túnel, la cámara va detrás y fuera de la tierra (x=%.1f, y=%.1f)" % [toma.posicion.x, toma.posicion.y])
-	i = _en(20.5, 20.5)
-	revisar(not i.usar_habilidad(m, Vector2.RIGHT, 0.0), "sin nada que romper, no gasta la habilidad")
-	for y in range(1, 6):
-		for x in range(4, 28):
-			for z in range(18, 24):
-				m.poner(Vector3i(x, y, z), Mapa.TIERRA)
-	i = Insecto.new(Config.Tipo.HORMIGA, 0, Vector3(10.5, 6.001, 20.5))
-	i.en_suelo = true
-	revisar(i.usar_habilidad(m, Vector2.RIGHT, -0.8), "mirando hacia abajo excava en bajada")
-	_mover(i, m, 3.0)
-	revisar(i.vivo and i.pos.y < 2.0 and i.pos.y >= 1.0 and i.pos.x > 14.0,
-		"baja sin llegar al agua (x=%.1f, y=%.1f)" % [i.pos.x, i.pos.y])
+	var rival := _en(13.5, 10.5)
+	Insecto.golpe_fuerte = false
+	revisar(i.usar_habilidad(m, Vector2.RIGHT, 0.0) and Insecto.golpe_fuerte, "Q: saca su fuerza")
+	revisar(rival.herir(10) == 20 and rival.vida == 80, "con la fuerza, el daño pega el doble")
+	rival.caparazon = true
+	revisar(rival.herir(10) == 10, "  y el caparazón igual lo baja a la mitad")
+	var lista := _equipos()
+	var p := Partida.new(lista)
+	Insecto.golpe_fuerte = true
+	p._tomar(1)
+	revisar(not Insecto.golpe_fuerte, "al cambiar de turno se le pasa")
 
 
 func _caparazon() -> void:

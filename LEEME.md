@@ -113,7 +113,7 @@ La vida es con vida base 100; si la cambias, sube o baja en la misma proporción
 |---|---|---|---|
 | Libélula | 80 | Vuela 3 segundos | W va hacia donde miras, Espacio sube y Shift baja. No se daña al caer. Si pica (su ataque sin arma) mientras vuela, deja de volar. |
 | Saltamontes | 100 | Gran salto (6 de alto, 8 de largo) | Salta hacia donde miras; S lo frena, A y D lo desvían. Al aterrizar del gran salto no se daña. |
-| Hormiga | 100 | Excava un túnel de 2 de alto y hasta 5 bloques (hasta 10 si el cerro es ancho, para salir al otro lado) | Va derecho hacia donde miras; mirando bien abajo, baja. |
+| Hormiga | 100 | Fuerza de hormiga: todo el daño que hace en ese turno pega el doble | Úsala antes de atacar. El caparazón del Escarabajo igual lo baja a la mitad. |
 | Escarabajo | 125 | Cierra el caparazón (◆) | Recibe la mitad del daño hasta su próximo turno. |
 | Termita | 90 | Roe hasta 6 bloques de madera, pasto, tierra o arena | Come lo que tiene al frente (un paso de 2 de alto) hasta topar con algo duro. Cada bloque de madera le devuelve 3 de vida (hasta 15). Solo roe parada en el suelo. Frente a algo duro (piedra, hielo, metal…) no se gasta. |
 | Abeja | 70 | Vuelo rasante de 8 bloques | Vuela recto hacia donde miras, sin bajar: cruza agua y huecos. Si choca, se detiene ahí. |
@@ -151,7 +151,7 @@ En una partida nueva, en "Reglas de la partida" → Armas, el botón **Munición
 | 4 ×3 | Lanzallamas | 2 | Chorro de fuego por 3 segundos, hasta 5 bloques. Quema poco a poco: 35 en total a quien quede dentro todo el rato, y lo empuja suave. Los bloques lo detienen. Prende la madera y enciende TNT y minas. |
 | 5 | Ataque aéreo | 1 | Un avión suelta 5 bombas en línea, de hasta 35 cada una. A un mismo insecto le quita a lo más 60. |
 | 1 ×4 | Espina | 3 | Un tiro recto y certero hasta 40 bloques: 35 de daño. No explota ni atraviesa: hay que tener al rival a la vista. Contra un bloque pega como 4 balas: rompe arena, hielo, tierra, pasto y madera, y triza lo más duro. |
-| 4 ×2 | Ramazo | 2 | Un palo al rival pegado a ti: quita solo 15, pero lo lanza lejos y alto (sirve para botarlo al agua). |
+| 4 ×2 | Ramazo | ∞ | Un palo al rival pegado a ti: quita solo 15, pero lo lanza un poco más que la bazuca (sirve para botarlo al agua si está cerca de la orilla). |
 | 2 ×2 | Piña | 2 | Se lanza como la granada y estalla al tercer segundo: 20 de daño, y suelta 5 semillas que caen alrededor y estallan solas (15 cada una). Sirve para sacar a un grupo de su escondite. |
 | 2 ×3 | Gota de rocío | 2 | Vuela como el cohete de la bazuca. No quita vida ni rompe nada: empuja fuerte a los que moja (al agua, ojalá), apaga el fuego y deja **mojados** a los que alcanza: en su próximo turno no tienen Q ni estamina para correr. |
 | 3 ×3 | Hormiga kamikaze | 2 | Una hormiguita sale de tus pies y camina derecho hacia donde miras. Sube escalones de un bloque y cae por las orillas. Explota (hasta 45) al tocar a un insecto (tú también, si se te devuelve), al chocar con un muro de dos bloques o a los 7 segundos. Si se sale de la isla, se ahoga. |
@@ -174,7 +174,7 @@ Siempre disponible, con un rival pegado a ti. Los bots que se quedan sin armas a
 ## Terreno
 
 - **Al quedar fuera en tierra,** el insecto termina de volar y caer, explota y quita hasta 25 a los de al lado. El que se ahoga no explota.
-- **TNT:** escondida en el terreno (si está encendida "TNT escondida") o la que dejan los jugadores. Si la alcanza una bala, una explosión o el fuego, o la hormiga la pica al excavar, estalla (hasta 55 de daño) y puede hacer estallar otras. En cadena explotan de a una y cada una pega más que la anterior: la segunda 20 % más, la tercera 40 % más, y así hasta el doble; también alcanzan más lejos y abren más hoyo. Lanza a los insectos por el aire, y en cadena los empujones se suman.
+- **TNT:** escondida en el terreno (si está encendida "TNT escondida") o la que dejan los jugadores. Si la alcanza una bala, una explosión o el fuego, estalla (hasta 55 de daño) y puede hacer estallar otras. En cadena explotan de a una y cada una pega más que la anterior: la segunda 20 % más, la tercera 40 % más, y así hasta el doble; también alcanzan más lejos y abren más hoyo. Lanza a los insectos por el aire, y en cadena los empujones se suman.
 - **Caídas:** más de 3 bloques quitan 10 por cada bloque extra.
 - **Agua:** el que cae, o al que alcanza, queda fuera.
 
@@ -207,7 +207,7 @@ La bala es la unidad de daño a los bloques. Un bazucazo vale 25 balas en el cen
 
 En el menú, el botón **Trofeos** muestra cuántos llevas de 32 y abre la lista:
 - 24 de partidas (por ejemplo "Mordida de gracia": deja fuera a un rival con la mordida de la hormiga) y 8 de la historia.
-- Los ganados salen con su fecha. Los que se juntan de a poco (mapas jugados, insectos con que ganaste, bloques excavados) muestran su avance.
+- Los ganados salen con su fecha. Los que se juntan de a poco (mapas jugados, insectos con que ganaste, daño con la fuerza de hormiga) muestran su avance.
 - Los ocultos dicen "???" hasta que los ganas.
 - Al ganar uno, sale un aviso a la derecha sin pausar la partida.
 - Solo ganan las personas: lo que hace un bot no cuenta. En el tutorial no se ganan trofeos de partida. En línea, cada uno gana en su computador.
@@ -216,7 +216,7 @@ En el menú, el botón **Trofeos** muestra cuántos llevas de 32 y abre la lista
 ## Estilo de dibujo
 
 En **Ajustes → Estilo** se elige cómo se ve el juego. Solo cambia el dibujo: las reglas, los choques y lo que rompe cada arma son los mismos, y en línea cada uno puede usar el suyo.
-- **Jardín** (el que viene): el patio visto por un insecto. La tierra, el pasto y la arena son lomas suaves con pasto que se mece y se agacha donde hay un insecto; hay tréboles, piedritas, hojas, hongos y dientes de león de adorno (no tapan tiros). Lo que no es tierra (rocas, tablas, metal, TNT, hielo, goma, y la tierra que queda colgando sobre un túnel) se ve bloque a bloque, redondeado: **lo que ves es lo que te tapa**. Los insectos son redondeados, con un borde oscuro, y se apoyan en la loma.
+- **Jardín** (el que viene): el patio visto por un insecto. La tierra, el pasto y la arena son lomas suaves con pasto que se mece y se agacha donde hay un insecto; hay tréboles, piedritas, hojas, hongos y dientes de león de adorno (no tapan tiros). Lo que no es tierra (tablas, metal, TNT, goma, concreto y la tierra que queda colgando sobre una cueva) se ve bloque a bloque; el hielo del Nevado es parte de la loma, redondeado: **lo que ves es lo que te tapa**. Los insectos son redondeados, con un borde oscuro, y se apoyan en la loma.
 - **Clásico**: todo de bloques pixelados, como antes.
 
 El cambio se ve en el menú al cerrar Ajustes y desde la próxima partida.

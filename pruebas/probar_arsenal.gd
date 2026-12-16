@@ -261,8 +261,8 @@ func _nuevas() -> void:
 	revisar(rival.vida == 100 and res.borrados.size() <= 1, "un muro la para: no atraviesa (rompe a lo más 1 bloque)")
 	var victima := _en(9.5, 20.5, 1)
 	res = Armas.ramazo(yo, victima)
-	revisar(victima.vida == 100 - Config.RAMAZO_DANO and victima.vel.x > 10.0 and victima.vel.y > 5.0,
-		"el ramazo quita 15 y lo lanza lejos y alto")
+	revisar(victima.vida == 100 - Config.RAMAZO_DANO and victima.vel.x > 7.0 and victima.vel.x < 11.0 and victima.vel.y > 4.0,
+		"el ramazo quita 15 y lo lanza, sin exagerar")
 
 
 # Piña, gota de rocío y hormiga kamikaze, sin partida.

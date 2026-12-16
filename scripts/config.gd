@@ -100,7 +100,7 @@ const METRALLETA_ALCANCE := 15.0     # bloques
 # En el orden de Armas.Arma: bazuca, metralleta, TNT, granada, escopeta, mina, lanzallamas, aéreo,
 # espina, ramazo.
 static var ARMAS_ACTIVAS := [true, true, true, true, true, true, true, true, true, true, true, true, true]
-const USOS_NORMALES := [-1, -1, 3, 4, 4, 2, 2, 1, 3, 2, 2, 2, 2]   # por jugador y por partida; -1: sin límite
+const USOS_NORMALES := [-1, -1, 3, 4, 4, 2, 2, 1, 3, -1, 2, 2, 2]   # por jugador y por partida; -1: sin límite
 static var ARMAS_USOS: Array = USOS_NORMALES.duplicate()   # los de esta partida (se eligen en "La partida")
 
 # Espina: tiro recto y certero. Menos que la bazuca (no explota ni rompe), pero llega lejos y no falla.
@@ -110,8 +110,8 @@ const ESPINA_EMPUJE := 4.0
 
 # Ramazo: golpe con un palo al que está pegado. Quita poco, pero lo lanza como la patada del saltamontes.
 const RAMAZO_DANO := 15
-const RAMAZO_EMPUJE := 17.0
-const RAMAZO_ELEVACION := 0.8   # cuánto hacia arriba por cada 1 hacia el lado
+const RAMAZO_EMPUJE := 11.0      # un poco más que la bazuca; con 17 botaba a todos de un golpe
+const RAMAZO_ELEVACION := 0.6   # cuánto hacia arriba por cada 1 hacia el lado
 
 # Granada
 const GRANADA_DANO := 45
@@ -196,7 +196,7 @@ const RETIRADA_SEGUNDOS := 3.0
 const PAUSA_ENTRE_TURNOS := 1.5
 
 # Habilidades
-const NOMBRES_HABILIDAD := ["Volar", "Gran salto", "Excavar túnel", "Cerrar caparazón", "Roer", "Vuelo rasante",
+const NOMBRES_HABILIDAD := ["Volar", "Gran salto", "Fuerza de hormiga", "Cerrar caparazón", "Roer", "Vuelo rasante",
 	"Tela", "Destello"]
 # Insectos nuevos (ver habilidades_nuevas.gd)
 const ROER_LARGO := 6              # bloques blandos que se come al frente

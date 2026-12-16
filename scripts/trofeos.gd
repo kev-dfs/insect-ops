@@ -36,7 +36,7 @@ const LISTA := [
 	["ZOOLOGICO_COMPLETO", "Zoológico completo", "Gana con cada uno de los 8 insectos en tu equipo (en total)", "habilidad", false, 8],
 	["MOCHILERO", "Mochilero", "Juega una partida en cada uno de los 6 mapas (en total)", "bandera", false, 6],
 	["AUTOGOL", "Autogol", "Quedas fuera con tu propio ataque", "fallo", true, 0],
-	["TOPO_CON_DIPLOMA", "Topo con diploma", "Excava 100 bloques con la hormiga (en total)", "mordida", true, 100],
+	["HORMIGA_FORZUDA", "Hormiga forzuda", "Haz 300 de daño con la fuerza de hormiga (en total)", "mordida", true, 300],
 	["HORMIGUERO_EN_PIE", "Hormiguero en pie", "Termina el capítulo 1 de la historia (Llanura)", "bandera", false, 0],
 	["MEDIO_CAMINO", "Medio camino", "Termina el capítulo 3 de la historia (Valles)", "bandera", false, 0],
 	["DESHIELO", "Deshielo", "Vence a la Langosta en el capítulo 5 (Nevado)", "ola", true, 0],
@@ -112,7 +112,7 @@ static func ganar(id: String) -> bool:
 	return true
 
 
-## Suma a un contador ("TOPO_CON_DIPLOMA" += 4). Si llega a la meta, gana el trofeo. Devuelve el avance.
+## Suma a un contador ("HORMIGA_FORZUDA" += 40). Si llega a la meta, gana el trofeo. Devuelve el avance.
 static func sumar(id: String, cuanto: int) -> int:
 	var datos := cargar()
 	datos.contadores[id] = int(datos.contadores.get(id, 0)) + cuanto

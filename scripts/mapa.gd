@@ -465,14 +465,9 @@ func generar(semilla: int) -> void:
 
 	var por_superficie := lado * lado / 1024.0
 	match estilo:
-		Estilo.LLANURA:
-			_rocas(azar, roundi(3.0 * por_superficie), 1)
-		Estilo.COLINAS, Estilo.VALLES:
-			_rocas(azar, roundi(7.0 * por_superficie), 3)
+		# Sin rocas sueltas: en el jardín se veían como cubos y traían problemas (insectos encima, flotando).
 		Estilo.RUINAS:
 			_ruinas(azar, roundi(3.0 * por_superficie))
-		Estilo.NEVADO:
-			_rocas(azar, roundi(6.0 * por_superficie), 3)
 		Estilo.PUEBLO:
 			_casas(azar, roundi(3.0 * por_superficie))
 			_sueltos(azar, roundi(3.0 * por_superficie), GOMA)

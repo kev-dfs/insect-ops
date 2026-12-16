@@ -34,6 +34,9 @@ var tela_ancla := Vector3.ZERO  # donde quedó pegado el hilo
 var veneno := 0              # turnos de veneno que le quedan
 var pegado := false          # en su próximo turno no camina ni salta
 var encandilado := false     # su próximo turno es más corto
+## La hormiga usó su fuerza (Q): todo el daño de este turno pega el doble. Lo apaga Partida al
+## cambiar de turno. Es de todos, como el turno: así vale igual en cada PC de una partida en red.
+static var golpe_fuerte := false
 var mojado := false          # lo mojó la gota: en su próximo turno no tiene Q ni estamina
 var resultado_habilidad := {}  # lo que hizo su última habilidad, para avisarlo
 var aliento := Config.ALIENTO  # segundos que puede correr en este turno (Shift)
@@ -151,10 +154,7 @@ func usar_habilidad(mapa: Mapa, frente: Vector2, inclinacion: float) -> bool:
 			en_suelo = false
 			vel.y = Config.GRAN_SALTO_VEL
 		Config.Tipo.HORMIGA:
-			if not en_suelo:
-				return false
-			tunel = _planear_tunel(mapa, frente, inclinacion < -0.45)
-			return not tunel.is_empty()
+			golpe_fuerte = true   # fuerza de hormiga: su ataque de este turno pega el doble
 		Config.Tipo.ESCARABAJO:
 			caparazon = true
 		_:
@@ -188,6 +188,8 @@ func empujar(velocidad: Vector3, tope := 0.0) -> void:
 func herir(cuanto: int) -> int:
 	if not vivo:
 		return 0
+	if golpe_fuerte:
+		cuanto *= 2
 	if caparazon:
 		cuanto = roundi(cuanto / 2.0)
 	vida = maxi(vida - cuanto, 0)

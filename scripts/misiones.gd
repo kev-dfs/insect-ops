@@ -73,7 +73,7 @@ const MISIONES := {
 			["cigarra", "Camina con W A S D y mira con el mouse. Bazuca: mantén el clic para cargar y suelta. Pegado a un rival, tecla 4 y clic."],
 		],
 		"durante": {
-			2: [["cigarra", "Con Q usas la habilidad de tu insecto. La Hormiga cava un túnel: sirve para esconderse."]],
+			2: [["cigarra", "Con Q usas la habilidad de tu insecto. La Hormiga saca su fuerza: su ataque de ese turno pega el doble."]],
 		},
 		"despues": [
 			["Hormiga", "Se fueron... pero van a volver con más."],

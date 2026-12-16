@@ -122,6 +122,7 @@ var _azar := RandomNumberGenerator.new()
 var _mira := Label.new()
 var ficha := FichaTurno.new()          # tarjeta del insecto que juega, abajo a la izquierda
 var _aviso := Label.new()
+var _mouse_suelto := Label.new()   # "Haz clic para tomar el mouse": el juego no lo tiene
 var _ayuda := Label.new()
 var ver_controles := false            # F1: muestra u oculta la ayuda de controles
 var solo_isla := false                # F2 apretada: no se ve ningún recuadro ni texto, solo la isla
@@ -191,6 +192,16 @@ var _minas_vista := {}                # celda -> nodo
 var selector := SelectorArmas.new()   # arma elegida abajo y ventana de armas (Tab)
 var _aviso_fuego := false
 var _tnt_por_fuego := false           # la cadena la empezó el fuego, nadie la disparó
+
+
+# Al salir de la ventana (Alt+Tab, clic en otra ventana) se suelta el mouse y se cancela la carga:
+# así el clic para volver solo toma el mouse y no dispara sin querer.
+func _notification(que: int) -> void:
+	if que == NOTIFICATION_APPLICATION_FOCUS_OUT or que == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if carga >= 0.0 and partida != null and me_toca():
+			pedir(["cancelar"])
 
 
 func _ready() -> void:
@@ -808,7 +819,7 @@ func _avanzar_cadena(delta: float) -> void:
 		_estallar_mina()
 		return
 	if _autor_cadena == null:
-		_autor_cadena = partida.actual()   # la picó al excavar
+		_autor_cadena = partida.actual()   # nadie la disparó a propósito: cuenta el del turno
 	if _eslabon == 0:
 		registro.anotar(reloj_partida, "¡El fuego hizo estallar TNT!" if _tnt_por_fuego
 			else "¡%s hizo estallar TNT!" % registro.nombre(_autor_cadena), Registro.EXPLOSION,
@@ -1389,8 +1400,6 @@ func _usar_habilidad() -> void:
 		registro.anotar(reloj_partida, "%s usó: %s" % [registro.nombre(yo), Config.NOMBRES_HABILIDAD[yo.tipo].to_lower()],
 			Registro.HABILIDAD, {"autor": yo})
 		AvisosNuevos.habilidad(self, yo)   # lo que hicieron roer y el destello
-	elif yo.tipo == Config.Tipo.HORMIGA and partida.puede_habilidad():
-		_avisar("No hay nada que excavar hacia ese lado")
 
 
 # La persona termina su turno sin esperar el reloj.
@@ -2436,7 +2445,7 @@ func _dibujar_guia() -> void:
 func _crear_pantalla() -> void:
 	var capa := CanvasLayer.new()
 	add_child(capa)
-	for texto: Label in [_ayuda, _turno, _reloj, _aviso, _mira]:
+	for texto: Label in [_ayuda, _turno, _reloj, _aviso, _mira, _mouse_suelto]:
 		texto.add_theme_color_override("font_outline_color", Color.BLACK)
 		texto.add_theme_constant_override("outline_size", 6)
 		capa.add_child(texto)
@@ -2448,6 +2457,9 @@ func _crear_pantalla() -> void:
 	_arriba_al_centro(_turno, 8, 24)
 	_arriba_al_centro(_reloj, 36, 44)
 	_arriba_al_centro(_aviso, 150, 30)
+	_mouse_suelto.text = "El mouse está fuera del juego: haz clic para volver (ese clic no dispara)"
+	_mouse_suelto.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+	_arriba_al_centro(_mouse_suelto, 196, 20)
 	_mira.text = "+"
 	_centrar(_mira, 30)
 	_radar = Radar.new(mapa)
@@ -2650,6 +2662,8 @@ func _hay_dialogo() -> bool:
 func _refrescar_pantalla(delta: float) -> void:
 	_reloj_aviso -= delta
 	_aviso.visible = _reloj_aviso > 0.0 and not _hay_dialogo()
+	_mouse_suelto.visible = Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not capturando and me_toca() \
+		and partida.fase != Partida.Fase.FIN and not get_tree().paused and not presentando() and not _hay_dialogo()
 	var fin := partida.fase == Partida.Fase.FIN
 	_mira.visible = not fin and not viendo_mapa and not es_turno_bot() and not apuntando_aereo() and aereo.is_empty() \
 		and not presentando() and not _hay_dialogo()

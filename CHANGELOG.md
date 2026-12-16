@@ -5,6 +5,13 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 ## [Sin publicar]
 
 ### Cambiado
+- **Hormiga:** su Q ya no excava túneles (traían insectos enterrados y la loma rota). Ahora es **Fuerza de hormiga**: todo el daño que hace en ese turno pega el doble. El trofeo "Topo con diploma" pasa a ser "Hormiga forzuda": 300 de daño con la fuerza.
+- **Mapas sin rocas sueltas:** Llanura, Colinas, Valles y Nevado ya no tienen las piedras cuadradas (se veían como cubos en el jardín y dejaban insectos flotando). Ruinas y Pueblo siguen con sus búnkeres y casas.
+- **Nevado en el jardín:** los manchones de hielo son parte de la loma (celestes), ya no cubos.
+- **Ramazo** más suave: lanza un poco más que la bazuca (antes botaba a todos al agua de un golpe) y ya no se gasta: se puede usar siempre (antes 2 por partida).
+- **Al abrir el juego** la música del menú parte antes (se arma primero, antes que las olas y la fanfarria) y ya no hay tirones: las islas de ejemplo de los otros mapas se arman de a poco después de unos segundos, o al entrar a Nueva partida.
+- **Modo ventana:** al salir de la ventana del juego (Alt+Tab o clic en otra) se suelta el mouse y se cancela el disparo que se estaba cargando. Al volver sale un aviso amarillo, y el primer clic solo toma el mouse: no dispara la bazuca sin querer.
+- **En línea, reglas de la partida:** el anfitrión las elige en la Sala con "Reglas de la partida…": armas y munición, vida, segundos por turno, cómo termina (agua, muerte súbita o nada) y TNT escondida. Todos ven el resumen.
 - Estilo jardín: las armas ya no son cajas. Cada una es algo del jardín: la bazuca es una caña de bambú que dispara bellotas, la granada una bellota, la metralleta una vaina de arvejas, la TNT un racimo de bayas, la escopeta dos cañas, la mina un hongo rojo (sus pintas parpadean cuando está armada), el lanzallamas un ají, el ataque aéreo se pide con una campanilla, y la piña, la gota y la hormiga kamikaze son redondeadas. El fuego y los destellos también son redondos.
 - La barra de potencia es redondeada, con borde, dice "POTENCIA" y cambia de verde a amarillo y a rojo mientras cargas.
 - La bitácora (`insect-ops.log`) ahora es un solo archivo: cada vez que abres el juego se agrega la sesión al final, con su fecha, y se borran las más viejas (quedan las últimas 10). Antes cada sesión era un archivo aparte y había que buscar el correcto. Los archivos con fecha que ya existían se juntan en este la primera vez.

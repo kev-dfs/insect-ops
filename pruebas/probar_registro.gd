@@ -23,8 +23,7 @@ func _initialize() -> void:
 
 func _correr_todo() -> void:
 	await process_frame
-	await _excavar_tnt()
-	_bot_no_pica()
+	await _explotar_tnt()
 	await _lineas()
 	await _ventana()
 	await _grafico()
@@ -81,19 +80,15 @@ func _plano(texto: String) -> String:
 	return sin.sub(texto, "", true)
 
 
-func _excavar_tnt() -> void:
-	print("Excavar hacia la TNT")
+func _explotar_tnt() -> void:
+	print("Una explosión junto a la TNT")
 	Config.ANCHO = 48
 	var juego := _plana()
 	var yo := juego.partida.actual()
 	var x := floori(yo.pos.x)
 	var z := floori(yo.pos.z)
-	juego.mapa.poner(Vector3i(x + 1, 1, z), Mapa.TIERRA)
 	juego.mapa.poner(Vector3i(x + 2, 1, z), Mapa.TNT)
-	juego.giro = -PI / 2.0   # mira hacia +x
-	juego.inclinacion = 0.0
-	juego._usar_habilidad()
-	revisar(not yo.tunel.is_empty(), "el túnel llega hasta la TNT")
+	juego.explotar(Vector3(x + 3.5, 1.5, z + 0.5))   # una explosión al otro lado de la TNT
 	_avanzar(juego, 3.0)
 	var texto := _plano(_texto(juego))
 	revisar(juego.mapa.tipo(Vector3i(x + 2, 1, z)) == Mapa.AIRE and yo.vida < Config.vida_de(yo.tipo),
@@ -101,24 +96,6 @@ func _excavar_tnt() -> void:
 	revisar("hizo estallar TNT" in texto and "se quitó" in texto and "con una TNT" in texto, "queda en el historial")
 	juego.queue_free()
 	await process_frame
-
-
-func _bot_no_pica() -> void:
-	print("El bot y la TNT a la vista")
-	Config.ANCHO = 48
-	var m := Mapa.new()
-	for x in range(4, 28):
-		for z in range(4, 28):
-			m.poner(Vector3i(x, 0, z), Mapa.PIEDRA)
-	var yo := Insecto.new(Config.Tipo.HORMIGA, 0, Vector3(10.5, 1.001, 10.5))
-	yo.en_suelo = true
-	m.poner(Vector3i(11, 1, 10), Mapa.TIERRA)
-	m.poner(Vector3i(12, 1, 10), Mapa.TNT)
-	var bot := Bot.new()
-	bot.rival = Insecto.new(Config.Tipo.HORMIGA, 1, Vector3(20.5, 1.001, 10.5))
-	revisar(bot.planear_habilidad(yo, m, [yo, bot.rival]).is_empty(), "no excava contra ella")
-	m.poner(Vector3i(12, 1, 10), Mapa.TIERRA)
-	revisar(not bot.planear_habilidad(yo, m, [yo, bot.rival]).is_empty(), "sin TNT sí excava")
 
 
 func _lineas() -> void:

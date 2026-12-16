@@ -95,6 +95,24 @@ func _sala(red_a: Node, red_b: Node) -> void:
 	sala_llena.bots = 3
 	revisar(SalaRed.bots(sala_llena, seis) == 0 and SalaRed.bots(sala_llena, {1: "a", 2: "b", 3: "c", 4: "d"}) == 2,
 		"  y los bots solo llenan hasta 6")
+	# Las reglas de la partida: las elige el anfitrión y van a la partida.
+	var con_reglas := SalaRed.nueva(3, 1, {"vida": 150, "final": "subita", "agua": 300})
+	revisar(con_reglas.reglas.vida == 150 and con_reglas.reglas.final == "subita", "la sala parte con las reglas del anfitrión")
+	var dos := {1: "a", 2: "b"}
+	var otras: Dictionary = con_reglas.reglas.duplicate(true)
+	otras.segundos = 45
+	otras.armas[Armas.Arma.BAZUCA] = false
+	revisar(SalaRed.aplicar(con_reglas, dos, 2, {"que": "reglas", "reglas": otras}).reglas.segundos == 30,
+		"  un invitado no las puede cambiar")
+	var cambiada := SalaRed.aplicar(con_reglas, dos, 1, {"que": "reglas", "reglas": otras})
+	revisar(cambiada.reglas.segundos == 45 and not cambiada.reglas.armas[Armas.Arma.BAZUCA], "  el anfitrión sí")
+	var sin_armas: Dictionary = otras.duplicate(true)
+	sin_armas.armas = sin_armas.armas.map(func(_a: bool) -> bool: return false)
+	revisar(SalaRed.aplicar(cambiada, dos, 1, {"que": "reglas", "reglas": sin_armas}).reglas.armas == cambiada.reglas.armas,
+		"  sin ninguna arma no vale")
+	var con := SalaRed.opciones(cambiada, dos, {"vida": 100, "segundos": 30, "armas": [], "usos": []}, 7)
+	revisar(con.vida == 150 and con.segundos == 45 and con.final == "subita" and con.agua == 300 and not con.armas[Armas.Arma.BAZUCA],
+		"  y la partida se arma con ellas")
 	var id_b: int = red_b.mi_id()
 	await _esperar()
 	revisar(red_b.sala.get("insectos", 0) == 3, "al entrar, el invitado recibe la sala del anfitrión")

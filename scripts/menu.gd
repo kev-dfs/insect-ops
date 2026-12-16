@@ -29,7 +29,7 @@ const Red = preload("res://scripts/red.gd")
 const Trofeos = preload("res://scripts/trofeos.gd")
 const TrofeosVista = preload("res://scripts/trofeos_vista.gd")
 
-const DESCRIPCIONES := ["Vuela 3 segundos", "Salta alto y lejos", "Excava túneles", "Caparazón: mitad de daño",
+const DESCRIPCIONES := ["Vuela 3 segundos", "Salta alto y lejos", "Su ataque pega el doble", "Caparazón: mitad de daño",
 	"Roe madera y se cura", "Vuela recto y envenena", "Trepa con su tela", "Encandila y ve minas"]
 const MAXIMO_JUGADORES := 8
 # clave: [texto, mínimo, máximo, paso]
@@ -90,6 +90,8 @@ var _semilla := 0            # la misma para todos los tipos, para compararlos
 var _estilo_visto := -1      # la que se está mostrando
 var _escenario: Node3D       # cielo y sol (cambian con el estilo de dibujo)
 var _reloj_azar := 0.0
+var _reposo := 0.0          # segundos desde que se abrió el menú
+const ESPERA_ISLAS := 4.0   # las otras islas de ejemplo se arman después: al abrir, nada de tirones
 var _rotulo_mapa: Label      # describe el mapa que se está mostrando
 var _previa_mapa: TextureRect
 var _mapa_a_la_vista := false  # el panel va abajo y la isla arriba
@@ -199,13 +201,15 @@ func _preparar_islas() -> void:
 			return
 	for estilo in Mapa.Estilo.AL_AZAR:
 		if not _islas.has(estilo):
-			_crear_isla(estilo, 3)
+			_crear_isla(estilo, 1)   # un trozo por cuadro: tarda un poco más pero no se nota
 			return
 
 
 # El fondo muestra el tipo elegido; con "Al azar" va pasando por todos.
 func _actualizar_fondo(delta: float) -> void:
-	_preparar_islas()
+	_reposo += delta
+	if _reposo >= ESPERA_ISLAS or _mapa_a_la_vista:
+		_preparar_islas()
 	if partida.mapa == Mapa.Estilo.AL_AZAR:
 		_reloj_azar += delta
 		if _reloj_azar >= CAMBIO_AL_AZAR:
