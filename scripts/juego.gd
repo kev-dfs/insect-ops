@@ -1202,7 +1202,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 				if not viendo_mapa and partida.puede_moverse() and not apuntando_aereo():
 					pedir(["saltar"])
 			KEY_Q:
-				if not viendo_mapa and carga < 0.0:
+				# También mientras carga la bazuca o la granada: el disparo sigue cargando
+				# (por ejemplo, el Saltamontes salta y suelta en el aire).
+				if not viendo_mapa:
 					pedir(["habilidad"])
 			KEY_ENTER, KEY_KP_ENTER:
 				pedir(["pasar"])
@@ -1348,8 +1350,10 @@ func accion(a: Array) -> void:
 		"apretar":
 			_apretar_disparo()
 		"soltar":
-			if carga >= 0.0:
+			if carga >= 0.0 and partida.actual().tunel.is_empty():
 				_soltar_bazuca()
+			else:
+				carga = -1.0   # metido en su túnel no se dispara: se pierde la carga
 		"cancelar":
 			carga = -1.0
 

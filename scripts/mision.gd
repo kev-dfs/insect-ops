@@ -103,6 +103,8 @@ func hablar(lineas: Array, al_terminar := Callable()) -> void:
 	if _dialogo != null:
 		_dialogo.cerrar()
 	_dialogo = Dialogo.new(lineas)
+	_dialogo.titulo = "Misión %s · %s" % [id, datos.titulo]
+	_dialogo.habla.connect(_mirar_al_que_habla)
 	if al_terminar.is_valid():
 		_dialogo.terminado.connect(al_terminar)
 	add_child(_dialogo)
@@ -110,6 +112,33 @@ func hablar(lineas: Array, al_terminar := Callable()) -> void:
 	if is_inside_tree() and juego.partida != null:
 		_refrescar_cuadro()
 		juego._refrescar_pantalla(0.0)
+
+
+# La cámara apunta al insecto que habla (si está en la partida), así se sabe quién es.
+# La partida está en pausa: se pone la cámara de una vez; al cerrar, vuelve sola al del turno.
+func _mirar_al_que_habla(quien: String) -> void:
+	if juego.partida == null or not juego.is_inside_tree():
+		return
+	var quien_es: Insecto = null
+	var tipo := Config.NOMBRES.find(quien)
+	if tipo >= 0:
+		for i: Insecto in tuyos():
+			if i.tipo == tipo and i.vivo:
+				quien_es = i
+				break
+	elif quien in ["colonia", "reina", "langosta"]:
+		quien_es = jefe if jefe != null and jefe.vivo else null
+		if quien_es == null and not rivales().is_empty():
+			quien_es = rivales()[0]
+	if quien_es == null:
+		return   # la Cigarra narra: la cámara se queda donde está
+	var punto := quien_es.pos + Vector3.UP * 0.6
+	var atras: Vector3 = juego.camara.global_position - punto
+	atras.y = 0.0
+	atras = atras.normalized() if atras.length() > 0.1 else Vector3.BACK
+	var desde: Vector3 = punto + atras * 4.0 + Vector3.UP * 2.0
+	juego.camara.global_position = juego.vista_libre(punto, desde)
+	juego.camara.look_at(punto)
 
 
 func hablando() -> bool:
@@ -197,11 +226,21 @@ func _preparar_objetivo(o: Dictionary) -> void:
 	var mapa: Mapa = juego.mapa
 	match o.tipo:
 		"proteger":
-			# 3 × 3 × 2: los bots le disparan a propósito, y uno de 2 × 2 caía de un solo bazucazo.
-			var c := _buscar_lugar("cerca_tuyos", 3, 3.0)
+			# Un búnker de 5 × 5 con techo y una puerta hacia tus insectos: se puede entrar a esconderse.
+			# Si no hay un plano tan grande, un bloque macizo de 3 × 3 × 2 como antes.
+			var material: int = o.get("material", Mapa.TIERRA)
+			var c := _buscar_lugar("cerca_tuyos", 5, 3.0, 0, false)
+			var lado := 5
 			if c.x >= 0:
-				_construir(c, 3, 2, o.get("material", Mapa.TIERRA))
-				_marcar(o.get("nombre", "hormiguero").to_upper(), Estilo.AMARILLO, Vector3(c.x + 1.5, mapa.altura(c.x, c.y) + 2.4, c.y + 1.5))
+				_bunker(c, material)
+			else:
+				c = _buscar_lugar("cerca_tuyos", 3, 3.0)
+				lado = 3
+				if c.x >= 0:
+					_construir(c, 3, 2, material)
+			if c.x >= 0:
+				_marcar(o.get("nombre", "hormiguero").to_upper(), Estilo.AMARILLO,
+					Vector3(c.x + lado / 2.0, mapa.altura(c.x, c.y) + 3.4, c.y + lado / 2.0))
 				juego.bot.estructura = bloques.duplicate()   # los bots también van por el hormiguero
 		"destruir":
 			var cuantos: int = o.get("cuantos", 3)
@@ -226,7 +265,7 @@ func _preparar_objetivo(o: Dictionary) -> void:
 				_poner_meta("META")
 		"rescatar":
 			var jaula: bool = o.get("jaula", false)
-			var c := _buscar_lugar(o.get("lugar", "lejos"), 3 if jaula else 1, 4.0)
+			var c := _lugar_de_meta(o.get("lugar", "lejos"), 3 if jaula else 1)
 			if c.x < 0:
 				return
 			var h := mapa.altura(c.x, c.y)
@@ -278,7 +317,8 @@ func _centro(lista: Array) -> Vector2:
 ## Un cuadrado de `tam` × `tam` columnas parejas y secas, a más de `lejos` bloques de todo insecto.
 ## regla: "cerca_tuyos", "cerca_rivales" (de su rival número `cual`), "lejos" (de tus insectos),
 ## "cima" (lo más alto) o "bajo" (lo más bajo, lejos de ti).
-func _buscar_lugar(regla: String, tam: int, lejos: float, cual := 0, avisar := true) -> Vector2i:
+## Con `margen`, también tiene que haber tierra seca a esa distancia alrededor (lejos de la orilla).
+func _buscar_lugar(regla: String, tam: int, lejos: float, cual := 0, avisar := true, margen := 0) -> Vector2i:
 	var mapa: Mapa = juego.mapa
 	var mios := _centro(tuyos())
 	var otros: Array = rivales()
@@ -294,6 +334,8 @@ func _buscar_lugar(regla: String, tam: int, lejos: float, cual := 0, avisar := t
 					if mapa.altura(x + dx, z + dz) != h or not _seca(x + dx, z + dz):
 						pareja = false
 			if not pareja:
+				continue
+			if margen > 0 and not _rodeado_de_tierra(x, z, tam, margen):
 				continue
 			var p := Vector2(x + tam / 2.0, z + tam / 2.0)
 			if juego.insectos.any(func(i) -> bool: return Vector2(i.pos.x, i.pos.z).distance_to(p) < lejos + tam / 2.0):
@@ -321,9 +363,45 @@ func _buscar_lugar(regla: String, tam: int, lejos: float, cual := 0, avisar := t
 	return mejor
 
 
+func _rodeado_de_tierra(x: int, z: int, tam: int, margen: int) -> bool:
+	for dx in range(-margen, tam + margen):
+		for dz in range(-margen, tam + margen):
+			if not juego.mapa.dentro(Vector3i(x + dx, 0, z + dz)) or juego.mapa.altura(x + dx, z + dz) <= juego.mapa.superficie():
+				return false
+	return true
+
+
+# Para la meta y el insecto atrapado: primero lejos de tus insectos y de la orilla; si no hay, más cerca.
+func _lugar_de_meta(regla: String, tam: int) -> Vector2i:
+	for intento: Array in [[14.0, 2], [4.0, 2], [4.0, 0]]:
+		var c := _buscar_lugar(regla, tam, intento[0], 0, false, intento[1])
+		if c.x >= 0:
+			return c
+	return _buscar_lugar(regla, tam, 4.0)
+
+
 func _mover(i: Insecto, c: Vector2i) -> void:
 	i.pos = Vector3(c.x + 0.5, juego.mapa.altura(c.x, c.y) + 0.001, c.y + 0.5)
 	i.vel = Vector3.ZERO
+
+
+# Paredes de 2 de alto, techo y una puerta de 1 × 2 en el lado que mira a tus insectos.
+func _bunker(esquina: Vector2i, material: int) -> void:
+	var mapa: Mapa = juego.mapa
+	var h := mapa.altura(esquina.x, esquina.y)
+	var hacia := _centro(tuyos()) - Vector2(esquina.x + 2.5, esquina.y + 2.5)
+	var puerta := Vector2i(2, 4 if hacia.y > 0 else 0) if absf(hacia.y) >= absf(hacia.x) \
+		else Vector2i(4 if hacia.x > 0 else 0, 2)
+	for dx in 5:
+		for dz in 5:
+			var borde := dx == 0 or dz == 0 or dx == 4 or dz == 4
+			for dy in 3:
+				if dy == 2 or (borde and Vector2i(dx, dz) != puerta):
+					var celda := Vector3i(esquina.x + dx, h + dy, esquina.y + dz)
+					mapa.poner(celda, material)
+					bloques.append(celda)
+	# Sin la capa amarilla encima de cada bloque (se veía como un bloque de mantequilla): lo marca
+	# solo el letrero de arriba.
 
 
 func _construir(esquina: Vector2i, tam: int, alto: int, material: int) -> void:
@@ -578,8 +656,9 @@ func _revisar_objetivo() -> void:
 			if ahogados >= o.cuantos:
 				_forzar(TUYO)
 		"proteger":
-			if not bloques.is_empty() and en_pie() == 0:
-				motivo = "Rompieron %s entero" % _el(o.get("nombre", "hormiguero"))
+			# Se pierde cuando queda menos de un cuarto: sin techo ni paredes ya no protege nada.
+			if not bloques.is_empty() and en_pie() * 4 < bloques.size():
+				motivo = "Rompieron %s" % _el(o.get("nombre", "hormiguero"))
 				_forzar(COLONIA)
 		"destruir":
 			if not bloques.is_empty() and en_pie() == 0:
@@ -590,9 +669,7 @@ func _revisar_objetivo() -> void:
 		"rescatar":
 			var libre := en_pie() == 0 if o.get("jaula", false) else en_la_meta() >= 1
 			if libre and meta != Vector3.INF:
-				if _atrapado != null:
-					_atrapado.visible = false
-				_forzar(TUYO)
+				_forzar(TUYO)   # la abeja se queda a la vista: se suma a tu equipo
 		"jefe":
 			if jefe != null and not jefe.vivo:
 				_forzar(TUYO)
@@ -719,6 +796,10 @@ func _crear_cuadro() -> void:
 	caja.offset_top = 96   # bajo el turno y el reloj
 	caja.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_cuadro = caja
+	var nombre_mision := Label.new()   # siempre a la vista: qué misión se está jugando
+	nombre_mision.text = "Misión %s · %s" % [id, datos.titulo]
+	_texto_hud(nombre_mision, 14, Estilo.AMARILLO)
+	caja.add_child(nombre_mision)
 	_texto_hud(_objetivo, 17, Color.WHITE)
 	caja.add_child(_objetivo)
 	_detalle_cuadro.add_theme_constant_override("separation", 0)

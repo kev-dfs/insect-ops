@@ -4,15 +4,17 @@ extends CanvasLayer
 ## Mientras se ve, la partida queda en pausa.
 
 signal terminado
+signal habla(quien: String)   # al mostrar cada línea: la misión mueve la cámara hacia quien habla
 
 const Config = preload("res://scripts/config.gd")
 const Estilo = preload("res://scripts/estilo.gd")
 const Retrato = preload("res://scripts/retrato.gd")
 const Sonidos = preload("res://scripts/sonidos.gd")
 
-const COLOR_CIGARRA := Color(0.55, 0.85, 0.45)
+const COLOR_CIGARRA := Color(0.86, 0.80, 0.64)   # beige: la narradora no es de ningún equipo
 
 var lineas: Array = []     # [quién, texto]
+var titulo := ""           # arriba, en amarillo: "MISIÓN 3-1 · ATRAPADA" (vacío: sin título)
 var actual := 0
 var _pausado_antes := false
 var _mouse_antes := Input.MOUSE_MODE_VISIBLE
@@ -62,6 +64,8 @@ func _ready() -> void:
 	var columna := VBoxContainer.new()
 	columna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fila.add_child(columna)
+	if titulo != "":
+		columna.add_child(Estilo.encabezado(titulo, 14))
 	_nombre.add_theme_font_size_override("font_size", 20)
 	columna.add_child(_nombre)
 	_texto.add_theme_font_size_override("font_size", 19)
@@ -87,12 +91,17 @@ func _mostrar() -> void:
 		return
 	var quien: String = lineas[actual][0]
 	_texto.text = lineas[actual][1]
+	habla.emit(quien)
 	var es_cigarra := quien == "cigarra"
-	_cigarra.visible = es_cigarra
-	_vista.get_parent().visible = not es_cigarra
+	_cigarra.visible = false
+	_vista.get_parent().visible = true
 	if es_cigarra:
 		_nombre.text = "La Cigarra"
 		_nombre.add_theme_color_override("font_color", COLOR_CIGARRA)
+		for hijo in _vista.get_children():
+			hijo.queue_free()
+		Retrato.cigarra(_vista, Vector3(0, 1.05, -1.85), Vector3(0, 0.4, 0), 34.0)
+		_vista.render_target_update_mode = SubViewport.UPDATE_ONCE
 		return
 	var tipo := Config.NOMBRES.find(quien)
 	var equipo := 0

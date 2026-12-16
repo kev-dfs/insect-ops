@@ -34,12 +34,21 @@ void vertex() {
 
 void fragment() {
 	float borde = 1.0;
+	// Una ventana entre la cámara y cada insecto tapado: se corta la loma a lo largo de esa línea.
 	for (int k = 0; k < 8; k++) {
-		float d = distance(mundo, tapados[k] + vec3(0.0, 0.5, 0.0));
-		if (d < 1.4) {
+		if (tapados[k].y < -100.0) {
+			continue;   // sin usar
+		}
+		vec3 a = tapados[k] + vec3(0.0, 0.5, 0.0);
+		vec3 ab = CAMERA_POSITION_WORLD - a;
+		float h = clamp(dot(mundo - a, ab) / max(dot(ab, ab), 0.001), 0.0, 1.0);
+		// Un cono, no un tubo: más cerca de la cámara, más angosto. Así calza con la cueva del fondo
+		// (que se ve más chica por estar lejos) y no queda un anillo de cielo alrededor.
+		float d = length(mundo - a - ab * h) / max(1.0 - h, 0.05);
+		if (d < 1.0 && h > 0.0) {
 			discard;
 		}
-		borde = min(borde, smoothstep(1.4, 1.8, d));
+		borde = min(borde, smoothstep(1.0, 1.5, d));
 	}
 	ALBEDO = a_lineal(COLOR.rgb) * texture(detalle, UV).rgb * mix(0.45, 1.0, borde);
 	ROUGHNESS = 0.95;
@@ -71,6 +80,7 @@ var _manchas := FastNoiseLite.new()
 var _detalle: ImageTexture
 var _material_suelo := ShaderMaterial.new()
 var _tapados := PackedVector3Array()   # insectos metidos en una cueva o túnel: la loma se abre ahí
+var _cuevas: Array[MeshInstance3D] = []  # detrás de cada abertura, el interior de tierra (si no, se ve el cielo)
 var _materiales_forma := {}
 var _cubos := {}
 var _pasto := ShaderMaterial.new()
@@ -97,6 +107,10 @@ func _init(m: Mapa) -> void:
 	_brizna = _malla_brizna()
 	_bichos.resize(MAX_BICHOS)
 	marcar_insectos([])
+
+
+func _ready() -> void:
+	_armar_cuevas()
 
 
 func _process(_delta: float) -> void:
@@ -271,6 +285,34 @@ func marcar_insectos(posiciones: Array) -> void:
 	for k in range(n, MAX_TAPADOS):
 		_tapados[k] = Vector3(-999, -999, -999)
 	_material_suelo.set_shader_parameter("tapados", _tapados)
+	for k in _cuevas.size():
+		_cuevas[k].visible = k < n
+		if k < n:
+			_cuevas[k].position = _tapados[k] + Vector3(0.0, 0.5, 0.0)
+
+
+# Esferas de tierra vistas por dentro: el hueco donde está el insecto tapado.
+func _armar_cuevas() -> void:
+	var esfera := SphereMesh.new()
+	esfera.radius = 1.12
+	esfera.height = 2.24
+	esfera.radial_segments = 20
+	esfera.rings = 10
+	var material := StandardMaterial3D.new()
+	material.cull_mode = BaseMaterial3D.CULL_FRONT   # se ve el interior
+	material.albedo_color = Color(0.36, 0.26, 0.17)
+	material.albedo_texture = _detalle
+	material.uv1_triplanar = true
+	material.uv1_scale = Vector3.ONE * 0.6
+	material.roughness = 1.0
+	for k in MAX_TAPADOS:
+		var n := MeshInstance3D.new()
+		n.mesh = esfera
+		n.material_override = material
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.visible = false
+		add_child(n)
+		_cuevas.append(n)
 
 
 # --- Cada trozo ---

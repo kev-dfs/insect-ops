@@ -212,7 +212,12 @@ func _mision_1_3() -> void:
 	var m := await _empezar("1-3")
 	var j = p.juego
 	m._dialogo.cerrar()
-	revisar(m.bloques.size() == 18 and m.en_pie() == 18, "hay un hormiguero de 18 bloques (3 × 3 × 2)")
+	revisar(m.bloques.size() == 55 and m.en_pie() == 55, "hay un hormiguero búnker de 5 × 5 con techo (55 bloques)")
+	var adentro := Vector3i.ZERO
+	for c: Vector3i in m.bloques:
+		adentro += c
+	adentro /= m.bloques.size()
+	revisar(not j.mapa.solido(Vector3i(adentro.x, m.bloques[0].y, adentro.z)), "  hueco por dentro, para entrar")
 	revisar(j.bot.estructura == m.bloques, "los bots saben dónde está el hormiguero (van por él)")
 	var lejos := true
 	for i in j.insectos:
@@ -225,16 +230,16 @@ func _mision_1_3() -> void:
 	await _hasta_fin(m, true)
 	revisar(m.ganada and m.turnos == 6, "aguantar 6 turnos gana la misión")
 	revisar(m.estrellas == [true, true, true], "hormiguero intacto y sin bajas: 3 estrellas")
-	# Si lo rompen entero, se pierde.
+	# Si queda menos de un cuarto, se pierde.
 	m = await _empezar("1-3")
 	j = p.juego
 	m._dialogo.cerrar()
-	for c: Vector3i in m.bloques:
-		j.mapa.poner(c, Mapa.AIRE)
+	for k in m.bloques.size() - 13:
+		j.mapa.poner(m.bloques[k], Mapa.AIRE)
 	await _pasos(3)
 	j.partida.pasar()
 	await _hasta_fin(m)
-	revisar(not m.ganada and m.motivo == "Rompieron el hormiguero entero", "si rompen el hormiguero, se pierde")
+	revisar(not m.ganada and m.motivo == "Rompieron el hormiguero", "si rompen casi todo el hormiguero (quedan 13 de 55), se pierde")
 	await _hasta_panel(m)
 	revisar(not m.botones.siguiente_mision.visible and m.botones.reintentar.visible, "al perder: reintentar, sin siguiente")
 
@@ -356,6 +361,10 @@ func _objetivos_nuevos() -> void:
 	# Rescatar sin jaula: llegar hasta ella.
 	m = await _empezar("3-1")
 	j = p.juego
+	var arana: Insecto = m.tuyos().filter(func(i: Insecto) -> bool: return i.tipo == Config.Tipo.ARANA)[0]
+	var mira: Vector3 = -j.camara.global_transform.basis.z
+	revisar(m._dialogo.titulo == "Misión 3-1 · Atrapada" and mira.angle_to(arana.pos - j.camara.global_position) < 0.3,
+		"el diálogo dice la misión, y cuando habla la Araña la cámara la mira")
 	m._dialogo.cerrar()
 	await _pasos(1)
 	revisar(j._radar.meta == m.meta, "el radar marca dónde está la meta")

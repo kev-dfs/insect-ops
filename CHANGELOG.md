@@ -23,10 +23,16 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 - Misión 2-2 Tras los cerros: granadas sin límite (con 4 no alcanzaba y quedaba solo pelear cuerpo a cuerpo). El detalle de cada misión muestra cuántos usos tiene cada arma.
 
 ### Arreglado
+- Historia: el nombre de la misión ("Misión 3-1 · Atrapada") sale en los diálogos y queda a la vista arriba, sobre el objetivo.
+- Historia: cuando habla un insecto que está en la partida (por ejemplo, la Araña), la cámara lo muestra; antes se veía al insecto del turno y parecía que hablaba él.
+- Misiones de proteger (1-3 El hormiguero, 4-2 El refugio): ahora es un búnker de 5 × 5 con techo y una puerta hacia tus insectos, donde se puede entrar a esconderse. Ya no lleva la capa amarilla encima (parecía un bloque de mantequilla). Se pierde cuando queda menos de un cuarto en pie.
+- Rescatar (3-1): la abeja queda lejos (unos 14 bloques o más de todos) y tierra adentro, no en la orilla, así que ya no se llega en un turno. Al rescatarla se queda a la vista en vez de desaparecer.
+- Mientras cargas la bazuca o la granada puedes usar Q (por ejemplo, el gran salto del Saltamontes) y soltar el disparo en el aire. Antes la Q no hacía nada mientras cargabas.
+- La Cigarra que narra tiene su retrato: una cigarra café grisáceo con alas transparentes, y su nombre va en beige (no es de ningún equipo).
 - Historia: el radar de abajo a la derecha marca la meta (el poste celeste) con un punto celeste; si está lejos, una flecha en el borde apunta hacia ella.
 - Rescatar o llegar: también vale llegar con un escalón de diferencia (por ejemplo, al lado de la abeja desde un cerrito). Si una explosión le quita el suelo a la meta o a la abeja, bajan con él en vez de quedar flotando.
 - Jardín: un insecto apoyado en el borde de un bloque (por ejemplo, después de un empujón) ya no se ve flotando.
-- Jardín: un insecto metido en una cueva o túnel bajo la loma ya no queda escondido: la loma se abre a su alrededor.
+- Jardín: un insecto metido en una cueva o túnel bajo la loma ya no queda escondido: se ve por una ventana redonda en la loma, dentro de su cueva de tierra (antes se veía un hoyo gris).
 - Jardín: las piedras en una ladera ya no se ven flotando: el bloque de abajo llega hasta la loma. La abeja atrapada y la meta también se apoyan en la loma.
 - Jardín: el mar lejos ya no se ve blanco ni con una franja marcada en la orilla, y no queda una rendija en el borde del mapa.
 - Misiones de llegar a la meta (como 2-1 La cima): ya no se gana solo por quedar al pie del cerro, hay que estar arriba en el anillo. La meta va en un lugar plano de tierra al que se llega caminando (antes podía caer sobre una torre de piedra).

@@ -562,6 +562,21 @@ func _en_partida() -> void:
 	juego.queue_free()
 	await process_frame
 
+	# Cargando la bazuca se puede usar Q (el Saltamontes salta) y soltar en el aire.
+	juego = _plana()
+	var salta: Insecto = juego.partida.actual()
+	salta.tipo = Config.Tipo.SALTAMONTES
+	juego._elegir_arma(Armas.Arma.BAZUCA)
+	juego.accion(["apretar"])
+	_avanzar(juego, 0.3)
+	juego.accion(["habilidad"])
+	revisar(juego.carga >= 0.0 and salta.gran_salto, "cargando la bazuca, Q hace el gran salto y la carga sigue")
+	_avanzar(juego, 0.3)
+	juego.accion(["soltar"])
+	revisar(juego.proyectil != null and not salta.en_suelo, "  y se dispara en el aire")
+	juego.queue_free()
+	await process_frame
+
 	# Caminando con el chorro encendido, y la llama sigue a la mira.
 	juego = _plana()
 	var tira: Insecto = juego.partida.actual()
