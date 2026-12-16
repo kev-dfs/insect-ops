@@ -58,8 +58,12 @@ func puede_atacar() -> bool:
 	return fase == Fase.APUNTAR and actual().vivo
 
 
+## Antes de atacar, o en los segundos para esconderse (para escapar más lejos, taparse o encandilar).
+## La fuerza de hormiga no: solo sirve para el ataque, que ya pasó.
 func puede_habilidad() -> bool:
-	return puede_atacar() and not habilidad_usada and escopetazos == 0
+	if habilidad_usada or escopetazos != 0 or not actual().vivo:
+		return false
+	return fase == Fase.APUNTAR or (fase == Fase.RETIRADA and actual().tipo != Config.Tipo.HORMIGA)
 
 
 ## Usos que le quedan al jugador del turno; -1: sin límite.

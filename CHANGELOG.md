@@ -4,6 +4,9 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Cambiado
+- **Habilidad al esconderse:** la Q también se puede usar en los segundos para esconderse después de atacar (si no la usaste antes): volar, gran salto, vuelo rasante, roer, tela, caparazón o destello para escapar o protegerte. Sigue siendo una por turno. La fuerza de hormiga no, porque solo sirve para el ataque.
+
 ### Arreglado
 - **Tutorial:** las tareas se marcan en el orden que las hagas (antes, si pegabas un bazucazo antes de caminar, no contaba). Mirar el mapa con M ya no marca «Termina tu turno» ni «Prueba 4 insectos»: pasar el turno cuenta solo con Enter. Al terminar, la partida queda en pausa y el reloj no sigue; el aviso del mouse ya no se pone encima del panel final.
 

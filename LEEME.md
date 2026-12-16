@@ -95,7 +95,7 @@ Haz un clic dentro de la ventana para que tome el mouse.
 | Lanzallamas | Un clic: lanza fuego por 3 segundos; mueve el mouse para seguir al blanco y camina para acercarte |
 | Dejar una mina (donde marca el cubo rojo) | Un clic |
 | Ataque aéreo | 5; mueve la marca con el mouse o W A S D. Los círculos rojos son lo que daña cada bomba; las flechitas blancas avanzan hacia donde pasa el abejorro, y el abejorro chico marca por dónde entra. Rueda: gira 15°. Clic derecho: gira 45°. Clic izquierdo: bombardea |
-| Habilidad (una vez por turno, antes de atacar) | Q |
+| Habilidad (una vez por turno: antes de atacar o en los segundos para esconderse) | Q |
 | Ver el mapa completo (rueda para acercar; mouse o W A S D giran la vista) | M |
 | Pasar el turno (o no esperar la retirada) | Enter |
 | Ver las últimas jugadas (sin pausar) | H |
@@ -121,7 +121,7 @@ La vida es con vida base 100; si la cambias, sube o baja en la misma proporción
 | Araña | 100 | Tela de hasta 10 bloques | Apunta a un bloque (más arriba también) y la tela la sube hasta pararse encima; trepa a lo más 4 bloques sobre el que tocó, y si arriba no cabe queda al lado (y puede caer). Sin daño al llegar. Si no apunta a nada, no se gasta. |
 | Luciérnaga | 70 | Destello | Los rivales a 8 bloques que la ven quedan encandilados: su próximo turno dura 10 segundos menos (nunca menos de 5). Se gasta aunque no encandile a nadie. Además, mientras está en juego, marca con un rombo amarillo y un letrero ("TNT" o "MINA") la TNT, también la escondida, y las minas a 10 bloques. Esas marcas las ve solo su dueño, no el rival. |
 
-La habilidad se usa una vez por turno y solo antes de atacar (después del primer escopetazo ya no). Se puede elegir el mismo insecto varias veces. Bajo el número de vida aparecen los efectos que tiene cada uno: envenenado, pegado o encandilado.
+La habilidad se usa una vez por turno: antes de atacar o en los segundos para esconderse después del ataque (sirve para escapar más lejos o protegerse). La fuerza de hormiga solo antes de atacar, porque es para el ataque. Se puede elegir el mismo insecto varias veces. Bajo el número de vida aparecen los efectos que tiene cada uno: envenenado, pegado o encandilado.
 
 ## Armas
 

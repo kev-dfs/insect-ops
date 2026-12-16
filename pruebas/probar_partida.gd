@@ -133,7 +133,7 @@ func _resultado() -> void:
 
 
 func _una_habilidad() -> void:
-	print("Una habilidad por turno, antes de atacar")
+	print("Una habilidad por turno, antes de atacar o al esconderse")
 	var m := _llano()
 	var lista := _equipos()
 	for i: Insecto in lista:
@@ -146,8 +146,15 @@ func _una_habilidad() -> void:
 	revisar(not p.usar_habilidad(m, Vector2.UP, 0.0), "la segunda vez no")
 	_terminar_turno(p)
 	p.atacar()
+	revisar(not p.usar_habilidad(m, Vector2.UP, 0.0), "en pleno disparo no")
 	p.termino_disparo()
-	revisar(not p.usar_habilidad(m, Vector2.UP, 0.0), "después de atacar no")
+	revisar(p.usar_habilidad(m, Vector2.UP, 0.0), "en los segundos para esconderse sí (si no la usó antes)")
+	revisar(not p.usar_habilidad(m, Vector2.UP, 0.0), "  y sigue siendo una por turno")
+	_terminar_turno(p)
+	p.actual().tipo = Config.Tipo.HORMIGA
+	p.atacar()
+	p.termino_disparo()
+	revisar(not p.usar_habilidad(m, Vector2.UP, 0.0), "la fuerza de hormiga no se usa después de atacar (no serviría)")
 
 
 func _vuelo() -> void:
