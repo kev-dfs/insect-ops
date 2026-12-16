@@ -4,6 +4,9 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Agregado
+- **El agua se ve venir:** medidor sobre el mapa chico (nivel, barra hasta la próxima subida y cuánto falta), la tierra que se inundará marcada a rayas celestes en el mapa chico y, cuando sube al terminar este turno, una lámina celeste que late sobre la isla justo donde llegará el agua, más un aviso. En el mapa completo (M) la zona se ve siempre. El agua sube más despacio, sin golpe.
+
 ### Cambiado
 - **Habilidad al esconderse:** la Q también se puede usar en los segundos para esconderse después de atacar (si no la usaste antes): volar, gran salto, vuelo rasante, roer, tela, caparazón o destello para escapar o protegerte. Sigue siendo una por turno. La fuerza de hormiga no, porque solo sirve para el ataque.
 

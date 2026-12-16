@@ -341,6 +341,38 @@ func inundada(x: int, z: int) -> bool:
 	return hay_agua(Vector3(x + 0.5, altura(x, z) + 0.001, z + 0.5))
 
 
+## Las columnas de tierra que quedarían bajo el agua si el mar sube un bloque más (para avisar
+## antes). No cambia nada: simula la subida aparte. Una por columna (x + ANCHO * z), 1: se inunda.
+func por_inundar() -> PackedByteArray:
+	var res := PackedByteArray()
+	res.resize(Config.ANCHO * Config.ANCHO)
+	if nivel_agua >= Config.ALTO - 3:
+		return res
+	var n := nivel_agua + 1
+	var nuevas := {}
+	var cola: Array[Vector3i] = []
+	for x in Config.ANCHO:
+		for z in Config.ANCHO:
+			var p := Vector3i(x, n, z)
+			if not solido(p) and (_es_borde(x, z) or _mojada(p + Vector3i.DOWN)) and mojado[_indice(p)] == 0:
+				nuevas[p] = true
+				cola.append(p)
+	var k := 0
+	while k < cola.size():
+		var c := cola[k]
+		k += 1
+		for d: Vector3i in _VECINOS:
+			var v := c + d
+			if v.y <= n and dentro(v) and not nuevas.has(v) and mojado[_indice(v)] == 0 and bloques[_indice(v)] == AIRE:
+				nuevas[v] = true
+				cola.append(v)
+	for p: Vector3i in nuevas:
+		var h := altura(p.x, p.z)
+		if h > 0 and p.y == h:
+			res[p.x + Config.ANCHO * p.z] = 1
+	return res
+
+
 ## Sube el mar un bloque. Devuelve false si ya no puede subir más.
 func subir_agua() -> bool:
 	if nivel_agua >= Config.ALTO - 3:

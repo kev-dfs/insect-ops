@@ -16,6 +16,7 @@ func _init() -> void:
 	_rayo()
 	_dibujo()
 	_tamanos()
+	_por_inundar()
 	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
 	quit(1 if fallas > 0 else 0)
 
@@ -24,6 +25,32 @@ func revisar(condicion: bool, que: String) -> void:
 	print(("  ok    " if condicion else "  FALLA ") + que)
 	if not condicion:
 		fallas += 1
+
+
+# El aviso del agua dice justo lo que se va a inundar: ni más ni menos.
+func _por_inundar() -> void:
+	print("Lo que se inunda al subir el agua")
+	var iguales := true
+	var hubo := 0
+	for semilla in [3, 8, 21, 40]:
+		var m := Mapa.new()
+		m.generar(semilla)
+		for vez in 3:
+			var aviso := m.por_inundar()
+			var secas := PackedByteArray()
+			secas.resize(Config.ANCHO * Config.ANCHO)
+			for x in Config.ANCHO:
+				for z in Config.ANCHO:
+					secas[x + Config.ANCHO * z] = 1 if m.altura(x, z) > 0 and not m.inundada(x, z) else 0
+			m.subir_agua()
+			for x in Config.ANCHO:
+				for z in Config.ANCHO:
+					var k := x + Config.ANCHO * z
+					var se_inundo := secas[k] == 1 and m.inundada(x, z)
+					if se_inundo != (aviso[k] == 1):
+						iguales = false
+					hubo += aviso[k]
+	revisar(iguales and hubo > 0, "lo marcado es justo lo que queda bajo el agua (%d columnas en 12 subidas)" % hubo)
 
 
 func _bloque_de(t: int) -> Mapa:

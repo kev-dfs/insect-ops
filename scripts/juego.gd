@@ -18,6 +18,8 @@ const Partida = preload("res://scripts/partida.gd")
 const Conquista = preload("res://scripts/conquista.gd")
 const AvisosNuevos = preload("res://scripts/avisos_nuevos.gd")
 const Radar = preload("res://scripts/radar.gd")
+const ZonaAgua = preload("res://scripts/zona_agua.gd")
+const MedidorAgua = preload("res://scripts/medidor_agua.gd")
 const Recorrido = preload("res://scripts/recorrido.gd")
 const Bot = preload("res://scripts/bot.gd")
 const Sonidos = preload("res://scripts/sonidos.gd")
@@ -140,6 +142,9 @@ const ULTIMOS_SEGUNDOS := 5
 var _ultimo_tic := -1
 var _final := Label.new()
 var _radar: Radar
+var zona_agua: ZonaAgua          # lo que se inunda en la próxima subida (lámina que late)
+var medidor_agua := MedidorAgua.new()   # sobre el radar: nivel, barra y cuánto falta
+var _avisado_subida := -1      # nivel del mar del que ya se avisó «sube al terminar este turno»
 var _marcador := Marcador.new()
 var reloj_partida := 0.0             # segundos jugados
 var _turnos := 0                     # turnos jugados (para la bitácora)
@@ -219,6 +224,8 @@ func _ready() -> void:
 	else:
 		add_child(MapaVista.new(mapa))
 	add_child(AguaVista.new(mapa))
+	zona_agua = ZonaAgua.new(mapa)
+	add_child(zona_agua)
 	add_child(efectos)
 	efectos.estallo.connect(_al_estallar)
 	add_child(camara)
@@ -461,6 +468,48 @@ func _texto_agua() -> String:
 	var falta := _agua_proxima - reloj_partida
 	var antes := "El agua sube" if mapa.nivel_agua == 0 else "Agua nivel %d · sube" % mapa.nivel_agua
 	return "%s al terminar el turno" % antes if falta <= 0.0 else "%s en %s" % [antes, _minutos(ceili(falta))]
+
+
+## Cuánto le queda al turno que se juega (en el disparo, se cuentan los segundos para esconderse).
+func _queda_turno() -> float:
+	match partida.fase:
+		Partida.Fase.APUNTAR:
+			return partida.tiempo + Config.RETIRADA_SEGUNDOS
+		Partida.Fase.DISPARO:
+			return Config.RETIRADA_SEGUNDOS
+		Partida.Fase.RETIRADA:
+			return partida.retirada
+	return 0.0
+
+
+## El medidor del agua, la zona por inundar en el radar y la lámina sobre la isla. Con tiempo:
+## la zona se ve tenue en el radar siempre, y late (también en la isla) cuando sube al terminar este turno.
+func _mostrar_agua(fin: bool) -> void:
+	var hay := Config.AGUA_DESDE > 0.0 and Config.SUBITA_DESDE <= 0.0 and not fin
+	medidor_agua.visible = hay and _radar.visible
+	medidor_agua.modulate.a = _radar.modulate.a
+	if not hay:
+		zona_agua.fuerza = 0.0
+		_radar.peligro = 0.0
+		return
+	zona_agua.revisar()
+	var falta := _agua_proxima - reloj_partida
+	var pronto := falta <= _queda_turno() and mapa.nivel_agua < Config.ALTO - 3
+	var periodo := Config.AGUA_DESDE if mapa.nivel_agua == 0 else Config.AGUA_CADA
+	var texto := "sube al terminar el turno" if pronto else "sube en %s" % _minutos(ceili(falta))
+	medidor_agua.mostrar(mapa.nivel_agua, 1.0 - falta / periodo, texto, pronto, zona_agua.cuantas())
+	_radar.zona = zona_agua.zona
+	_radar.version_zona = zona_agua.version_zona
+	_radar.peligro = 1.0 if pronto else clampf(1.0 - falta / 60.0, 0.1, 0.6)   # tenue siempre; más fuerte al acercarse
+	var fuerza := 1.0 if pronto else (0.5 if falta < 30.0 else 0.0)
+	if viendo_mapa:
+		fuerza = maxf(fuerza, 0.6)   # en el mapa completo se ve siempre, como la zona en un battle royale
+	zona_agua.fuerza = fuerza
+	if pronto and _avisado_subida != mapa.nivel_agua and partida.fase == Partida.Fase.APUNTAR:
+		_avisado_subida = mapa.nivel_agua
+		if zona_agua.cuantas() > 0:
+			Sonidos.tocar("turno")
+			_avisar("¡El agua sube al terminar este turno! Sal de lo celeste")
 
 
 static func _minutos(segundos: int) -> String:
@@ -2553,6 +2602,17 @@ func _crear_pantalla() -> void:
 	capa.add_child(_marcador)
 	_radar.size = _radar.custom_minimum_size
 	_radar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_KEEP_SIZE, 16)
+	capa.add_child(medidor_agua)
+	# Justo encima del radar, del mismo ancho (si el texto es más alto, crece hacia arriba).
+	medidor_agua.anchor_left = 1.0
+	medidor_agua.anchor_right = 1.0
+	medidor_agua.anchor_top = 1.0
+	medidor_agua.anchor_bottom = 1.0
+	medidor_agua.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	medidor_agua.offset_right = -16.0
+	medidor_agua.offset_left = -16.0 - Radar.LADO
+	medidor_agua.offset_bottom = -16.0 - Radar.LADO - 6.0
+	medidor_agua.offset_top = medidor_agua.offset_bottom - 50.0
 	_barra.show_percentage = false
 	_barra.max_value = 1.0
 	_barra.step = 0.0
@@ -2818,6 +2878,7 @@ func _refrescar_pantalla(delta: float) -> void:
 	_marcador.refrescar()
 	_radar.activo = activo
 	_radar.giro = giro_mapa if viendo_mapa else giro
+	_mostrar_agua(fin)
 	_radar.refrescar()
 	_ordenar_recuadros(delta, fin)
 	_ver_solo_isla(solo_isla)

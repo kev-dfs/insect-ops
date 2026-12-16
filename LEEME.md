@@ -56,6 +56,12 @@ Suena música hecha por el juego: una en el menú y en la partida una según la 
 
 Para que las partidas no se alarguen, desde el segundo 600 (minuto 10) el mar sube un bloque cada 60 segundos, siempre al cambiar de turno (nunca a mitad del tuyo) y como mucho un bloque por cambio: si el turno dura más que "cada cuánto", sube un bloque por turno y la cuenta vuelve a partir desde que subió. Ambos tiempos se cambian en "Mapa y agua": desde cuándo (30 segundos a 15 minutos) y cada cuánto (10 a 90 segundos). El agua entra solo por donde hay camino: un valle rodeado de cerros sigue seco hasta que el mar pasa su borde más bajo, o hasta que alguien le abre un hueco.
 
+**Se ve venir**, como la zona de un battle royale:
+- Encima del mapa chico hay un **medidor del agua**: en qué nivel va, una barra que se llena hasta la próxima subida y cuánto falta («sube en 0:42»).
+- En el mapa chico, la tierra que se va a inundar en la próxima subida sale **a rayas celestes**, tenue siempre y más fuerte cuando se acerca.
+- Cuando el agua va a subir al terminar el turno que se juega, la barra se pone naranja y late, sale el aviso «¡El agua sube al terminar este turno! Sal de lo celeste» y sobre la isla aparece una **lámina celeste que late** justo donde va a llegar el agua (desde 30 segundos antes ya se ve suave). En el mapa completo (M) esa lámina se ve siempre.
+- El agua sube despacio (un bloque en unos 2,5 segundos), no de golpe.
+
 En "Mapa y agua" se elige **cómo termina la partida**, una sola de tres:
 
 - **Sube el agua** (por defecto): lo de arriba, un final lento que va apretando.

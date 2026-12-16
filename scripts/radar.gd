@@ -21,6 +21,12 @@ var _imagen: ImageTexture
 var _version := -1
 var _generacion := -1
 var _mapa_pintado: Image
+var zona := PackedByteArray()   # lo que se inunda al subir el mar (lo pone juego.gd)
+var version_zona := -1
+var peligro := 0.0              # 0..1: qué tan pronto sube (la zona late más fuerte)
+var _zona_imagen: ImageTexture
+var _zona_pintada := -1
+var _reloj := 0.0
 
 
 func _init(m: Mapa) -> void:
@@ -72,7 +78,24 @@ func refrescar() -> void:
 				_pintar(c.x, c.y)
 			_imagen.update(_mapa_pintado)
 		mapa.columnas_cambiadas.clear()
+	if _zona_pintada != version_zona:
+		_zona_pintada = version_zona
+		_pintar_zona()
+	_reloj += get_process_delta_time()
 	queue_redraw()
+
+
+# La zona por inundar, a rayas celestes (se distinguen aunque no se vean bien los colores).
+func _pintar_zona() -> void:
+	if zona.size() != Config.ANCHO * Config.ANCHO or zona.count(1) == 0:
+		_zona_imagen = null
+		return
+	var img := Image.create(Config.ANCHO, Config.ANCHO, false, Image.FORMAT_RGBA8)
+	for x in Config.ANCHO:
+		for z in Config.ANCHO:
+			if zona[x + Config.ANCHO * z] == 1:
+				img.set_pixel(x, z, Color(0.55, 0.9, 1.0) if (x + z) % 3 != 0 else Color(0.2, 0.5, 0.95))
+	_zona_imagen = ImageTexture.create_from_image(img)
 
 
 func _pintar(x: int, z: int) -> void:
@@ -134,6 +157,9 @@ func _draw() -> void:
 	var mio := Vector2(yo.pos.x, yo.pos.z)
 	draw_set_transform(centro + punto(-mio, giro), giro, Vector2.ONE * ESCALA)
 	draw_texture(_imagen, Vector2.ZERO)
+	if _zona_imagen != null and peligro > 0.0:
+		var alfa := lerpf(0.35, 0.55 + 0.4 * sin(_reloj * 6.0), clampf(peligro, 0.0, 1.0))
+		draw_texture(_zona_imagen, Vector2.ZERO, Color(1, 1, 1, alfa))
 	draw_set_transform(Vector2.ZERO)
 	if meta != Vector3.INF:
 		_dibujar_meta(centro + punto(Vector2(meta.x, meta.z) - mio, giro), centro)

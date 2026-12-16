@@ -86,7 +86,7 @@ func _process(delta: float) -> void:
 		_generacion = mapa.generaciones
 		_version = mapa.version_agua
 		rehacer()
-	position.y = move_toward(position.y, 0.0, delta * 0.7)
+	position.y = move_toward(position.y, 0.0, delta * 0.4)   # un bloque en unos 2,5 s: se ve venir
 
 
 # Se rehace entera cada vez que se abre un hueco al nivel del mar, así que tiene
