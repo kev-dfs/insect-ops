@@ -11,6 +11,7 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 - **Trofeos al día:** «Fuegos artificiales» ahora se gana al dejar fuera a un rival con una TNT escondida (ya no se puede dejar TNT, así que 3 en cadena casi nunca pasaba); «Caparazón de acero» mide el golpe entero, antes de que el caparazón lo rebaje a la mitad; «Lluvia de fierro» pasa a llamarse «Lluvia de abejas», por el abejorro.
 
 ### Arreglado
+- **Reglas de la partida, «Mapa y agua»:** al cambiar «Cómo termina» la página ya no cambia de tamaño ni se mueve; solo aparecen o se van las filas del agua o de la muerte súbita.
 - Apretar Esc durante la presentación de la partida la salta y abre la pausa de una vez (antes solo la saltaba y había que apretar otra vez).
 
 ## [0.15.0] - 2026-12-16

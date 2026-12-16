@@ -262,6 +262,9 @@ func _recorrer_menu(carpeta: String) -> void:
 	await _foto(carpeta, "2_reglas")
 	await _pulsar(["pestana_mapa"])
 	await _foto(carpeta, "2_mapa", 0.4)
+	for n in 3:   # "Cómo termina": agua, muerte súbita y nada; la página no debe cambiar de tamaño
+		await _pulsar(["final_mas"])
+		await _foto(carpeta, "2_final_%d" % n, 0.3)
 	for n in Menu.Mapa.Estilo.AL_AZAR + 1:   # el fondo de cada tipo; termina donde partió
 		await _foto(carpeta, "mapa_%d" % n, 1.2)
 		await _pulsar(["mapa_mas"])

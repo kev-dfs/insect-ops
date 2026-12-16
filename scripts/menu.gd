@@ -562,9 +562,12 @@ func _reglas() -> void:
 		previa.add_child(_previa_mapa)
 		previa.add_child(_texto("Así se ve desde arriba", 13, GRIS))
 		_pintar_previa()
+	# Tamaño fijo, pensado para el caso con más filas (el agua): al cambiar "Cómo termina" solo
+	# cambian las filas de abajo y nada se mueve ni se agranda.
 	var mapa_y_agua := VBoxContainer.new()
 	mapa_y_agua.add_theme_constant_override("separation", 10)
-	mapa_y_agua.alignment = BoxContainer.ALIGNMENT_CENTER
+	mapa_y_agua.alignment = BoxContainer.ALIGNMENT_BEGIN
+	mapa_y_agua.custom_minimum_size = Vector2(620, 300)
 	pagina_mapa.add_child(mapa_y_agua)
 	var terreno := _tabla()
 	terreno.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -577,6 +580,9 @@ func _reglas() -> void:
 		_fila_lista(terreno, "agua", "Muerte súbita a los" if partida.final == "subita" else "")
 	if partida.final == "agua":
 		_fila_lista(terreno, "cada")
+	terreno.custom_minimum_size.y = 4 * 34 + 3 * 10   # siempre el alto de 4 filas
+	for k in range(0, terreno.get_child_count(), terreno.columns):
+		terreno.get_child(k).custom_minimum_size.x = 210   # los rótulos, siempre del mismo ancho
 	_rotulo_final = _texto(AYUDA_FINAL[FINALES.find(partida.final)], 14, GRIS)
 	mapa_y_agua.add_child(_rotulo_final)
 	if red == null:
