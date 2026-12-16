@@ -4,6 +4,14 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Cambiado
+- **Logo en el menú:** la cara del insecto (la de la bandera) junto al nombre, y los íconos de Historia, Nueva partida, En línea y Tutorial más grandes.
+- **Efectos del jardín sin cubos:** la llama del lanzallamas, la tierra que salta, el polvo y el humo son bolitas suaves en el estilo jardín (en el de cubos siguen siendo cubos).
+- **Pétalos del final:** más chicos y planos, y caen alrededor de la bandera en vez de volar por todo el cielo.
+
+### Arreglado
+- Apretar Esc durante la presentación de la partida la salta y abre la pausa de una vez (antes solo la saltaba y había que apretar otra vez).
+
 ## [0.15.0] - 2026-12-16
 
 ### Agregado

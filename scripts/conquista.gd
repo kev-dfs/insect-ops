@@ -167,9 +167,9 @@ func _jardin() -> void:
 	_papelitos.lifetime = 4.5
 	_papelitos.explosiveness = 0.85
 	_papelitos.direction = Vector3.UP
-	_papelitos.spread = 75.0
-	_papelitos.initial_velocity_min = 2.5
-	_papelitos.initial_velocity_max = 5.0
+	_papelitos.spread = 60.0
+	_papelitos.initial_velocity_min = 1.2   # no muy alto: que caigan cerca de la bandera, no por todo el cielo
+	_papelitos.initial_velocity_max = 2.6
 	_papelitos.gravity = Vector3(0, -1.6, 0)   # los pétalos caen despacio, planeando
 	_papelitos.angular_velocity_min = -180.0
 	_papelitos.angular_velocity_max = 180.0
@@ -177,8 +177,8 @@ func _jardin() -> void:
 	_papelitos.damping_max = 2.8
 	_papelitos.particle_flag_rotate_y = true
 	var petalo := SphereMesh.new()
-	petalo.radius = 0.08
-	petalo.height = 0.035
+	petalo.radius = 0.06
+	petalo.height = 0.016
 	petalo.radial_segments = 8
 	petalo.rings = 4
 	var tinta := StandardMaterial3D.new()

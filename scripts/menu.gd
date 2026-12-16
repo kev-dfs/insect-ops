@@ -237,6 +237,16 @@ func _actualizar_fondo(delta: float) -> void:
 ## y abajo la versión con Ajustes y Salir como íconos.
 func _inicio() -> void:
 	var columna := _nueva_pantalla("INSECT OPS", Estilo.AMARILLO, 64)
+	# El logo: la cara del insecto (la de la bandera) junto al nombre.
+	var nombre: Control = columna.get_child(0)
+	columna.remove_child(nombre)
+	var logo := HBoxContainer.new()
+	logo.alignment = BoxContainer.ALIGNMENT_CENTER
+	logo.add_theme_constant_override("separation", 14)
+	logo.add_child(Iconos.poner(TextureRect.new(), "antena", 76))
+	logo.add_child(nombre)
+	columna.add_child(logo)
+	columna.move_child(logo, 0)
 	var frase := Estilo.encabezado("Insectos en guerra por la isla", 15, Estilo.GRIS)
 	frase.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	columna.add_child(frase)
@@ -280,11 +290,13 @@ func _inicio() -> void:
 # Una forma de jugar: ícono arriba y nombre abajo; todas van del mismo ancho.
 func _baldosa(nombre: String, texto: String, icono: String, accion: Callable) -> Button:
 	var b := _boton(nombre, texto, accion, 19)
-	b.icon = Iconos.grande(icono, 36)
+	b.icon = Iconos.grande(icono, 96)   # al doble y se achica: borde limpio
+	b.add_theme_constant_override("icon_max_width", 48)
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	b.add_theme_constant_override("h_separation", 6)
-	b.custom_minimum_size = Vector2(0, 100)
+	b.custom_minimum_size = Vector2(0, 112)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return b
 

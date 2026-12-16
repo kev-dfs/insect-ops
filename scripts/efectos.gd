@@ -1,5 +1,8 @@
 extends Node3D
-## Pedacitos que saltan y destello de explosión (solo decoración).
+## Pedacitos que saltan y destello de explosión (solo decoración). En el jardín son bolitas
+## (tierra, polvo, humo y llama), no cubos: el mismo estilo suave que el terreno.
+
+const Ajustes = preload("res://scripts/ajustes.gd")
 
 ## Cada destello avisa dónde y de qué tamaño, para que la cámara tiemble (juego.gd).
 signal estallo(donde: Vector3, radio: float)
@@ -7,12 +10,20 @@ signal estallo(donde: Vector3, radio: float)
 var _piezas := []  # [nodo, velocidad, vida, peso] y, si es llama, [..., vida inicial]
 var _llamas_vivas := 0
 const COLORES_LLAMA := [Color(1.0, 0.92, 0.35), Color(1.0, 0.6, 0.12), Color(0.92, 0.25, 0.06), Color(0.35, 0.3, 0.3)]
-var _cubo := BoxMesh.new()
+var _cubo: Mesh = BoxMesh.new()   # la forma de cada pedacito (una bolita en el jardín)
 var _materiales := {}
 
 
 func _init() -> void:
-	_cubo.size = Vector3.ONE * 0.22
+	if Ajustes.jardin():
+		var bolita := SphereMesh.new()
+		bolita.radius = 0.12
+		bolita.height = 0.24
+		bolita.radial_segments = 8
+		bolita.rings = 4
+		_cubo = bolita
+	else:
+		(_cubo as BoxMesh).size = Vector3.ONE * 0.22
 
 
 func escombros(donde: Vector3, color: Color, cuantos: int = 1) -> void:

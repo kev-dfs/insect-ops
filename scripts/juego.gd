@@ -1242,6 +1242,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 		if red == null:
 			saltar_presentacion()
 			get_viewport().set_input_as_handled()
+			# Esc es para pausar: salta la presentación y abre la pausa de una vez.
+			if evento is InputEventKey and evento.physical_keycode == KEY_ESCAPE:
+				_pausar(true)
 		return
 	if evento is InputEventKey and evento.physical_keycode == KEY_F2 and not evento.echo:
 		solo_isla = evento.pressed
