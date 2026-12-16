@@ -100,6 +100,9 @@ const METRALLETA_ALCANCE := 15.0     # bloques
 # En el orden de Armas.Arma: bazuca, metralleta, TNT, granada, escopeta, mina, lanzallamas, aéreo,
 # espina, ramazo.
 static var ARMAS_ACTIVAS := [true, true, true, true, true, true, true, true, true, true, true, true, true]
+# Armas que ya no se eligen (se pisaban con otras): Dejar TNT (2), Escopeta (4) y Espina (8). Siguen
+# en el código para no mover los números de las demás; la TNT sigue escondida en el mapa.
+const RETIRADAS := [2, 4, 8]
 const USOS_NORMALES := [-1, -1, 3, 4, 4, 2, 2, 1, 3, -1, 2, 2, 2]   # por jugador y por partida; -1: sin límite
 static var ARMAS_USOS: Array = USOS_NORMALES.duplicate()   # los de esta partida (se eligen en "La partida")
 
@@ -250,7 +253,7 @@ static func balas_de(dano: int) -> int:
 
 ## ¿Se puede usar esa arma en esta partida?
 static func activa(arma: int) -> bool:
-	return arma < ARMAS_ACTIVAS.size() and ARMAS_ACTIVAS[arma]
+	return arma < ARMAS_ACTIVAS.size() and ARMAS_ACTIVAS[arma] and not arma in RETIRADAS
 
 
 static func vida_de(tipo: int) -> int:

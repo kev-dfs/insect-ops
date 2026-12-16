@@ -462,7 +462,7 @@ func _reglas() -> void:
 	_volver = _jugadores
 	_paginas.clear()
 
-	var activas := range(partida.armas.size()).filter(func(k: int) -> bool: return partida.armas[k]).size()
+	var activas := range(partida.armas.size()).filter(func(k: int) -> bool: return partida.armas[k] and not k in Config.RETIRADAS).size()
 	if not partida.get("usos") is Array or partida.usos.size() > Config.USOS_NORMALES.size():
 		partida.usos = Config.USOS_NORMALES.duplicate()   # lo guardado que no sirve
 	while partida.usos.size() < Config.USOS_NORMALES.size():
@@ -478,7 +478,7 @@ func _reglas() -> void:
 	pestanas.alignment = BoxContainer.ALIGNMENT_CENTER
 	pestanas.add_theme_constant_override("separation", 0)
 	columna.add_child(pestanas)
-	for p in [["armas", "Armas · %d de %d" % [activas, partida.armas.size()]],
+	for p in [["armas", "Armas · %d de %d" % [activas, partida.armas.size() - Config.RETIRADAS.size()]],
 			["reglas", "Reglas · %d insectos, vida %d" % [partida.insectos, partida.vida]],
 			["mapa", "Mapa y agua · %s" % Config.NOMBRES_MAPA[partida.mapa] if red == null else "Agua y final"]]:
 		var b := Button.new()
@@ -500,13 +500,14 @@ func _reglas() -> void:
 	var armas := VBoxContainer.new()
 	armas.add_theme_constant_override("separation", 8)
 	var fichas := GridContainer.new()
-	fichas.columns = 5   # 13 armas en 3 filas: así caben los botones de abajo
+	fichas.columns = 5   # 10 armas en 2 filas
 	fichas.add_theme_constant_override("h_separation", 8)
 	fichas.add_theme_constant_override("v_separation", 8)
 	fichas.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	armas.add_child(fichas)
 	for k in Armas.NOMBRES.size():
-		fichas.add_child(_ficha_arma(k))
+		if not k in Config.RETIRADAS:
+			fichas.add_child(_ficha_arma(k))
 	var pie_armas := HBoxContainer.new()
 	pie_armas.alignment = BoxContainer.ALIGNMENT_CENTER
 	pie_armas.add_theme_constant_override("separation", 14)
@@ -613,12 +614,12 @@ func _ficha_arma(k: int) -> Button:
 	var b := Button.new()
 	var activa: bool = partida.armas[k]
 	b.text = "%s\n%s" % [Armas.NOMBRES[k], ("activa · %s" % texto_usos(partida.usos[k])) if activa else "apagada"]
-	b.icon = Iconos.textura(Iconos.DE_ARMA[k])
+	b.icon = Iconos.grande(Iconos.DE_ARMA[k], 56)
 	b.expand_icon = true
 	b.add_theme_constant_override("icon_max_width", 28)
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	b.custom_minimum_size = Vector2(160, 70)
 	b.add_theme_font_size_override("font_size", 15)
 	b.focus_mode = Control.FOCUS_NONE
@@ -830,7 +831,8 @@ func abrir_usos() -> void:
 	grilla.add_theme_constant_override("v_separation", 6)
 	columna.add_child(grilla)
 	for k in Armas.NOMBRES.size():
-		grilla.add_child(_fila_usos(k))
+		if not k in Config.RETIRADAS:
+			grilla.add_child(_fila_usos(k))
 	var fila := HBoxContainer.new()
 	fila.alignment = BoxContainer.ALIGNMENT_CENTER
 	fila.add_theme_constant_override("separation", 10)
@@ -846,10 +848,10 @@ func _fila_usos(k: int) -> HBoxContainer:
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 6)
 	var icono := TextureRect.new()
-	icono.texture = Iconos.textura(Iconos.DE_ARMA[k])
+	icono.texture = Iconos.grande(Iconos.DE_ARMA[k], 52)
 	icono.custom_minimum_size = Vector2(26, 26)
 	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icono.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icono.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	fila.add_child(icono)
 	var nombre := _texto(Armas.NOMBRES[k], 16, Color.WHITE if partida.armas[k] else GRIS)
 	nombre.custom_minimum_size.x = 170   # el nombre más largo cabe: los − y + quedan en columna
@@ -891,14 +893,14 @@ func _marcar_arma(k: int) -> void:
 	if hay_arma(quedan):
 		partida.armas[k] = quedan[k]
 	else:
-		_aviso_armas = "Deja al menos un arma (además de la TNT)"
+		_aviso_armas = "Deja al menos un arma"
 	_reglas()
 
 
-## ¿Queda al menos un arma que sirva sola? Dejar TNT no cuenta: necesita otra que la haga explotar.
+## ¿Queda al menos un arma encendida? Las retiradas (Config.RETIRADAS) no cuentan.
 static func hay_arma(armas: Array) -> bool:
 	for k in armas.size():
-		if armas[k] and k != Armas.Arma.TNT:
+		if armas[k] and not k in Config.RETIRADAS:
 			return true
 	return false
 

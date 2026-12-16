@@ -78,9 +78,9 @@ func poner(i: Insecto, cara: String, texto: String, dura := DURA) -> void:
 		s.texture = Iconos.textura(cara)
 		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		s.fixed_size = true
-		s.pixel_size = 0.0075
+		s.pixel_size = 0.0075 * 12.0 / Iconos.LADO   # el mismo tamaño que tenía el ícono de 12 píxeles
 		s.no_depth_test = true
-		s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		s.render_priority = 5
 		nodo = s
 		caras_puestas.append(cara)

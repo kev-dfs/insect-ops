@@ -236,7 +236,7 @@ func _pantalla_quieta() -> void:
 	j.insectos[1].herir(10)
 	j._refrescar_pantalla(0.016)
 	revisar(j._marcador.dibujos == marcador_antes + 1, "un insecto pierde vida: el marcador se dibuja de nuevo")
-	j._elegir_arma(2)
+	j._elegir_arma(3)
 	j._refrescar_pantalla(0.016)
 	revisar(j.selector.rearmados == armas_antes + 1, "cambias de arma: la barra se rearma")
 	j.queue_free()

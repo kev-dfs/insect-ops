@@ -464,24 +464,27 @@ func _selector() -> void:
 	var antes := juego.partida.tiempo
 	_avanzar(juego, 1.0)
 	revisar(juego.partida.tiempo < antes - 0.9, "el tiempo del turno sigue corriendo")
-	juego.selector._elegir(Armas.Arma.ESCOPETA)
-	revisar(juego.arma == Armas.Arma.ESCOPETA and not juego.selector.abierto(), "clic en la escopeta: elegida y se cierra")
+	juego.selector._elegir(Armas.Arma.METRALLETA)
+	revisar(juego.arma == Armas.Arma.METRALLETA and not juego.selector.abierto(), "clic en la metralleta: elegida y se cierra")
 	_tecla(juego, KEY_TAB)
 	_tecla(juego, KEY_2)
 	revisar(juego.arma == Armas.Arma.GRANADA and not juego.selector.abierto(), "con el selector abierto, la tecla 2 elige la granada y cierra")
 	_tecla(juego, KEY_1)
 	revisar(juego.arma == Armas.Arma.BAZUCA, "la tecla 1: bazuca, la primera de los disparos")
 	_tecla(juego, KEY_1)
-	_tecla(juego, KEY_1)
-	revisar(juego.arma == Armas.Arma.METRALLETA, "1 otra vez baja: escopeta y después metralleta")
+	revisar(juego.arma == Armas.Arma.METRALLETA, "1 otra vez baja a la metralleta")
+	for retirada: int in Config.RETIRADAS:
+		juego._elegir_arma(retirada)
+		revisar(juego.arma != retirada and not juego._disponible(retirada),
+			"%s ya no se puede elegir" % Armas.NOMBRES[retirada])
 	_tecla(juego, KEY_4)
 	revisar(juego.arma == Armas.Arma.CUERPO, "la tecla 4: el ataque sin arma, el primero de los de cerca")
 	_tecla(juego, KEY_5)
 	_tecla(juego, KEY_5)
 	revisar(juego.arma == Armas.Arma.AEREO, "la 5 tiene solo el ataque aéreo: apretarla otra vez lo deja")
-	revisar(SelectorArmas.del_grupo(0, Armas.Arma.ESPINA, [true, true, true, true, false, true, true, true, true, true, true, true, true, true]) == Armas.Arma.BAZUCA
-		and SelectorArmas.del_grupo(0, Armas.Arma.BAZUCA, [true, true, true, true, false, true, true, true, true, true, true, true, true, true]) == Armas.Arma.METRALLETA,
-		"después de la última vuelve arriba, y se salta las que no quedan (sin escopeta: bazuca → metralleta)")
+	revisar(SelectorArmas.del_grupo(0, Armas.Arma.METRALLETA, [true, true, true, true, false, true, true, true, true, true, true, true, true, true]) == Armas.Arma.BAZUCA
+		and SelectorArmas.del_grupo(2, Armas.Arma.MINA, [true, true, true, true, true, true, true, true, true, true, true, true, false, true]) == Armas.Arma.MINA,
+		"después de la última vuelve arriba, y se salta las que no quedan (sin hormiga kamikaze: se queda en la mina)")
 	_tecla(juego, KEY_TAB)
 	juego.selector._desde -= 1.0          # como si se hubiera mantenido Tab un segundo
 	juego.selector._bajo_mouse = Armas.Arma.GRANADA
@@ -548,20 +551,6 @@ func _en_partida() -> void:
 	revisar(juego.aereo.is_empty() and rival.vida < 100 and "pidió un ataque aéreo" in _historial(juego),
 		"  caen, hieren (vida %d) y queda en el historial" % rival.vida)
 	revisar(yo.vida == yo.vida and juego.partida.fase != Partida.Fase.DISPARO, "  y el turno sigue")
-	juego.queue_free()
-	await process_frame
-
-	juego = _plana()
-	juego._elegir_arma(Armas.Arma.ESCOPETA)
-	juego._apretar_disparo()
-	revisar(juego.partida.fase == Partida.Fase.APUNTAR and juego.partida.escopetazos == 1,
-		"escopeta: tras el primer tiro queda otro")
-	juego._elegir_arma(Armas.Arma.BAZUCA)
-	revisar(juego.arma == Armas.Arma.ESCOPETA and not juego.partida.puede_habilidad(),
-		"  sin poder cambiar de arma ni usar la habilidad")
-	juego._apretar_disparo()
-	revisar(juego.partida.fase == Partida.Fase.RETIRADA and juego.partida.quedan(Armas.Arma.ESCOPETA) == 3,
-		"  el segundo cierra el ataque y gasta un solo uso")
 	juego.queue_free()
 	await process_frame
 

@@ -201,6 +201,7 @@ static func crear_todos() -> Dictionary:
 		"avion": _zumbido(azar, 3.6, 0.42, 128.0, 112.0, 0.4),   # el abejorro que pasa
 		"silbido": _crear(azar, 1.40, 0.35, 1500.0, 420.0, 0.02, 0.5),
 		"abejita": _zumbido(azar, 0.9, 0.22, 330.0, 250.0, 0.1),   # cada abeja kamikaze que baja
+		"chapoteo": _crear(azar, 0.32, 0.16, 420.0, 150.0, 0.85, 0.3),   # un pez que salta en el mar
 		"salto": _crear(azar, 0.16, 0.30, 260.0, 620.0, 0.0, 1.0),
 		"agua": _crear(azar, 0.55, 0.55, 500.0, 160.0, 0.92, 0.35),
 		"dano": _crear(azar, 0.20, 0.35, 340.0, 120.0, 0.15, 0.5, true),

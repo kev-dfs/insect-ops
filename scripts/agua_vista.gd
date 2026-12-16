@@ -4,8 +4,11 @@ extends Node3D
 const Config = preload("res://scripts/config.gd")
 const Mapa = preload("res://scripts/mapa.gd")
 const Ajustes = preload("res://scripts/ajustes.gd")
+const VidaMar = preload("res://scripts/vida_mar.gd")
 
 const _LEJOS := 600.0
+
+var vida: VidaMar   # en el jardín: peces, hojas, zapateros… que aparecen de vez en cuando
 
 const SOMBREADO := """
 shader_type spatial;
@@ -67,6 +70,8 @@ func _init(m: Mapa) -> void:
 		_material.set_shader_parameter("opaco", 1.0)
 		_material.set_shader_parameter("espuma", Color(0.88, 0.90, 0.88))
 		_material.set_shader_parameter("calma", 1.0)
+		vida = VidaMar.new(mapa)
+		add_child(vida)
 	add_child(_malla)
 
 

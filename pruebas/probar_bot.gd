@@ -567,27 +567,13 @@ func _sin_armas() -> void:
 
 
 func _armas_nuevas() -> void:
-	print("Espina y Ramazo")
+	print("Ramazo (la espina ya no se elige)")
 	var antes: Array = Config.ARMAS_ACTIVAS
-	# Solo la espina: rival lejos (25 bloques) pero a la vista.
+	# Aunque esté encendida, la espina ya no se usa (Config.RETIRADAS).
 	Config.ARMAS_ACTIVAS = [false, false, false, false, false, false, false, false, true, false, false, false, false]
 	var m := _llano()
-	var aciertos := 0
-	for semilla in 10:
-		var b := _bot(1, semilla)
-		var yo := _en(3.5, 15.5, 1)
-		var rival := _en(28.5, 15.5, 0)
-		var orden := _turno_final(b, yo, m, [rival, yo])
-		if orden.fin == "espina":
-			var origen := yo.pos + Vector3.UP * Armas.BOCA
-			var res := Armas.espinazo(m, [rival, yo], yo, origen, orden.espina - origen)
-			if not res.heridos.is_empty():
-				aciertos += 1
-	revisar(aciertos >= 5, "con un rival a la vista a 25 bloques, el bot normal usa la espina y acierta %d de 10" % aciertos)
-	# Detrás de un muro alto no hay tiro recto: no la usa.
-	_muro(m, 15, 4)
-	var b2 := _bot(1)
-	revisar(b2.blanco_espina(_en(3.5, 15.5, 1), m, [_en(28.5, 15.5, 0)]) == null, "tras un muro no hay blanco para la espina")
+	var sin_espina := _turno_final(_bot(1, 3), _en(3.5, 15.5, 1), m, [_en(28.5, 15.5, 0)])
+	revisar(sin_espina.fin != "espina", "el bot no usa la espina (%s)" % sin_espina.fin)
 	# Ramazo: pegado a un rival en la orilla, lo empuja al agua.
 	Config.ARMAS_ACTIVAS = [false, false, false, false, false, false, false, false, false, true, false, false, false]
 	m = _llano()

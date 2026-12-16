@@ -4,6 +4,7 @@ extends Control
 const Config = preload("res://scripts/config.gd")
 const Mapa = preload("res://scripts/mapa.gd")
 const Insecto = preload("res://scripts/insecto.gd")
+const Ajustes = preload("res://scripts/ajustes.gd")
 
 const LADO := 150.0   # chico, para tapar poco (al 75 % de opacidad salvo al apuntar: ver juego.gd)
 const ESCALA := LADO / 46.0   # píxeles por bloque
@@ -27,7 +28,8 @@ func _init(m: Mapa) -> void:
 	custom_minimum_size = Vector2(LADO, LADO)
 	size = custom_minimum_size
 	clip_contents = true
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# En el jardín se ve suave, como el terreno; en el clásico, a cuadritos.
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if Ajustes.jardin() else CanvasItem.TEXTURE_FILTER_NEAREST
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 

@@ -36,7 +36,7 @@ Los tres pasos usan el mismo panel, con la isla de fondo. Si lo de adentro no ca
 
 1. **¿Quiénes juegan?:** agrega de 2 a 8 (el que agregas parte como Bot Normal), elige su color (hay 12, así que nunca se repiten), marca cada uno como **Persona** o **Bot** y el nivel de cada bot (Fácil, Normal o Difícil).
 2. **Reglas de la partida** (tres pestañas):
-   - **Armas:** cuáles se usan (al menos una, y "Dejar TNT" sola no basta) y, con **Munición…**, cuántos usos trae cada una.
+   - **Armas:** cuáles se usan (al menos una) y, con **Munición…**, cuántos usos trae cada una.
    - **Reglas:** insectos por jugador (1 a 4), vida base (50 a 200, de a 25) y segundos por turno (15 a 60, de a 5). Abajo dice cuántos insectos hay y el tamaño del mapa.
    - **Mapa y agua:** mapa (con la isla de ejemplo vista desde arriba), cómo termina la partida (agua que sube, muerte súbita o nada) y si hay TNT escondida en el mapa.
 3. **Elijan sus insectos:** una columna por jugador, todas a la vista. Toca el nombre de un jugador y después los insectos que quiere (se puede repetir). Un insecto elegido se quita tocándolo. Cada persona marca **¡Listo!** con su equipo completo y la Sala pasa sola a la siguiente; los bots ya vienen listos con su equipo al azar. Con todos listos, **¡A la batalla!** muestra los equipos frente a frente, y **¡Jugar!** empieza. Si todos son bots, este paso se salta: el botón del paso 2 dice **Ver equipos** y va directo a "¡A la batalla!".
@@ -92,9 +92,8 @@ Haz un clic dentro de la ventana para que tome el mouse.
 | Atacar sin arma | 4 y clic izquierdo |
 | Bazuca y granada | Mantener clic izquierdo para cargar y soltar |
 | Metralleta | Un clic (24 balas; fuerte de cerca, de lejos se abre; puedes corregir mientras dispara) |
-| Escopeta | Dos clics: son dos tiros por turno |
 | Lanzallamas | Un clic: lanza fuego por 3 segundos; mueve el mouse para seguir al blanco y camina para acercarte |
-| Dejar TNT o mina (donde marca el cubo rojo) | Un clic |
+| Dejar una mina (donde marca el cubo rojo) | Un clic |
 | Ataque aéreo | 5; mueve la marca con el mouse o W A S D. Los círculos rojos son lo que daña cada bomba; las flechitas blancas avanzan hacia donde pasa el abejorro, y el abejorro chico marca por dónde entra. Rueda: gira 15°. Clic derecho: gira 45°. Clic izquierdo: bombardea |
 | Habilidad (una vez por turno, antes de atacar) | Q |
 | Ver el mapa completo (rueda para acercar; mouse o W A S D giran la vista) | M |
@@ -126,15 +125,17 @@ La habilidad se usa una vez por turno y solo antes de atacar (después del prime
 
 ## Armas
 
+Son 10 para elegir. La Escopeta, la Espina y Dejar TNT ya no se eligen (se pisaban con otras); la TNT sigue escondida en el mapa y estalla igual.
+
 Abajo a la izquierda está la tarjeta del insecto que juega: su retrato, la vida y la habilidad (Q), que se apaga cuando ya la usaste. Abajo al centro se ve el arma elegida; con **Tab** se abre la ventana de armas con los usos que te quedan. Los usos son por jugador y por partida.
 
 Las armas están ordenadas en 5 columnas por tipo, y las teclas **1 a 5** eligen la columna. Si aprietas la misma tecla otra vez, bajas a la siguiente arma de esa columna (las que no te quedan se saltan):
 
 | Tecla | Columna | Armas (de arriba abajo) |
 |---|---|---|
-| 1 | Disparos | Bazuca, Escopeta, Metralleta, Espina |
+| 1 | Disparos | Bazuca, Metralleta |
 | 2 | Lanzables | Granada, Piña, Gota de rocío |
-| 3 | Trampas | TNT, Mina, Hormiga kamikaze |
+| 3 | Trampas | Mina, Hormiga kamikaze |
 | 4 | De cerca | Sin arma (el ataque de tu insecto), Ramazo, Lanzallamas |
 | 5 | Desde el aire | Ataque aéreo |
 
@@ -145,22 +146,19 @@ En una partida nueva, en "Reglas de la partida" → Armas, el botón **Munición
 | Tecla (×2: apretarla dos veces) | Arma | Usos | Qué hace |
 |---|---|---|---|
 | 1 | Bazuca | sin límite | Llega a unos 20 bloques. Hasta 50 de daño, menos mientras más lejos explote (nada a 3 bloques). Empuja y también te daña. |
-| 1 ×3 | Metralleta | sin límite | Llega a 15 bloques. 24 balas de 2 de daño: 48 si entran todas, que de lejos no pasa porque se abren. |
-| 3 | Dejar TNT | 3 | Pone un bloque de TNT a 4 bloques o menos; en el aire, cae. No explota hasta que algo la alcance. Hasta 55 de daño (más que la bazuca, porque hay que acercarse y son pocas). |
+| 1 ×2 | Metralleta | sin límite | Llega a 15 bloques. 24 balas de 2 de daño: 48 si entran todas, que de lejos no pasa porque se abren. |
 | 2 | Granada | 4 | Rebota y explota a los 3 segundos. Hasta 45 de daño. En la goma rebota casi el doble. |
-| 1 ×2 | Escopeta | 4 | Dos tiros por turno, 25 de daño cada uno, hasta 8 bloques. El uso se gasta con el primer tiro, y entre tiro y tiro puedes caminar. Contra un bloque pega como 8 balas: rompe todo menos concreto y metal. |
-| 3 ×2 | Mina | 2 | Se arma 2 segundos después de dejarla, mientras la cámara la mira (ya te puedes ir alejando); si hay alguien encima salta ahí mismo, y recién después vienen tus 3 segundos para escapar. Armada, explota cuando cualquiera pasa a 1,4 bloques o menos (tú también, una vez que te alejaste). Hasta 45 de daño. Una explosión o el fuego la hacen estallar aunque no esté armada; si le quitan el suelo cae, y en el agua se pierde. |
+| 3 | Mina | 2 | Se arma 2 segundos después de dejarla, mientras la cámara la mira (ya te puedes ir alejando); si hay alguien encima salta ahí mismo, y recién después vienen tus 3 segundos para escapar. Armada, explota cuando cualquiera pasa a 1,4 bloques o menos (tú también, una vez que te alejaste). Hasta 45 de daño. Una explosión o el fuego la hacen estallar aunque no esté armada; si le quitan el suelo cae, y en el agua se pierde. |
 | 4 ×3 | Lanzallamas | 2 | Chorro de fuego por 3 segundos, hasta 5 bloques. Quema poco a poco: 35 en total a quien quede dentro todo el rato, y lo empuja suave. Los bloques lo detienen. Prende la madera y enciende TNT y minas. |
 | 5 | Ataque aéreo | 1 | Un abejorro grande pasa volando y lanza 5 abejas kamikaze en línea, de hasta 35 cada una. A un mismo insecto le quita a lo más 60. |
-| 1 ×4 | Espina | 3 | Un tiro recto y certero hasta 40 bloques: 35 de daño. No explota ni atraviesa: hay que tener al rival a la vista. Contra un bloque pega como 4 balas: rompe arena, hielo, tierra, pasto y madera, y triza lo más duro. |
 | 4 ×2 | Ramazo | ∞ | Un palo al rival pegado a ti: quita solo 15, pero lo lanza un poco más que la bazuca (sirve para botarlo al agua si está cerca de la orilla). |
 | 2 ×2 | Piña | 2 | Se lanza como la granada y estalla al tercer segundo: 20 de daño, y suelta 5 semillas que caen alrededor y estallan solas (15 cada una). Sirve para sacar a un grupo de su escondite. |
 | 2 ×3 | Gota de rocío | 2 | Vuela como el cohete de la bazuca. No quita vida ni rompe nada: empuja fuerte a los que moja (al agua, ojalá), apaga el fuego y deja **mojados** a los que alcanza: en su próximo turno no tienen Q ni estamina para correr. |
-| 3 ×3 | Hormiga kamikaze | 2 | Una hormiguita sale de tus pies y camina derecho hacia donde miras. Sube escalones de un bloque y cae por las orillas. Explota (hasta 45) al tocar a un insecto (tú también, si se te devuelve), al chocar con un muro de dos bloques o a los 7 segundos. Si se sale de la isla, se ahoga. |
+| 3 ×2 | Hormiga kamikaze | 2 | Una hormiguita sale de tus pies y camina derecho hacia donde miras. Sube escalones de un bloque y cae por las orillas. Explota (hasta 45) al tocar a un insecto (tú también, si se te devuelve), al chocar con un muro de dos bloques o a los 7 segundos. Si se sale de la isla, se ahoga. |
 
 ### Ataque sin arma (tecla 4)
 
-Siempre disponible, con un rival pegado a ti. Los bots que se quedan sin armas a distancia, si pueden, dejan una mina o TNT junto a un rival; si no, caminan hasta un rival (eligen por cercanía y por la vida que le queda) y le pegan con este ataque; solo pasan el turno si no hay cómo llegar (por ejemplo, con agua al medio).
+Siempre disponible, con un rival pegado a ti. Los bots que se quedan sin armas a distancia, si pueden, dejan una mina junto a un rival; si no, caminan hasta un rival (eligen por cercanía y por la vida que le queda) y le pegan con este ataque; solo pasan el turno si no hay cómo llegar (por ejemplo, con agua al medio).
 
 | Insecto | Ataque | Daño | Efecto |
 |---|---|---|---|
@@ -176,7 +174,7 @@ Siempre disponible, con un rival pegado a ti. Los bots que se quedan sin armas a
 ## Terreno
 
 - **Al quedar fuera en tierra,** el insecto termina de volar y caer, explota y quita hasta 25 a los de al lado. El que se ahoga no explota.
-- **TNT:** escondida en el terreno (si está encendida "TNT escondida") o la que dejan los jugadores. Si la alcanza una bala, una explosión o el fuego, estalla (hasta 55 de daño) y puede hacer estallar otras. En cadena explotan de a una y cada una pega más que la anterior: la segunda 20 % más, la tercera 40 % más, y así hasta el doble; también alcanzan más lejos y abren más hoyo. Lanza a los insectos por el aire, y en cadena los empujones se suman.
+- **TNT:** escondida en el terreno (si está encendida "TNT escondida"); ya no es un arma para elegir. Si la alcanza una bala, una explosión o el fuego, estalla (hasta 55 de daño) y puede hacer estallar otras. En cadena explotan de a una y cada una pega más que la anterior: la segunda 20 % más, la tercera 40 % más, y así hasta el doble; también alcanzan más lejos y abren más hoyo. Lanza a los insectos por el aire, y en cadena los empujones se suman.
 - **Caídas:** más de 3 bloques quitan 10 por cada bloque extra.
 - **Agua:** el que cae, o al que alcanza, queda fuera.
 
@@ -195,7 +193,7 @@ La bala es la unidad de daño a los bloques. Un bazucazo vale 25 balas en el cen
 
 - **Hielo:** cuesta partir y cuesta frenar; el que aterriza lanzado sigue resbalando.
 - **Goma:** el que cae encima rebota y no pierde vida; el que choca de lado volando rebota hacia atrás.
-- **Metal:** hacen falta 20 balas en total: lo rompe un bazucazo directo, una TNT de cadena muy cerca o varios golpes sumados (por ejemplo, dos escopetazos y una espina).
+- **Metal:** hacen falta 20 balas en total: lo rompe un bazucazo directo, una TNT de cadena muy cerca o varios golpes sumados (por ejemplo, dos bazucazos que no le dan de lleno).
 
 ### Fuego
 
@@ -218,7 +216,7 @@ En el menú, el botón **Trofeos** muestra cuántos llevas de 32 y abre la lista
 ## Estilo de dibujo
 
 En **Ajustes → Estilo** se elige cómo se ve el juego. Solo cambia el dibujo: las reglas, los choques y lo que rompe cada arma son los mismos, y en línea cada uno puede usar el suyo.
-- **Jardín** (el que viene): el patio visto por un insecto. La tierra, el pasto y la arena son lomas suaves con pasto que se mece y se agacha donde hay un insecto; hay tréboles, piedritas, hojas, hongos y dientes de león de adorno (no tapan tiros). Lo que no es tierra (tablas, metal, TNT, goma, concreto y la tierra que queda colgando sobre una cueva) se ve bloque a bloque; el hielo del Nevado es parte de la loma, redondeado: **lo que ves es lo que te tapa**. Los insectos son redondeados, con un borde oscuro, y se apoyan en la loma.
+- **Jardín** (el que viene): el patio visto por un insecto. La tierra, el pasto y la arena son lomas suaves con pasto que se mece y se agacha donde hay un insecto; hay tréboles, piedritas, hojas, hongos y dientes de león de adorno (no tapan tiros). Lo que no es tierra (tablas, metal, TNT, goma, concreto y la tierra que queda colgando sobre una cueva) se ve bloque a bloque; el hielo del Nevado es parte de la loma, redondeado: **lo que ves es lo que te tapa**. Los insectos son redondeados, con un borde oscuro, y se apoyan en la loma. La TNT es un racimo de bayas rojas. El cielo es azul con nubes que avanzan despacio y un sol tibio, y en el agua de afuera aparece algo de vez en cuando: un pez que salta, una hoja que pasa flotando, un zapatero de agua, unas gotas o un pato enorme a lo lejos (solo es dibujo). Al ganar, el mástil es un tallo, la bandera es de tela con la cara de un insecto y caen pétalos. Los íconos de armas, avisos, menús y trofeos son dibujos suaves en el mismo estilo; el mapa chico de la esquina también se ve suave.
 - **Clásico**: todo de bloques pixelados, como antes.
 
 El cambio se ve en el menú al cerrar Ajustes y desde la próxima partida.

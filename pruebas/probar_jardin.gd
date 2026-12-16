@@ -10,6 +10,8 @@ const Insecto = preload("res://scripts/insecto.gd")
 const InsectoVista = preload("res://scripts/insecto_vista.gd")
 const Ajustes = preload("res://scripts/ajustes.gd")
 const Juego = preload("res://scripts/juego.gd")
+const Iconos = preload("res://scripts/iconos.gd")
+const VidaMar = preload("res://scripts/vida_mar.gd")
 
 var fallas := 0
 
@@ -37,11 +39,56 @@ func _correr() -> void:
 	await process_frame
 	_lomas()
 	_formas()
+	_iconos()
+	await _vida_mar()
 	await _explosion()
 	await _insecto_apoyado()
 	await _ajuste()
 	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
 	quit(1 if fallas > 0 else 0)
+
+
+# Los íconos son dibujos suaves (SVG): todos se dibujan, con color, y la bandera también.
+func _iconos() -> void:
+	print("Íconos suaves")
+	var malos := []
+	for nombre: String in Iconos.DIBUJOS:
+		var img := Iconos.imagen(nombre, 48)
+		var con_color := 0
+		for y in range(0, 48, 3):
+			for x in range(0, 48, 3):
+				if img.get_pixel(x, y).a > 0.5:
+					con_color += 1
+		if img.get_width() != 48 or con_color < 12:
+			malos.append(nombre)
+	revisar(malos.is_empty(), "los %d íconos se dibujan (malos: %s)" % [Iconos.DIBUJOS.size(), malos])
+	revisar(Iconos.grande("bazuca", 24).get_width() == 24 and Iconos.textura("mina").get_width() == Iconos.LADO,
+		"  se piden a cualquier tamaño")
+	var tela := Iconos.bandera(Color(0.2, 0.5, 0.9))
+	revisar(tela.get_width() == 176 and tela.get_pixel(170, 4).b > 0.8 and tela.get_pixel(170, 4).r < 0.4,
+		"  la tela de la bandera lleva el color del equipo")
+
+
+# En el mar aparecen cosas de vez en cuando, y se van solas.
+func _vida_mar() -> void:
+	print("Vida en el mar")
+	var m := _mapa(Mapa.Estilo.LLANURA)
+	var vida := VidaMar.new(m)
+	root.add_child(vida)
+	for cual in ["pez", "hoja", "zapatero", "gotas", "pato"]:
+		vida._algo(cual)
+	revisar(vida.cuantos() >= 4, "aparecen el pez, la hoja, el zapatero y el pato (%d)" % vida.cuantos())
+	var lejos := true
+	for v: Dictionary in vida._vivos:
+		var p: Vector3 = (v.nodo as Node3D).position
+		if Vector2(p.x - Config.ANCHO / 2.0, p.z - Config.ANCHO / 2.0).length() < Config.ANCHO * 0.7:
+			lejos = false
+	revisar(lejos, "  todo en el agua de afuera, lejos de la isla")
+	for k in 45 * 10:
+		vida._process(0.1)
+		vida._espera = 999.0
+	revisar(vida.cuantos() == 0 and vida._luego.is_empty(), "  y al rato ya no queda nada")
+	vida.free()
 
 
 func _lomas() -> void:

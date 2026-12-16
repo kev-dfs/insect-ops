@@ -129,7 +129,7 @@ func _bot() -> void:
 	var con := Bot.valorar(Vector3(22.0, 1.2, 10.5), yo, [yo, rival], m, Vector3(22.0, 1.3, 10.5))
 	revisar(con > solo, "sabe que puede detonar la que está a la vista (%.0f contra %.0f)" % [con, solo])
 
-	Config.ARMAS_ACTIVAS = [false, false, true]
+	Config.ARMAS_ACTIVAS = [false, false, true, false, false, true]   # la TNT ya no se elige: deja la mina
 	m = _piso()
 	rival = _en(13.5, 10.5, 1)
 	var bot := Bot.new()
@@ -137,10 +137,10 @@ func _bot() -> void:
 	var orden := {}
 	for k in 900:
 		orden = bot.actualizar(PASO, yo, m, [yo, rival])
-		if orden.has("tnt") or orden.get("pasar", false):
+		if orden.has("mina") or orden.has("tnt") or orden.get("pasar", false):
 			break
 		yo.avanzar(PASO, m, orden.get("direccion", Vector2.ZERO))
-	revisar(orden.has("tnt"), "con el rival a mano y sin otra arma, le deja una")
+	revisar(orden.has("mina") and not orden.has("tnt"), "con el rival a mano y sin otra arma, le deja una mina (no TNT)")
 	Config.ARMAS_ACTIVAS = [true, true, true]
 
 
@@ -201,7 +201,7 @@ func _dejar() -> void:
 	print("Dejar la TNT en una partida")
 	var juego := _plana()
 	juego._elegir_arma(Armas.Arma.TNT)
-	revisar(juego.arma == Armas.Arma.TNT, "es la tercera arma (tecla 3)")
+	revisar(juego.arma != Armas.Arma.TNT, "la TNT ya no se elige como arma")
 	var yo := juego.partida.actual()
 	var celda := Vector3i(floori(yo.pos.x) + 2, 4, floori(yo.pos.z))
 	juego.partida.atacar()

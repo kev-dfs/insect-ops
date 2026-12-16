@@ -132,7 +132,7 @@ class Barras extends Control:
 			var y := n * FILA
 			var x := 0.0
 			if f.has("icono"):
-				draw_texture_rect(Iconos.textura(f.icono), Rect2(0, y + 4, 18, 18), false)
+				draw_texture_rect(Iconos.grande(f.icono, 36), Rect2(0, y + 4, 18, 18), false)
 				x = 24
 			draw_string(fuente, Vector2(x, y + 19), f.nombre, HORIZONTAL_ALIGNMENT_LEFT, NOMBRE - x - 6, 15, TEXTO)
 			var ancho := maxf(largo * f.valor / maximo, 3.0)

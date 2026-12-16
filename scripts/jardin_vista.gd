@@ -63,7 +63,7 @@ const FORMAS := {
 	Mapa.METAL: [Color(0.52, 0.55, 0.58), 0.15, 0.35, 0.03],
 	Mapa.GOMA: [Color(0.18, 0.40, 0.42), 0.5, 0.6, 0.03],
 	Mapa.HIELO: [Color(0.72, 0.86, 0.95), 0.35, 0.1, 0.03],
-	Mapa.TNT: [Color(0.72, 0.14, 0.10), 0.2, 0.7, 0.0],
+	Mapa.TNT: [Color(1.0, 1.0, 1.0), 0.2, 0.35, 0.06],   # el color va en el racimo (ver _racimo)
 	Mapa.PASTO: [Color(0.25, 0.36, 0.14), 0.35, 0.95, 0.06],
 	Mapa.TIERRA: [Color(0.36, 0.26, 0.17), 0.35, 0.95, 0.06],
 	Mapa.ARENA: [Color(0.64, 0.57, 0.42), 0.35, 0.95, 0.05],
@@ -412,7 +412,7 @@ func _poner_formas(clave: Vector2i, nodo: Node3D, azar: RandomNumberGenerator) -
 		var multi := MultiMesh.new()
 		multi.transform_format = MultiMesh.TRANSFORM_3D
 		multi.use_colors = true
-		multi.mesh = _cubo_redondo(datos[1])
+		multi.mesh = _racimo() if t == Mapa.TNT else _cubo_redondo(datos[1])
 		multi.instance_count = lista.size()
 		for k in lista.size():
 			var p: Vector3i = lista[k]
@@ -471,6 +471,36 @@ func _material_forma(t: int) -> StandardMaterial3D:
 			m.albedo_color = Color(1, 1, 1, 0.8)
 		_materiales_forma[t] = m
 	return _materiales_forma[t]
+
+
+# La TNT en el jardín: un racimo de bayas rojas brillantes con su tallito (cabe en un bloque).
+func _racimo() -> ArrayMesh:
+	if _cubos.has("racimo"):
+		return _cubos["racimo"]
+	var rojo := Color(0.78, 0.12, 0.09)
+	var piezas := [
+		[Vector3(-0.2, -0.2, -0.14), 0.3, rojo], [Vector3(0.21, -0.21, -0.1), 0.29, rojo.darkened(0.08)],
+		[Vector3(0.0, -0.19, 0.23), 0.29, rojo.lightened(0.06)], [Vector3(0.02, 0.13, 0.0), 0.28, rojo],
+		[Vector3(0.05, 0.42, 0.0), Vector3(0.05, 0.16, 0.05), Color(0.32, 0.46, 0.16)],
+		[Vector3(0.14, 0.48, 0.0), Vector3(0.16, 0.04, 0.09), Color(0.36, 0.55, 0.18)],
+	]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for pieza: Array in piezas:
+		var esfera := SphereMesh.new()
+		esfera.radial_segments = 14
+		esfera.rings = 7
+		var escala: Vector3 = pieza[1] if pieza[1] is Vector3 else Vector3.ONE * float(pieza[1])
+		var datos := esfera.get_mesh_arrays()
+		var puntos: PackedVector3Array = datos[Mesh.ARRAY_VERTEX]
+		var normales: PackedVector3Array = datos[Mesh.ARRAY_NORMAL]
+		var indices: PackedInt32Array = datos[Mesh.ARRAY_INDEX]
+		for k in indices:
+			st.set_color(pieza[2])
+			st.set_normal((normales[k] / escala).normalized())
+			st.add_vertex(puntos[k] * escala + (pieza[0] as Vector3))
+	_cubos["racimo"] = st.commit()
+	return _cubos["racimo"]
 
 
 # Un cubo de lado 1 con las esquinas redondeadas.

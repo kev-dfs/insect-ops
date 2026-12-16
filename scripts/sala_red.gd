@@ -70,7 +70,7 @@ static func reglas_validas(r) -> bool:
 	if not (armas is Array and armas.size() == Config.USOS_NORMALES.size() and armas.all(func(a) -> bool: return a is bool)):
 		return false
 	# Al menos un arma que sirva sola (la TNT necesita otra que la haga explotar).
-	if not range(armas.size()).any(func(k: int) -> bool: return armas[k] and k != Armas.Arma.TNT):
+	if not range(armas.size()).any(func(k: int) -> bool: return armas[k] and not k in Config.RETIRADAS):
 		return false
 	if not (usos is Array and usos.size() == armas.size() and usos.all(func(u) -> bool: return u is int and u in USOS)):
 		return false

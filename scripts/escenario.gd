@@ -1,7 +1,9 @@
 extends Node3D
-## Cielo y sol (el agua la dibuja agua_vista.gd). Con el estilo jardín, una tarde tibia y suave.
+## Cielo y sol (el agua la dibuja agua_vista.gd). Con el estilo jardín, una tarde tibia y suave, con
+## nubes que avanzan despacio (cielo.gdshader).
 
 const Ajustes = preload("res://scripts/ajustes.gd")
+const CIELO_JARDIN = preload("res://scripts/cielo.gdshader")
 
 
 func _ready() -> void:
@@ -31,14 +33,12 @@ func _clasico() -> void:
 
 # Luz de tarde, colores apagados y sombras que no tapan a los insectos.
 func _jardin() -> void:
-	var cielo := ProceduralSkyMaterial.new()
-	cielo.sky_top_color = Color(0.34, 0.50, 0.70)
-	cielo.sky_energy_multiplier = 0.65
-	cielo.sky_horizon_color = Color(0.78, 0.72, 0.64)
-	cielo.ground_horizon_color = Color(0.72, 0.68, 0.60)
-	cielo.ground_bottom_color = Color(0.36, 0.42, 0.30)
-	cielo.sun_angle_max = 18.0
+	var cielo := ShaderMaterial.new()
+	cielo.shader = CIELO_JARDIN
 	var ambiente := _ambiente(cielo)
+	# Las nubes se mueven: la luz del cielo se rehace de a poco y en chico, para que no cueste.
+	ambiente.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	ambiente.sky.radiance_size = Sky.RADIANCE_SIZE_32
 	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	ambiente.ambient_light_energy = 0.5
 	ambiente.tonemap_mode = Environment.TONE_MAPPER_ACES
@@ -47,11 +47,12 @@ func _jardin() -> void:
 	ambiente.ssao_radius = 1.4
 	ambiente.ssao_intensity = 1.4
 	ambiente.fog_enabled = true
-	ambiente.fog_light_color = Color(0.92, 0.84, 0.74)
+	ambiente.fog_light_color = Color(0.86, 0.84, 0.80)
 	ambiente.fog_density = 0.0008
 	ambiente.fog_aerial_perspective = 0.2
+	ambiente.fog_sky_affect = 0.15   # la neblina no borra el cielo ni las nubes
 	var sol := DirectionalLight3D.new()
-	sol.rotation_degrees = Vector3(-42, -140, 0)
+	sol.rotation_degrees = Vector3(-30, -140, 0)   # más bajo: el sol y su halo se ven en el cielo
 	sol.light_color = Color(1.0, 0.92, 0.80)
 	sol.light_energy = 1.1
 	sol.shadow_enabled = true
@@ -61,7 +62,7 @@ func _jardin() -> void:
 	add_child(sol)
 
 
-func _ambiente(cielo: ProceduralSkyMaterial) -> Environment:
+func _ambiente(cielo: Material) -> Environment:
 	var fondo := Sky.new()
 	fondo.sky_material = cielo
 	var ambiente := Environment.new()

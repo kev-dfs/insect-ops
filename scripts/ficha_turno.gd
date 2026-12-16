@@ -46,14 +46,19 @@ func _init() -> void:
 	# Retrato.
 	_marco_retrato.add_theme_stylebox_override("panel", Estilo.tarjeta(Estilo.BORDE, Color(0.05, 0.07, 0.1)))
 	fila.add_child(_marco_retrato)
-	var contenedor := SubViewportContainer.new()
-	contenedor.custom_minimum_size = Vector2(40, 40)
-	contenedor.stretch = true
-	_marco_retrato.add_child(contenedor)
+	# La foto se saca al triple y se achica suave: así no se ve pixelada.
+	var foto := TextureRect.new()
+	foto.custom_minimum_size = Vector2(40, 40)
+	foto.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	foto.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	foto.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_marco_retrato.add_child(foto)
 	_marco_retrato.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_vista.size = Vector2i(40, 40)
+	_vista.size = Vector2i(120, 120)
+	_vista.msaa_3d = Viewport.MSAA_4X
 	_vista.render_target_update_mode = SubViewport.UPDATE_DISABLED   # se dibuja una vez por insecto
-	contenedor.add_child(_vista)
+	foto.add_child(_vista)
+	foto.texture = _vista.get_texture()
 
 	# Datos.
 	var datos := VBoxContainer.new()

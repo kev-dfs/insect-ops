@@ -4,7 +4,14 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Agregado
+- **Cielo del jardín:** azul con nubes esponjosas que avanzan despacio, un sol tibio con su halo y el horizonte entibiado de su lado. Antes era un fondo beige plano.
+- **Vida en el mar (jardín):** de vez en cuando, alrededor de la isla, salta un pez (con su chapoteo), pasa flotando una hoja, patina un zapatero de agua dejando anillos, caen unas gotas o cruza un pato enorme a lo lejos. Solo es dibujo: no cambia nada del juego.
+
 ### Cambiado
+- **10 armas para elegir:** la Escopeta, la Espina y Dejar TNT ya no se eligen (se pisaban con otras). La TNT sigue escondida en el mapa y estalla igual. En la historia, la Metralleta llega en la misión 2-3 en vez de la Escopeta, y las misiones que traían TNT o escopeta usan las demás.
+- **Un solo estilo:** los íconos (armas, avisos, menús, trofeos, caras sobre los insectos) son dibujos suaves con borde oscuro y colores del jardín, en vez de pixelados. En el jardín la TNT es un racimo de bayas rojas, la bandera del ganador es de tela con la cara de un insecto sobre un tallo y caen pétalos en vez de papelitos de cubo, y el mapa chico se ve suave.
+- El retrato de la ficha del insecto se saca al triple de tamaño y se achica: ya no se ve pixelado.
 - **Mina en orden:** se arma 2 segundos después de dejarla, con la cámara mirándola y una cuenta ("La mina se arma en 2…"). Si hay un rival encima, salta ahí mismo y lo ves; recién después parten tus 3 segundos para escapar. Antes se armaba al cambiar de turno y explotaba cuando la cámara ya estaba en el siguiente. Mientras se arma te puedes ir alejando; no salta contigo encima hasta que te alejas, pero su explosión sí te alcanza si estás cerca.
 - **Agua más pareja:** sigue subiendo solo al cambiar de turno, pero como mucho un bloque por cambio; la cuenta ("cada X segundos") parte desde que subió. Antes, con turnos más largos que X, se ponía al día y subía varios bloques de golpe.
 - **Escopeta:** si el primer tiro deja fuera al último rival, la partida termina ahí; ya no hay que disparar el segundo.

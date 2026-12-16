@@ -68,7 +68,7 @@ func _correr() -> void:
 	_tecla(KEY_TAB, false)
 	await _pasos(j, 2)
 	revisar(j.selector.abierto(), "Tab abre el selector")
-	j.selector.elegida.emit(Armas.Arma.ESCOPETA)
+	j.selector.elegida.emit(Armas.Arma.METRALLETA)
 	await _pasos(j, 2)
 	revisar(t.paso == 8, "elegir otra arma en el selector lo marca")
 	_tecla(KEY_M)

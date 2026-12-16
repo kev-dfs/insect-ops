@@ -276,12 +276,12 @@ func _recorrer_menu(carpeta: String) -> void:
 		marca = Time.get_ticks_usec()
 	print("fondo al azar: el peor cuadro %.0f ms" % peor_fondo)
 	await _pulsar(["mapa_mas", "mapa_mas", "pestana_armas"])
-	for k in [0, 1, 3, 4, 5, 6, 7]:
+	for k in [0, 1, 3, 5, 6, 7, 9, 10, 11, 12]:   # todas las que se eligen: queda sin armas
 		await _pulsar(["arma%d" % k])
 	print("armas tras desmarcar todas: ", menu.partida.armas, "  colores ",
 		menu.partida.jugadores.map(func(j): return Config.PALETA_NOMBRES[j.color]))
 	await _foto(carpeta, "2_sin_armas")
-	for k in [0, 1, 3, 4, 5, 6]:
+	for k in [0, 1, 3, 5, 6, 7, 9, 10, 11, 12]:
 		await _pulsar(["arma%d" % k])
 	await _foto(carpeta, "2_configurada")
 	print("jugadores: ", menu.partida.jugadores.map(func(j): return "bot %d" % j.nivel if j.bot else "persona"),

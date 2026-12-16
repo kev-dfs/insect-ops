@@ -17,9 +17,9 @@ const Sonidos = preload("res://scripts/sonidos.gd")
 const CASILLAS := 14                   # 13 armas y el ataque sin arma (en el orden de Armas.Arma)
 ## Las columnas: [nombre, armas de arriba abajo] (números de Armas.Arma; 13 es el ataque sin arma).
 const GRUPOS := [
-	["Disparos", [0, 4, 1, 8]],         # bazuca, escopeta, metralleta, espina
+	["Disparos", [0, 1]],               # bazuca, metralleta
 	["Lanzables", [3, 10, 11]],         # granada, piña, gota de rocío
-	["Trampas", [2, 5, 12]],            # TNT, mina, hormiga kamikaze
+	["Trampas", [5, 12]],               # mina, hormiga kamikaze
 	["De cerca", [13, 9, 6]],           # sin arma, ramazo, lanzallamas
 	["Desde el aire", [7]],             # ataque aéreo
 ]
@@ -293,7 +293,11 @@ func _armar_ventana() -> void:
 			if _bajo_mouse == k:
 				_bajo_mouse = -1)
 		b.pressed.connect(_elegir.bind(k))
-		(por_arma[k] as VBoxContainer).add_child(b)
+		if por_arma.has(k):
+			(por_arma[k] as VBoxContainer).add_child(b)
+		else:   # las retiradas (Config.RETIRADAS): existen para que los números calcen, pero no se ven
+			b.visible = false
+			grilla.add_child(b)
 		_casillas.append(b)
 		_nombres.append(nombre)
 		_usos.append(usos)

@@ -87,9 +87,9 @@ func _opciones() -> void:
 	var solo_tnt := bien.duplicate(true)
 	solo_tnt.armas = [false, false, true, false, false, false, false, false, false, false, false, false, false]
 	_ok(Principal.validar(solo_tnt).armas == bien.armas, "solo «Dejar TNT» no basta: vuelven las de por defecto")
-	var solo_escopeta := bien.duplicate(true)
-	solo_escopeta.armas = [false, false, false, false, true, false, false, false, false, false, false, false, false]
-	_ok(Principal.validar(solo_escopeta).armas == solo_escopeta.armas, "con una sola arma (escopeta) se puede jugar")
+	var solo_metralleta := bien.duplicate(true)
+	solo_metralleta.armas = [false, true, false, false, false, false, false, false, false, false, false, false, false]
+	_ok(Principal.validar(solo_metralleta).armas == solo_metralleta.armas, "con una sola arma (metralleta) se puede jugar")
 
 
 func _limpiar() -> void:
