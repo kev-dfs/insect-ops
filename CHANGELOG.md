@@ -5,6 +5,8 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 ## [Sin publicar]
 
 ### Cambiado
+- Estilo jardín: las armas ya no son cajas. Cada una es algo del jardín: la bazuca es una caña de bambú que dispara bellotas, la granada una bellota, la metralleta una vaina de arvejas, la TNT un racimo de bayas, la escopeta dos cañas, la mina un hongo rojo (sus pintas parpadean cuando está armada), el lanzallamas un ají, el ataque aéreo se pide con una campanilla, y la piña, la gota y la hormiga kamikaze son redondeadas. El fuego y los destellos también son redondos.
+- La barra de potencia es redondeada, con borde, dice "POTENCIA" y cambia de verde a amarillo y a rojo mientras cargas.
 - Gota de rocío: además de empujar y apagar el fuego, deja **mojado** al que alcanza. En su próximo turno no tiene Q ni estamina para correr (sale "Mojado" en su tarjeta y un aviso al empezar).
 
 ## [0.14.0] - 2026-12-16

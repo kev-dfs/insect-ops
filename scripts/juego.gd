@@ -116,7 +116,8 @@ var rafaga: Armas.Rafaga
 var chorro := {}                     # lanzallamas encendido: { tiempo, tramos, quemado, danos, autor }
 var _cohete: MeshInstance3D
 var _guia: Array[MeshInstance3D] = []
-var _barra := ProgressBar.new()
+var _barra := ProgressBar.new()        # la potencia del tiro mientras se carga
+var _barra_relleno := StyleBoxFlat.new()
 var _azar := RandomNumberGenerator.new()
 var _mira := Label.new()
 var ficha := FichaTurno.new()          # tarjeta del insecto que juega, abajo a la izquierda
@@ -926,6 +927,9 @@ func _dibujar_encendidas(delta: float) -> void:
 		caja.size = Vector3.ONE * 1.06
 		caja.material = _parpadeo
 		n.mesh = caja
+		if jardin != null:   # en el jardín los bloques son redondeados: el destello también
+			n.mesh = InsectoVista.suave(Vector3.ONE * 1.06)
+			n.material_override = _parpadeo
 		add_child(n)
 		_encendidas.append(n)
 	for k in _encendidas.size():
@@ -945,6 +949,9 @@ func _dibujar_fuego(delta: float) -> void:
 		caja.size = Vector3(1.08, 1.2, 1.08)
 		caja.material = _fuego_material
 		n.mesh = caja
+		if jardin != null:   # en el jardín, una llama redonda en vez de un cubo
+			n.mesh = InsectoVista._elipse(Vector3(1.0, 1.3, 1.0))
+			n.material_override = _fuego_material
 		add_child(n)
 		_llamas.append(n)
 	var ardiendo := mapa.fuego.keys()
@@ -1093,6 +1100,16 @@ func _elegir_toma() -> Dictionary:
 		if es_turno_bot() and partida.puede_atacar() and bot.presentando() and bot.rival != null:
 			return _toma_de_lejos(_boca(), bot.rival.pos)
 	return Seguimiento.calcular(mapa, vistas[activo].position, giro, inclinacion)
+
+
+## El color de la barra de potencia: verde con poca carga, amarillo a la mitad, rojo al tope.
+static func color_potencia(carga_actual: float) -> Color:
+	var verde := Color(0.45, 0.85, 0.3)
+	var amarillo := Color(1.0, 0.8, 0.15)
+	var rojo := Color(0.95, 0.3, 0.12)
+	if carga_actual < 0.5:
+		return verde.lerp(amarillo, carga_actual * 2.0)
+	return amarillo.lerp(rojo, (carga_actual - 0.5) * 2.0)
 
 
 func _resolviendo() -> bool:
@@ -1770,8 +1787,18 @@ func _dibujar_minas() -> void:
 	for celda: Vector3i in mapa.minas:
 		if not _minas_vista.has(celda):
 			var nodo := Node3D.new()
-			nodo.add_child(_cubo(Vector3(0.62, 0.14, 0.62), Color(0.2, 0.22, 0.26), Vector3(0, 0.07, 0)))
-			nodo.add_child(_cubo(Vector3(0.18, 0.1, 0.18), Color(1.0, 0.12, 0.08), Vector3(0, 0.18, 0)))
+			if jardin != null:   # un hongo rojo; las pintas blancas parpadean cuando está armado
+				var hongo := Node3D.new()
+				hongo.add_child(_forma("tubo", Vector3(0.2, 0.2, 0.2), Color(0.92, 0.9, 0.82), Vector3(0, 0.1, 0)))
+				hongo.add_child(_forma("elipse", Vector3(0.62, 0.26, 0.62), Color(0.82, 0.14, 0.1), Vector3(0, 0.24, 0)))
+				nodo.add_child(hongo)
+				var pintas := Node3D.new()
+				for p in [Vector3(0.12, 0.35, 0.05), Vector3(-0.1, 0.35, -0.1), Vector3(-0.04, 0.36, 0.14)]:
+					pintas.add_child(_forma("elipse", Vector3(0.1, 0.05, 0.1), Color(1.0, 0.97, 0.85), p, true))
+				nodo.add_child(pintas)
+			else:
+				nodo.add_child(_cubo(Vector3(0.62, 0.14, 0.62), Color(0.2, 0.22, 0.26), Vector3(0, 0.07, 0)))
+				nodo.add_child(_cubo(Vector3(0.18, 0.1, 0.18), Color(1.0, 0.12, 0.08), Vector3(0, 0.18, 0)))
 			add_child(nodo)
 			_minas_vista[celda] = nodo
 		_minas_vista[celda].position = Vector3(celda) + Vector3(0.5, 0.0, 0.5)
@@ -1788,6 +1815,39 @@ func _cubo(tam: Vector3, color: Color, donde: Vector3) -> MeshInstance3D:
 	malla.material = m
 	n.mesh = malla
 	n.position = donde
+	return n
+
+
+# Una pieza del estilo jardín: "elipse", "suave" (caja redondeada) o "tubo" (`tam.y` es el largo).
+# `brilla`: se ve igual a la sombra (las pintas del hongo, la mecha).
+func _forma(forma: String, tam: Vector3, color: Color, donde: Vector3, brilla := false,
+		giro := Vector3.ZERO) -> MeshInstance3D:
+	var n := MeshInstance3D.new()
+	match forma:
+		"elipse":
+			n.mesh = InsectoVista._elipse(tam)
+		"suave":
+			n.mesh = InsectoVista.suave(tam)
+		_:
+			var tubo := CylinderMesh.new()
+			tubo.top_radius = tam.x / 2.0
+			tubo.bottom_radius = tam.x / 2.0
+			tubo.height = tam.y
+			tubo.radial_segments = 12
+			tubo.rings = 1
+			n.mesh = tubo
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = 0.6
+	if color.a < 1.0:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if brilla:
+		m.emission_enabled = true
+		m.emission = color
+		m.emission_energy_multiplier = 0.8
+	n.material_override = m
+	n.position = donde
+	n.rotation = giro
 	return n
 
 
@@ -2158,6 +2218,16 @@ func _crear_cohete() -> void:
 	m.emission_energy_multiplier = 0.5
 	malla.material = m
 	_cohete.mesh = malla
+	if jardin != null:
+		# Una bellota que sale de la caña: la punta adelante (-Z) y el sombrerito atrás.
+		_cohete.mesh = InsectoVista._elipse(Vector3(0.22, 0.22, 0.38))
+		var cuerpo_bellota := StandardMaterial3D.new()
+		cuerpo_bellota.albedo_color = Color(0.68, 0.45, 0.2)
+		cuerpo_bellota.roughness = 0.5
+		_cohete.material_override = cuerpo_bellota
+		_cohete.add_child(_forma("elipse", Vector3(0.26, 0.26, 0.16), Color(0.32, 0.2, 0.1), Vector3(0, 0, 0.12)))
+		_cohete.add_child(_forma("tubo", Vector3(0.04, 0.1, 0.04), Color(0.32, 0.2, 0.1), Vector3(0, 0, 0.22),
+			false, Vector3(PI / 2, 0, 0)))
 	_cohete.visible = false
 	add_child(_cohete)
 
@@ -2172,6 +2242,9 @@ func _crear_fantasma() -> void:
 	rojo.albedo_color = Color(1.0, 0.25, 0.15, 0.4)
 	caja.material = rojo
 	_fantasma.mesh = caja
+	if jardin != null:
+		_fantasma.mesh = InsectoVista.suave(Vector3.ONE * 1.02)
+		_fantasma.material_override = rojo
 	_fantasma.visible = false
 	add_child(_fantasma)
 	_parpadeo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -2181,6 +2254,9 @@ func _crear_fantasma() -> void:
 
 # Granada, piña, gota y hormiga kamikaze.
 func _crear_lanzables() -> void:
+	if jardin != null:
+		_crear_lanzables_jardin()
+		return
 	_granada_forma.add_child(_cubo(Vector3(0.3, 0.34, 0.3), Color(0.18, 0.46, 0.16), Vector3.ZERO))
 	_granada_forma.add_child(_cubo(Vector3(0.1, 0.1, 0.1), Color(0.8, 0.82, 0.86), Vector3(0, 0.22, 0)))
 	_granada_nodo.add_child(_granada_forma)
@@ -2204,6 +2280,42 @@ func _crear_lanzables() -> void:
 	_kamikaze_nodo.add_child(_cubo(Vector3(0.2, 0.18, 0.2), Color(0.12, 0.1, 0.1), Vector3(0, 0.13, 0.14)))
 	_kamikaze_nodo.add_child(_cubo(Vector3(0.14, 0.18, 0.08), Color(0.85, 0.12, 0.1), Vector3(0, 0.3, 0.14)))
 	_kamikaze_nodo.add_child(_cubo(Vector3(0.04, 0.12, 0.04), Color(1.0, 0.8, 0.2), Vector3(0, 0.44, 0.14)))
+	_kamikaze_nodo.visible = false
+	add_child(_kamikaze_nodo)
+	_granada_cuenta.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_granada_cuenta.fixed_size = true
+	_granada_cuenta.no_depth_test = true
+	_granada_cuenta.font_size = 56
+	_granada_cuenta.pixel_size = 0.0009
+	_granada_cuenta.outline_size = 16
+	_granada_cuenta.modulate = Color(1.0, 0.85, 0.2)
+	_granada_cuenta.position = Vector3(0, 0.8, 0)
+	_granada_nodo.add_child(_granada_cuenta)
+	_granada_nodo.visible = false
+	add_child(_granada_nodo)
+
+
+# Lo mismo en el estilo jardín: una bellota, una piña, una gota de rocío y la hormiguita.
+func _crear_lanzables_jardin() -> void:
+	var cafe_oscuro := Color(0.32, 0.2, 0.1)
+	_granada_forma.add_child(_forma("elipse", Vector3(0.3, 0.36, 0.3), Color(0.68, 0.45, 0.2), Vector3(0, -0.03, 0)))
+	_granada_forma.add_child(_forma("elipse", Vector3(0.34, 0.17, 0.34), cafe_oscuro, Vector3(0, 0.12, 0)))
+	_granada_forma.add_child(_forma("tubo", Vector3(0.04, 0.12, 0.04), cafe_oscuro, Vector3(0, 0.24, 0)))
+	_granada_nodo.add_child(_granada_forma)
+	_pina_forma.add_child(_forma("elipse", Vector3(0.34, 0.44, 0.34), Color(0.58, 0.36, 0.16), Vector3.ZERO))
+	for y in [-0.1, 0.06]:
+		_pina_forma.add_child(_forma("elipse", Vector3(0.37, 0.08, 0.37), Color(0.42, 0.24, 0.1), Vector3(0, y, 0)))
+	_pina_forma.add_child(_forma("elipse", Vector3(0.12, 0.18, 0.12), Color(0.3, 0.62, 0.2), Vector3(0, 0.27, 0)))
+	_granada_nodo.add_child(_pina_forma)
+	_gota_nodo.add_child(_forma("elipse", Vector3(0.3, 0.3, 0.3), Color(0.55, 0.82, 1.0, 0.8), Vector3.ZERO, true))
+	_gota_nodo.add_child(_forma("elipse", Vector3(0.14, 0.2, 0.14), Color(0.55, 0.82, 1.0, 0.8), Vector3(0, 0.16, 0), true))
+	_gota_nodo.visible = false
+	add_child(_gota_nodo)
+	var negro := Color(0.12, 0.1, 0.1)
+	for z in [-0.15, 0.0, 0.15]:
+		_kamikaze_nodo.add_child(_forma("elipse", Vector3(0.17, 0.15, 0.18), negro, Vector3(0, 0.12, z)))
+	_kamikaze_nodo.add_child(_forma("elipse", Vector3(0.15, 0.15, 0.13), Color(0.85, 0.12, 0.1), Vector3(0, 0.27, 0.13)))
+	_kamikaze_nodo.add_child(_forma("tubo", Vector3(0.03, 0.12, 0.03), Color(1.0, 0.8, 0.2), Vector3(0, 0.4, 0.13), true))
 	_kamikaze_nodo.visible = false
 	add_child(_kamikaze_nodo)
 	_granada_cuenta.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -2347,9 +2459,26 @@ func _crear_pantalla() -> void:
 	_barra.max_value = 1.0
 	_barra.step = 0.0
 	_barra.custom_minimum_size = Vector2(320, 22)
-	var relleno := StyleBoxFlat.new()
-	relleno.bg_color = Color(1.0, 0.55, 0.1)
-	_barra.add_theme_stylebox_override("fill", relleno)
+	# Redondeada y con borde, como el resto de la interfaz; el color va de verde a rojo con la carga.
+	var fondo_barra := StyleBoxFlat.new()
+	fondo_barra.bg_color = Color(Estilo.FONDO, 0.85)
+	fondo_barra.border_color = Estilo.BORDE
+	fondo_barra.set_border_width_all(2)
+	fondo_barra.set_corner_radius_all(11)
+	_barra.add_theme_stylebox_override("background", fondo_barra)
+	_barra_relleno.set_corner_radius_all(9)
+	_barra_relleno.set_expand_margin_all(-3)
+	_barra.add_theme_stylebox_override("fill", _barra_relleno)
+	var titulo_barra := Label.new()
+	titulo_barra.text = "POTENCIA"
+	titulo_barra.add_theme_font_size_override("font_size", 13)
+	titulo_barra.add_theme_color_override("font_color", Estilo.AMARILLO)
+	titulo_barra.add_theme_color_override("font_outline_color", Color.BLACK)
+	titulo_barra.add_theme_constant_override("outline_size", 5)
+	titulo_barra.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo_barra.size = Vector2(320, 18)
+	titulo_barra.position = Vector2(0, -20)
+	_barra.add_child(titulo_barra)
 	capa.add_child(_barra)
 	_barra.size = _barra.custom_minimum_size
 	_barra.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_KEEP_SIZE, 92)
@@ -2531,6 +2660,7 @@ func _refrescar_pantalla(delta: float) -> void:
 	_mira.modulate = Color(1, 1, 1, 0.35) if lejos else Color.WHITE
 	_barra.visible = carga >= 0.0
 	_barra.value = maxf(carga, 0.0)
+	_barra_relleno.bg_color = color_potencia(_barra.value)
 
 	var i := partida.actual()
 	var color: Color = Config.COLORES_EQUIPO[i.equipo]

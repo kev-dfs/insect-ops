@@ -13,10 +13,11 @@ const ALIENTO_ALTO := 3           # bajo la barra de vida, el aliento para corre
 const COLOR_ALIENTO := Color(0.55, 0.9, 1.0)
 const PIXEL := 0.00075            # tamaño de un píxel del número y de la barra (se ven igual de cerca que de lejos)
 
-## Estilo jardín (en prueba, prototipos/jardin_vista.gd): las piezas del cuerpo son redondeadas y
-## brillan un poco, como caparazón. Las armas siguen siendo cajas. Apagado en el juego.
+## Estilo jardín: las piezas del cuerpo son redondeadas y brillan un poco, como caparazón, y las
+## armas son cosas del jardín (una caña, una bellota, un ají...). Lo prende el juego según el estilo.
 static var redondo := false
 static var _elipses := {}
+static var _suaves := {}
 static var _contorno: ShaderMaterial
 
 var insecto: Insecto
@@ -213,6 +214,9 @@ func mostrar_arma(cual: int, inclinacion: float) -> void:
 func _crear_armas() -> void:
 	armas.position = Vector3(0.36, 0.62, 0.0)
 	cuerpo.add_child(armas)
+	if redondo:
+		_crear_armas_jardin()
+		return
 	var verde := Color(0.25, 0.34, 0.2)
 	var bazuca := Node3D.new()
 	_caja(Vector3(0, 0, -0.05), Vector3(0.18, 0.18, 0.72), verde, bazuca)
@@ -261,6 +265,120 @@ func _crear_armas() -> void:
 		armas.add_child(n)
 		_tubos.append(n)
 	armas.visible = false
+
+
+# Las mismas armas, en el orden de Armas.Arma, hechas con cosas del jardín.
+func _crear_armas_jardin() -> void:
+	var cana := Color(0.62, 0.66, 0.32)
+	var cafe := Color(0.5, 0.32, 0.16)
+	var cafe_oscuro := Color(0.3, 0.19, 0.1)
+	var hoja := Color(0.36, 0.6, 0.24)
+	var bazuca := Node3D.new()   # una caña de bambú: dispara bellotas
+	_pieza("tubo", Vector3(0, 0, -0.04), Vector3(0.19, 0.8, 0.19), cana, bazuca, Vector3(PI / 2, 0, 0))
+	for z in [-0.2, 0.18]:
+		_pieza("tubo", Vector3(0, 0, z), Vector3(0.22, 0.05, 0.22), Color(0.48, 0.5, 0.22), bazuca, Vector3(PI / 2, 0, 0))
+	_pieza("elipse", Vector3(0, 0, -0.44), Vector3(0.14, 0.14, 0.03), OSCURO, bazuca)
+	var metralleta := Node3D.new()   # una vaina de arvejas
+	_pieza("elipse", Vector3(0, 0, -0.08), Vector3(0.17, 0.13, 0.56), Color(0.42, 0.66, 0.26), metralleta)
+	for z in [-0.26, -0.1, 0.06]:
+		_pieza("elipse", Vector3(0, 0.06, z), Vector3(0.1, 0.1, 0.1), Color(0.62, 0.84, 0.38), metralleta)
+	_pieza("tubo", Vector3(0, 0, 0.24), Vector3(0.03, 0.12, 0.03), hoja, metralleta, Vector3(PI / 2, 0, 0))
+	var tnt := Node3D.new()   # un racimo de bayas rojas con su mecha
+	for p in [Vector3(-0.07, -0.04, -0.12), Vector3(0.07, -0.04, -0.12), Vector3(0, 0.08, -0.12)]:
+		_pieza("elipse", p, Vector3(0.17, 0.17, 0.17), Color(0.85, 0.14, 0.1), tnt)
+	_pieza("tubo", Vector3(0, 0.2, -0.12), Vector3(0.025, 0.12, 0.025), Color(0.95, 0.85, 0.5), tnt)
+	var granada := Node3D.new()   # una bellota
+	_pieza("elipse", Vector3(0, -0.02, -0.1), Vector3(0.18, 0.22, 0.18), Color(0.66, 0.44, 0.2), granada)
+	_pieza("elipse", Vector3(0, 0.08, -0.1), Vector3(0.21, 0.11, 0.21), cafe_oscuro, granada)
+	_pieza("tubo", Vector3(0, 0.16, -0.1), Vector3(0.025, 0.07, 0.025), cafe_oscuro, granada)
+	var escopeta := Node3D.new()   # dos cañas atadas
+	for lado in [-0.045, 0.045]:
+		_pieza("tubo", Vector3(lado, 0.02, -0.22), Vector3(0.08, 0.6, 0.08), cana, escopeta, Vector3(PI / 2, 0, 0))
+	_pieza("elipse", Vector3(0, -0.04, 0.12), Vector3(0.14, 0.14, 0.28), cafe, escopeta)
+	var mina := Node3D.new()   # un hongo rojo con pintas
+	_pieza("tubo", Vector3(0, -0.06, -0.12), Vector3(0.1, 0.12, 0.1), Color(0.92, 0.9, 0.82), mina)
+	_pieza("elipse", Vector3(0, 0.02, -0.12), Vector3(0.32, 0.14, 0.32), Color(0.85, 0.15, 0.1), mina)
+	_pieza("elipse", Vector3(0.06, 0.08, -0.1), Vector3(0.06, 0.03, 0.06), BLANCO, mina)
+	var llamas := Node3D.new()   # un ají
+	_pieza("elipse", Vector3(0, 0, -0.18), Vector3(0.15, 0.15, 0.56), Color(0.86, 0.14, 0.06), llamas)
+	_pieza("elipse", Vector3(0, 0, 0.1), Vector3(0.12, 0.1, 0.08), hoja, llamas)
+	_pieza("tubo", Vector3(0, 0.03, 0.16), Vector3(0.03, 0.1, 0.03), hoja, llamas, Vector3(PI / 2, 0, 0))
+	var radio := Node3D.new()   # una campanilla: con ella pide el ataque aéreo
+	_pieza("tubo", Vector3(0, 0.04, -0.08), Vector3(0.03, 0.34, 0.03), hoja, radio)
+	_pieza("elipse", Vector3(0, 0.26, -0.08), Vector3(0.17, 0.2, 0.17), Color(0.62, 0.52, 0.92), radio)
+	_pieza("elipse", Vector3(0.07, 0.06, -0.08), Vector3(0.12, 0.03, 0.07), hoja, radio)
+	var espina := Node3D.new()   # una cerbatana: un tallo largo y delgado
+	_pieza("tubo", Vector3(0, 0, -0.2), Vector3(0.07, 0.8, 0.07), hoja, espina, Vector3(PI / 2, 0, 0))
+	_pieza("elipse", Vector3(0, 0, -0.62), Vector3(0.04, 0.04, 0.1), BLANCO, espina)
+	var ramazo := Node3D.new()   # un palo con una hoja
+	_pieza("tubo", Vector3(0, 0.12, -0.18), Vector3(0.09, 0.66, 0.09), cafe, ramazo, Vector3(PI / 2, 0, 0))
+	_pieza("elipse", Vector3(0.07, 0.17, -0.34), Vector3(0.14, 0.03, 0.22), hoja, ramazo)
+	var pina := Node3D.new()   # una piña con escamas y penacho
+	_pieza("elipse", Vector3(0, 0, -0.08), Vector3(0.2, 0.27, 0.2), Color(0.58, 0.36, 0.16), pina)
+	for y in [-0.06, 0.05]:
+		_pieza("elipse", Vector3(0, y, -0.08), Vector3(0.22, 0.05, 0.22), Color(0.42, 0.24, 0.1), pina)
+	_pieza("elipse", Vector3(0, 0.17, -0.08), Vector3(0.08, 0.1, 0.08), hoja, pina)
+	var gota := Node3D.new()   # una gota de rocío sobre una hoja
+	_pieza("elipse", Vector3(0, -0.04, -0.1), Vector3(0.28, 0.03, 0.34), hoja, gota)
+	_pieza("elipse", Vector3(0, 0.06, -0.1), Vector3(0.17, 0.19, 0.17), Color(0.6, 0.84, 1.0, 0.75), gota)
+	var kamikaze := Node3D.new()   # una hormiguita con su carga roja
+	for z in [-0.2, -0.08, 0.06]:
+		_pieza("elipse", Vector3(0, 0, z), Vector3(0.11, 0.1, 0.13), Color(0.12, 0.1, 0.1), kamikaze)
+	_pieza("elipse", Vector3(0, 0.1, -0.02), Vector3(0.11, 0.1, 0.11), Color(0.85, 0.12, 0.1), kamikaze)
+	for n in [bazuca, metralleta, tnt, granada, escopeta, mina, llamas, radio, espina, ramazo, pina, gota, kamikaze]:
+		armas.add_child(n)
+		_tubos.append(n)
+	armas.visible = false
+
+
+## Una pieza del estilo jardín: "elipse" (redonda), "suave" (caja de esquinas redondas) o "tubo"
+## (cilindro; `tam.y` es el largo). `giro` la rota (en radianes).
+func _pieza(forma: String, donde: Vector3, tam: Vector3, color: Color, padre: Node3D,
+		giro := Vector3.ZERO) -> MeshInstance3D:
+	var n := _caja(donde, tam, color, padre)
+	match forma:
+		"elipse":
+			n.mesh = _elipse(tam)
+		"suave":
+			n.mesh = suave(tam)
+		"tubo":
+			var tubo := CylinderMesh.new()
+			tubo.top_radius = tam.x / 2.0
+			tubo.bottom_radius = tam.x / 2.0
+			tubo.height = tam.y
+			tubo.radial_segments = 12
+			tubo.rings = 1
+			n.mesh = tubo
+	n.rotation = giro
+	return n
+
+
+## Una caja de esquinas bien redondeadas (como una piedrita), del tamaño `tam`.
+static func suave(tam: Vector3) -> ArrayMesh:
+	if _suaves.has(tam):
+		return _suaves[tam]
+	var esfera := SphereMesh.new()
+	esfera.radius = 0.5
+	esfera.height = 1.0
+	esfera.radial_segments = 20
+	esfera.rings = 10
+	var datos := esfera.get_mesh_arrays()
+	var puntos: PackedVector3Array = datos[Mesh.ARRAY_VERTEX]
+	for k in puntos.size():
+		var p: Vector3 = puntos[k] * 2.0
+		# Superelipsoide: cada eje se empuja hacia afuera; las caras quedan casi planas.
+		p = Vector3(signf(p.x) * pow(absf(p.x), 0.45), signf(p.y) * pow(absf(p.y), 0.45), signf(p.z) * pow(absf(p.z), 0.45))
+		puntos[k] = p * 0.5 * tam
+	var herramienta := SurfaceTool.new()
+	herramienta.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var indices: PackedInt32Array = datos[Mesh.ARRAY_INDEX]
+	for k in indices:
+		herramienta.add_vertex(puntos[k])
+	herramienta.index()
+	herramienta.generate_normals()
+	var malla := herramienta.commit()
+	_suaves[tam] = malla
+	return malla
 
 
 ## Se lanza hacia `donde` y vuelve (solo se ve; no lo mueve de verdad).
