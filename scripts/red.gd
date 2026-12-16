@@ -9,7 +9,7 @@ signal salio(id: int)
 signal conectado             # el invitado ya está adentro
 signal fallo(texto: String)
 signal comenzar(opciones: Dictionary)   # el anfitrión empezó la partida (llega a todos)
-signal sala_cambio(sala: Dictionary)    # la Sala en línea cambió (llega a todos)
+signal sala_cambio(sala: Dictionary)    # la partida en línea que se arma cambió (llega a todos)
 signal mensaje(id: int, texto: String)  # alguien escribió en el chat (llega a todos)
 
 const SalaRed = preload("res://scripts/sala_red.gd")
@@ -20,7 +20,7 @@ const LARGO_MENSAJE := 80
 
 var nombres := {}            # id de red -> nombre que eligió cada uno
 var _mi_nombre := ""
-var sala := {}               # la Sala en línea (sala_red.gd); el anfitrión la valida y la reparte
+var sala := {}               # la partida que se arma (sala_red.gd); el anfitrión la valida y la reparte
 
 
 ## Crea la partida en este computador, que pasa a ser el anfitrión. Devuelve OK o el error.
@@ -32,7 +32,8 @@ func crear(nombre: String, puerto := PUERTO) -> Error:
 	usar_tuberia(tuberia)
 	nombres = {1: nombre}
 	if sala.is_empty():
-		sala = SalaRed.nueva()
+		sala = SalaRed.nueva({}, nombre)
+	sala = SalaRed.sincronizar(sala, nombres)
 	return OK
 
 
@@ -95,7 +96,7 @@ func _ya_conectado() -> void:
 func _se_fue(id: int) -> void:
 	if nombres.erase(id) and es_anfitrion():
 		_lista.rpc(nombres)
-		_repartir(SalaRed.sacar(sala, id))
+		_repartir(SalaRed.sincronizar(sala, nombres))
 	salio.emit(id)
 
 
@@ -106,7 +107,7 @@ func _presentarse(nombre: String) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	nombres[id] = nombre.strip_edges().left(12) if nombre.strip_edges() != "" else "Jugador %d" % nombres.size()
 	_lista.rpc(nombres)
-	_repartir(sala)
+	_repartir(SalaRed.sincronizar(sala, nombres))   # aparece como un jugador más
 	entro.emit(id, nombres[id])
 
 
@@ -115,10 +116,11 @@ func _lista(todos: Dictionary) -> void:
 	nombres = todos
 
 
-## Pide un cambio en la Sala ({"que": "agregar", "tipo": 2}, etc.). El anfitrión lo valida y reparte.
+## Pide un cambio en la Sala ({"que": "elegir", "tipo": 2}, etc.; ver sala_red.gd). El anfitrión lo
+## valida y reparte.
 func pedir_sala(accion: Dictionary) -> void:
 	if es_anfitrion():
-		_repartir(SalaRed.aplicar(sala, nombres, 1, accion))
+		_repartir(SalaRed.aplicar(sala, 1, accion))
 	else:
 		_pedido_sala.rpc_id(1, accion)
 
@@ -126,7 +128,7 @@ func pedir_sala(accion: Dictionary) -> void:
 @rpc("any_peer", "reliable")
 func _pedido_sala(accion: Dictionary) -> void:
 	if es_anfitrion():
-		_repartir(SalaRed.aplicar(sala, nombres, multiplayer.get_remote_sender_id(), accion))
+		_repartir(SalaRed.aplicar(sala, multiplayer.get_remote_sender_id(), accion))
 
 
 func _repartir(nueva: Dictionary) -> void:

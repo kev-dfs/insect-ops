@@ -130,8 +130,8 @@ func _mandar(texto: String) -> void:
 
 ## Llega un mensaje (también el propio, de vuelta del anfitrión).
 func recibir(id: int, texto: String) -> void:
-	var quien: int = SalaRed.personas(red.nombres).find(id)
-	var color: Color = Config.PALETA_COLORES[quien] if quien >= 0 and quien < Config.PALETA_COLORES.size() else Estilo.GRIS
+	var quien := SalaRed.lugar_de(red.sala, id)   # con el color que eligió en la sala
+	var color: Color = Config.PALETA_COLORES[red.sala.partida.jugadores[quien].color] if quien >= 0 else Estilo.GRIS
 	var linea := RichTextLabel.new()
 	linea.bbcode_enabled = true
 	linea.fit_content = true

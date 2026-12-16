@@ -5,6 +5,8 @@ extends Node3D
 ## segundos, equipos: [[tipo, ...], ...] }
 signal comenzar(opciones: Dictionary)
 signal en_linea(direccion: String, nombre: String)   # "Jugar en línea": dirección vacía = crear partida; si no, unirse
+signal salir_red      # en línea: se va de la partida (o la cierra, si es el anfitrión)
+signal jugar_en_red   # en línea: el anfitrión apretó ¡Jugar! con todos listos
 
 const Config = preload("res://scripts/config.gd")
 const Mapa = preload("res://scripts/mapa.gd")
@@ -26,6 +28,7 @@ const Sala = preload("res://scripts/sala.gd")
 const Historia = preload("res://scripts/historia.gd")
 const HistoriaVista = preload("res://scripts/historia_vista.gd")
 const Red = preload("res://scripts/red.gd")
+const SalaRed = preload("res://scripts/sala_red.gd")
 const Trofeos = preload("res://scripts/trofeos.gd")
 const TrofeosVista = preload("res://scripts/trofeos_vista.gd")
 
@@ -96,6 +99,11 @@ var _rotulo_mapa: Label      # describe el mapa que se está mostrando
 var _previa_mapa: TextureRect
 var _mapa_a_la_vista := false  # el panel va abajo y la isla arriba
 var _lejania := 0.0            # 0: cámara cerca, entre el pasto (fondo del menú); 1: la isla entera
+# En línea (abrir_en_red): las mismas pantallas, con lo que diga la sala de la red.
+var red: Node = null
+var _anfitrion_red := false
+var _direcciones_red := ""     # lo que el anfitrión le dicta a sus amigos para conectarse
+var _problema_red := false     # algo falló: se muestra eso y ya no se dibuja la sala
 
 
 static func por_defecto() -> Dictionary:
@@ -332,7 +340,7 @@ func abrir_trofeos() -> void:
 	botones.merge(vista.botones)
 
 
-## Deja solo la isla de fondo, sin botones (detrás de la Sala en línea).
+## Deja solo la isla de fondo, sin botones.
 func solo_fondo() -> void:
 	_limpiar()
 	_volver = Callable()
@@ -425,21 +433,31 @@ func _ver_ajustes() -> void:
 
 
 func _jugadores() -> void:
+	if _empujar_red():
+		return
 	Config.usar_colores(_colores())
 	var columna := _paso(1, "¿Quiénes juegan?")
 	_volver = _inicio
+	if red != null:
+		var ayuda := _texto(_direcciones_red if _anfitrion_red else "El anfitrión arma la partida: tú eliges tu color.",
+			13, GRIS)
+		ayuda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ayuda.custom_minimum_size.x = 900
+		columna.add_child(ayuda)
 	var fichas := GridContainer.new()
 	fichas.columns = 4
 	fichas.add_theme_constant_override("h_separation", 10)
 	fichas.add_theme_constant_override("v_separation", 10)
 	columna.add_child(fichas)
-	for k in MAXIMO_JUGADORES:
+	for k in _maximo_jugadores():
 		fichas.add_child(_ficha_jugador(k))
 
 	_pie(columna, _inicio, "siguiente", "Siguiente", _reglas)
 
 
 func _reglas() -> void:
+	if _empujar_red():
+		return
 	var columna := _paso(2, "Reglas de la partida")
 	_volver = _jugadores
 	_paginas.clear()
@@ -462,7 +480,7 @@ func _reglas() -> void:
 	columna.add_child(pestanas)
 	for p in [["armas", "Armas · %d de %d" % [activas, partida.armas.size()]],
 			["reglas", "Reglas · %d insectos, vida %d" % [partida.insectos, partida.vida]],
-			["mapa", "Mapa y agua · %s" % Config.NOMBRES_MAPA[partida.mapa]]]:
+			["mapa", "Mapa y agua · %s" % Config.NOMBRES_MAPA[partida.mapa] if red == null else "Agua y final"]]:
 		var b := Button.new()
 		b.text = p[1]
 		b.focus_mode = Control.FOCUS_NONE
@@ -519,17 +537,18 @@ func _reglas() -> void:
 	var pagina_mapa := HBoxContainer.new()
 	pagina_mapa.add_theme_constant_override("separation", 24)
 	pagina_mapa.alignment = BoxContainer.ALIGNMENT_CENTER
-	var previa := VBoxContainer.new()
-	previa.add_theme_constant_override("separation", 4)
-	pagina_mapa.add_child(previa)
-	_previa_mapa = TextureRect.new()
-	_previa_mapa.custom_minimum_size = Vector2(210, 210)
-	_previa_mapa.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_previa_mapa.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_previa_mapa.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	previa.add_child(_previa_mapa)
-	previa.add_child(_texto("Así se ve desde arriba", 13, GRIS))
-	_pintar_previa()
+	if red == null:   # en línea, el mapa se vota en el paso siguiente
+		var previa := VBoxContainer.new()
+		previa.add_theme_constant_override("separation", 4)
+		pagina_mapa.add_child(previa)
+		_previa_mapa = TextureRect.new()
+		_previa_mapa.custom_minimum_size = Vector2(210, 210)
+		_previa_mapa.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_previa_mapa.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_previa_mapa.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		previa.add_child(_previa_mapa)
+		previa.add_child(_texto("Así se ve desde arriba", 13, GRIS))
+		_pintar_previa()
 	var mapa_y_agua := VBoxContainer.new()
 	mapa_y_agua.add_theme_constant_override("separation", 10)
 	mapa_y_agua.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -537,7 +556,8 @@ func _reglas() -> void:
 	var terreno := _tabla()
 	terreno.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	mapa_y_agua.add_child(terreno)
-	_fila(terreno, "mapa", "Mapa", Config.NOMBRES_MAPA[partida.mapa], _cambiar_mapa)
+	if red == null:
+		_fila(terreno, "mapa", "Mapa", Config.NOMBRES_MAPA[partida.mapa], _cambiar_mapa)
 	_fila(terreno, "final", "Cómo termina", NOMBRES_FINAL[FINALES.find(partida.final)], _cambiar_final)
 	# "A los X segundos" para el agua o la muerte súbita; "cada" solo para el agua.
 	if partida.final != "nada":
@@ -546,8 +566,9 @@ func _reglas() -> void:
 		_fila_lista(terreno, "cada")
 	_rotulo_final = _texto(AYUDA_FINAL[FINALES.find(partida.final)], 14, GRIS)
 	mapa_y_agua.add_child(_rotulo_final)
-	_rotulo_mapa = _texto(DESCRIPCION_MAPA[partida.mapa], 15, GRIS)
-	mapa_y_agua.add_child(_rotulo_mapa)
+	if red == null:
+		_rotulo_mapa = _texto(DESCRIPCION_MAPA[partida.mapa], 15, GRIS)
+		mapa_y_agua.add_child(_rotulo_mapa)
 	var tnt := Button.new()
 	tnt.text = "TNT escondida en el mapa: %s" % ("sí" if partida.tnt else "no")
 	tnt.add_theme_font_size_override("font_size", 16)
@@ -637,10 +658,10 @@ func _ficha_jugador(k: int) -> PanelContainer:
 	# Arriba: "JUGADOR 1" y, si se puede quitar, una × chica a la derecha.
 	var arriba := HBoxContainer.new()
 	columna.add_child(arriba)
-	var rotulo := Estilo.encabezado("Jugador %d" % [k + 1], 13, GRIS)
+	var rotulo := Estilo.encabezado("Jugador %d" % [k + 1] if red == null else _nombre_en_red(k), 13, GRIS)
 	rotulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	arriba.add_child(rotulo)
-	if partida.jugadores.size() > 2:
+	if partida.jugadores.size() > 2 and (red == null or jugador.bot):   # en línea, solo los bots se quitan
 		var quitar := _boton("quitar_jugador%d" % k, "×", _quitar_jugador.bind(k), 16)
 		quitar.custom_minimum_size = Vector2(26, 22)
 		quitar.tooltip_text = "Quitar jugador"
@@ -648,7 +669,10 @@ func _ficha_jugador(k: int) -> PanelContainer:
 		quitar.add_theme_color_override("font_color", GRIS)
 		arriba.add_child(quitar)
 	columna.add_child(_selector("color%d" % k, Config.NOMBRES_EQUIPO[k], _cambiar_color.bind(k), color))
-	columna.add_child(_selector("control%d" % k, "Bot" if jugador.bot else "Persona", _cambiar_control.bind(k)))
+	if red == null:
+		columna.add_child(_selector("control%d" % k, "Bot" if jugador.bot else "Persona", _cambiar_control.bind(k)))
+	else:   # en línea, cada persona es alguien conectado: no se vuelve bot
+		columna.add_child(_texto("Bot" if jugador.bot else "Persona en línea", 17, Color.WHITE if jugador.bot else GRIS))
 	if jugador.bot:
 		columna.add_child(_selector("nivel%d" % k, Config.NIVELES[jugador.nivel], _cambiar_nivel.bind(k)))
 	return panel
@@ -698,6 +722,9 @@ func _cambiar_color(sentido: int, k: int) -> void:
 
 # Si otro ya lo tenía, se lo cambian.
 func _elegir_color(k: int, color: int) -> void:
+	if red != null:
+		red.pedir_sala({"que": "color", "k": k, "color": color})
+		return
 	for otro: Dictionary in partida.jugadores:
 		if otro.color == color:
 			otro.color = partida.jugadores[k].color
@@ -750,7 +777,7 @@ func _fila(tabla: GridContainer, clave: String, nombre: String, valor: String, a
 
 
 func _agregar_jugador() -> void:
-	if partida.jugadores.size() < MAXIMO_JUGADORES:
+	if partida.jugadores.size() < _maximo_jugadores():
 		var libre := range(Config.PALETA_NOMBRES.size()).filter(
 			func(n: int) -> bool: return not n in _colores())
 		partida.jugadores.append({"bot": true, "nivel": 1, "color": libre[0]})
@@ -914,11 +941,13 @@ func _elegir_insectos() -> void:
 ## La Sala: una columna por jugador, todas a la vista. Se toca una columna y después los
 ## insectos que quiere; cada persona marca "¡Listo!" cuando completa su equipo.
 func _vista_sala() -> void:
-	var columna := _paso(3, "Elijan sus insectos")
+	var columna := _paso(3 if red == null else 4, "Elijan sus insectos")
 	_volver = _reglas
 	columna.add_theme_constant_override("separation", 8)
 	var pista := "Elige para %s: toca un insecto para agregarlo" % Config.NOMBRES_EQUIPO[_foco] if _foco >= 0 \
 		else "Todos listos: ¡a la batalla!"
+	if red != null:
+		pista = "Elige tus insectos: toca uno para agregarlo; después, ¡Listo!"
 	_pista = _texto(pista, 14, GRIS)
 	columna.add_child(_pista)
 
@@ -964,7 +993,8 @@ func _vista_sala() -> void:
 		tabla.add_child(_columna_jugador(k))
 
 	_pie(columna, _reglas, "batalla", "¡A la batalla!", _batalla)
-	botones["batalla"].disabled = not _sala.todos_listos()
+	if botones.has("batalla"):   # en línea, solo lo tiene el anfitrión
+		botones["batalla"].disabled = not _sala.todos_listos()
 
 
 func _columna_jugador(k: int) -> Control:
@@ -985,7 +1015,8 @@ func _columna_jugador(k: int) -> Control:
 
 	# Arriba: el nombre (tocarlo elige esta columna) y si es persona o bot.
 	var titulo := _boton("columna%d" % k, "%s · %s" % [Config.NOMBRES_EQUIPO[k],
-		"Bot " + Config.NIVELES[j.nivel].to_lower() if j.bot else "Persona"], _enfocar.bind(k), 15)
+		"Bot " + Config.NIVELES[j.nivel].to_lower() if j.bot else ("Persona" if red == null else _nombre_en_red(k))],
+		_enfocar.bind(k), 15)
 	titulo.custom_minimum_size = Vector2(0, 26)
 	Estilo.flecha(titulo)
 	titulo.add_theme_color_override("font_color", color)
@@ -1060,22 +1091,33 @@ func _columna_jugador(k: int) -> Control:
 
 
 func _enfocar(k: int) -> void:
+	if red != null:
+		return   # en línea, cada uno solo su columna
 	_foco = k
 	_vista_sala()
 
 
 func _agregar(tipo: int) -> void:
+	if red != null:
+		red.pedir_sala({"que": "elegir", "tipo": tipo})
+		return
 	if _sala.elegir(Sala.LOCAL, _foco, tipo):
 		_vista_sala()
 
 
 func _quitar(k: int, cual: int) -> void:
+	if red != null:
+		red.pedir_sala({"que": "quitar", "cual": cual})
+		return
 	if _sala.quitar(Sala.LOCAL, k, cual):
 		_foco = k
 		_vista_sala()
 
 
 func _marcar_listo(k: int) -> void:
+	if red != null:
+		red.pedir_sala({"que": "listo"})
+		return
 	_sala.marcar_listo(Sala.LOCAL, k, not _sala.jugadores[k].listo)
 	if _sala.jugadores[k].listo:
 		_foco = _sala.siguiente_pendiente(Sala.LOCAL, k)   # pasa a la siguiente persona que falte
@@ -1115,7 +1157,8 @@ func _batalla() -> void:
 		dentro.add_theme_constant_override("separation", 4)
 		panel.add_child(dentro)
 		dentro.add_child(_texto(Config.NOMBRES_EQUIPO[k], 22, color))
-		dentro.add_child(_texto(("Bot " + Config.NIVELES[j.nivel].to_lower()) if j.bot else "Persona", 13, GRIS))
+		dentro.add_child(_texto(("Bot " + Config.NIVELES[j.nivel].to_lower()) if j.bot
+			else ("Persona" if red == null else _nombre_en_red(k)), 13, GRIS))
 		var fotos := GridContainer.new()
 		fotos.columns = 2 if cuantos <= 4 else 4   # con muchos jugadores, en una sola fila
 		fotos.add_theme_constant_override("h_separation", 4)
@@ -1188,6 +1231,213 @@ func _armar() -> void:
 	comenzar.emit(opciones)
 
 
+# --- En línea: los mismos pasos, armados entre todos ---
+# La sala (sala_red.gd) la guarda el anfitrión. Cada vez que cambia, todos dibujan el paso en que va
+# con las mismas funciones de "Nueva partida". El anfitrión cambia reglas y bots como en su menú y
+# manda la partida (_empujar_red); cada uno elige su color, vota y arma su propia columna.
+
+## Abre las pantallas de "Nueva partida" en línea. `direcciones`: lo que el anfitrión dicta a sus amigos.
+func abrir_en_red(la_red: Node, anfitrion: bool, direcciones := "") -> void:
+	red = la_red
+	_anfitrion_red = anfitrion
+	_direcciones_red = direcciones
+	red.sala_cambio.connect(func(_s: Dictionary) -> void: _sala_en_red())
+	_sala_en_red()
+
+
+## Algo falló (no se pudo conectar, el anfitrión cerró): se dice, con un botón para volver.
+func problema_en_red(texto: String) -> void:
+	_problema_red = true
+	var columna := _nueva_pantalla("Jugar en línea")
+	columna.custom_minimum_size.x = 600
+	var aviso := _texto(texto, 20, Color(1.0, 0.55, 0.45))
+	aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	columna.add_child(aviso)
+	var volver := _boton("volver_red", "Volver al menú", func() -> void: salir_red.emit(), 20)
+	volver.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	columna.add_child(volver)
+	_volver = func() -> void: salir_red.emit()
+
+
+# Dibuja el paso en que va la sala, con la partida que trae.
+func _sala_en_red() -> void:
+	if red == null or _problema_red:
+		return
+	var s: Dictionary = red.sala
+	if s.is_empty() or red.multiplayer.multiplayer_peer == null or SalaRed.lugar_de(s, red.mi_id()) < 0:
+		var columna := _nueva_pantalla("Jugar en línea")
+		columna.add_child(_texto("Conectando…", 20, GRIS))
+		var volver := _boton("volver_red", "Volver al menú", func() -> void: salir_red.emit(), 20)
+		volver.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		columna.add_child(volver)
+		_volver = func() -> void: salir_red.emit()
+		return
+	# Si el anfitrión tiene abierta "Munición", no pierde lo que lleva: se vuelve a abrir igual.
+	var usos_abiertos: Variant = partida.usos.duplicate() if _anfitrion_red and is_instance_valid(_ventana_usos) else null
+	partida = s.partida.duplicate(true)
+	Config.usar_colores(_colores())
+	match s.paso:
+		"jugadores":
+			_jugadores()
+		"reglas":
+			_reglas()
+		"mapa":
+			_votar_mapa()
+		"insectos", "batalla":
+			_sala_desde_red()
+			if s.paso == "insectos":
+				_vista_sala()
+			else:
+				_batalla()
+	_volver = func() -> void: salir_red.emit()
+	_bloquear_ajeno()
+	if usos_abiertos != null and s.paso == "reglas":
+		partida.usos = usos_abiertos
+		abrir_usos()
+
+
+# El anfitrión, al cambiar algo en su menú, lo manda a todos; la sala nueva vuelve y se dibuja.
+# Devuelve si mandó (y entonces no hay que dibujar ahora).
+func _empujar_red() -> bool:
+	if red == null or not _anfitrion_red or _problema_red or red.sala.is_empty() or partida == red.sala.partida:
+		return false
+	red.pedir_sala({"que": "partida", "partida": partida.duplicate(true)})
+	return true
+
+
+func _maximo_jugadores() -> int:
+	return MAXIMO_JUGADORES if red == null else SalaRed.MAXIMO
+
+
+# Cómo se ve cada uno en línea: su nombre (y "tú" el propio).
+func _nombre_en_red(k: int) -> String:
+	var j: Dictionary = partida.jugadores[k]
+	if j.bot:
+		return "Bot"
+	return j.nombre + (" (tú)" if j.dueno == red.mi_id() else "")
+
+
+# La elección de insectos con lo que trae la sala: cada columna es de su dueño.
+func _sala_desde_red() -> void:
+	_sala = Sala.new([], partida.insectos)
+	for j: Dictionary in partida.jugadores:
+		_sala.jugadores.append({"dueno": str(j.dueno), "bot": j.bot, "nivel": j.nivel, "equipo": j.equipo.duplicate(),
+			"listo": j.listo, "voto": -1})
+	_foco = SalaRed.lugar_de(red.sala, red.mi_id())
+
+
+## Solo en línea: todos votan el mapa (los bots ya votaron). Al seguir, gana el más votado; si empatan,
+## sale uno de ellos.
+func _votar_mapa() -> void:
+	var columna := _paso(3, "Voten el mapa")
+	var yo := SalaRed.lugar_de(red.sala, red.mi_id())
+	var mi_voto: int = partida.jugadores[yo].voto
+	if mi_voto >= 0:
+		partida.mapa = mi_voto   # de fondo, la isla que votaste
+	var ayuda := _texto("Toca el mapa que quieres. Gana el que tenga más votos; si empatan, sale uno de ellos.", 14, GRIS)
+	columna.add_child(ayuda)
+	var votos := SalaRed.conteo(red.sala)
+	var grilla := GridContainer.new()
+	grilla.columns = 4
+	grilla.add_theme_constant_override("h_separation", 10)
+	grilla.add_theme_constant_override("v_separation", 10)
+	grilla.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	columna.add_child(grilla)
+	for m in Config.NOMBRES_MAPA.size():
+		var b := _boton("voto%d" % m, "%s\n%s" % [Config.NOMBRES_MAPA[m],
+			"sin votos" if votos[m] == 0 else ("1 voto" if votos[m] == 1 else "%d votos" % votos[m])],
+			func() -> void: red.pedir_sala({"que": "votar", "mapa": m}), 17)
+		b.custom_minimum_size = Vector2(210, 78)
+		b.tooltip_text = DESCRIPCION_MAPA[m]
+		Estilo.ficha(b, m == mi_voto)
+		# Abajo, un punto del color de cada uno que lo votó.
+		var puntos := HBoxContainer.new()
+		puntos.alignment = BoxContainer.ALIGNMENT_CENTER
+		puntos.add_theme_constant_override("separation", 4)
+		puntos.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		puntos.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		puntos.offset_top = -14
+		puntos.offset_bottom = -5
+		b.add_child(puntos)
+		for k in partida.jugadores.size():
+			if partida.jugadores[k].voto == m:
+				var punto := ColorRect.new()
+				punto.color = Config.COLORES_EQUIPO[k]
+				punto.custom_minimum_size = Vector2(9, 9)
+				punto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				puntos.add_child(punto)
+		grilla.add_child(b)
+	_rotulo_mapa = _texto(DESCRIPCION_MAPA[partida.mapa], 15, GRIS)
+	columna.add_child(_rotulo_mapa)
+	_pie(columna, Callable(), "", "", Callable())
+
+
+# Abajo, en línea: el anfitrión lleva los pasos (Atrás y Siguiente); los demás esperan o se van.
+func _pie_red(columna: VBoxContainer) -> void:
+	var fin := HBoxContainer.new()
+	fin.alignment = BoxContainer.ALIGNMENT_CENTER
+	fin.add_theme_constant_override("separation", 16)
+	_relleno(columna)
+	columna.add_child(_separador())
+	columna.add_child(fin)
+	var paso: String = red.sala.paso
+	var i := SalaRed.PASOS.find(paso)
+	if not _anfitrion_red:
+		fin.add_child(_boton("salir_red", "Salir", func() -> void: salir_red.emit(), 20))
+		fin.add_child(_texto("El anfitrión pasa al siguiente paso", 17, GRIS))
+		return
+	if i == 0:
+		fin.add_child(_boton("salir_red", "Cerrar partida", func() -> void: salir_red.emit(), 20))
+	else:
+		fin.add_child(_boton("atras", "Atrás", func() -> void: red.pedir_sala({"que": "paso", "paso": SalaRed.PASOS[i - 1]}), 20))
+	var textos := {"jugadores": ["siguiente", "Siguiente"], "reglas": ["siguiente", "Votar el mapa"],
+		"mapa": ["siguiente", "Elegir insectos"], "insectos": ["batalla", "¡A la batalla!"], "batalla": ["jugar", "¡Jugar!"]}
+	var seguir := func() -> void:
+		if paso == "batalla":
+			_guardar_ultima()
+			jugar_en_red.emit()
+		else:
+			red.pedir_sala({"que": "paso", "paso": SalaRed.PASOS[i + 1]})
+	var b := _boton(textos[paso][0], textos[paso][1], seguir, 22)
+	if paso in ["insectos", "batalla"]:
+		b.disabled = not SalaRed.todos_listos(red.sala)
+		b.tooltip_text = "Se puede cuando todos marcaron ¡Listo!"
+	fin.add_child(b)
+
+
+# Las reglas del anfitrión quedan para la próxima partida (en línea o no).
+func _guardar_ultima() -> void:
+	var guardar := (ultima if not ultima.is_empty() else por_defecto()).duplicate(true)
+	for clave in SalaRed.REGLAS:
+		guardar[clave] = partida[clave]
+	ultima = guardar
+
+
+# En línea, lo que no es tuyo queda a la vista pero no se toca: los invitados solo eligen su color,
+# votan y arman su columna; el anfitrión además maneja reglas, pasos y bots.
+func _bloquear_ajeno() -> void:
+	if red == null:
+		return
+	var yo := SalaRed.lugar_de(red.sala, red.mi_id())
+	var de_alguien := RegEx.create_from_string("^(quitar_jugador|color|nivel|listo|columna|quitar)(\\d+)")
+	for nombre: String in botones:
+		var b: Button = botones[nombre]
+		var hallado := de_alguien.search(nombre)
+		var se_puede: bool
+		if hallado != null:
+			var que := hallado.get_string(1)
+			var k := int(hallado.get_string(2))
+			var de_bot: bool = k < partida.jugadores.size() and partida.jugadores[k].bot
+			se_puede = k == yo and que in ["color", "listo", "columna", "quitar"]
+			if _anfitrion_red and que in ["quitar_jugador", "color", "nivel"]:
+				se_puede = k == yo or de_bot
+		else:
+			se_puede = _anfitrion_red or nombre.begins_with("pestana_") or nombre.begins_with("voto") \
+				or nombre.begins_with("tipo") or nombre in ["salir_red", "volver_red"]
+		if not se_puede:
+			b.disabled = true
+
+
 # --- Piezas ---
 
 func _limpiar() -> void:
@@ -1222,7 +1472,7 @@ func _nueva_pantalla(titulo: String, color := Color.WHITE, tamano := 40, paso :=
 
 ## Uno de los tres pasos de "Nueva partida": panel de tamaño fijo, en el mismo lugar, con la isla arriba.
 func _paso(numero: int, titulo: String, color := Color.WHITE) -> VBoxContainer:
-	var columna := _nueva_pantalla(titulo, color, TITULO_PASO, "Paso %d de 3" % numero)
+	var columna := _nueva_pantalla(titulo, color, TITULO_PASO, "Paso %d de %d" % [numero, 3 if red == null else 4])
 	_mapa_a_la_vista = true
 	_pantalla.anchor_top = ARRIBA_PASO
 	(columna.get_parent() as Control).custom_minimum_size = PANEL_PASO
@@ -1261,6 +1511,9 @@ func _separador() -> HSeparator:
 
 # Atrás a la izquierda, seguir a la derecha.
 func _pie(columna: VBoxContainer, atras: Callable, nombre: String, contenido: String, seguir: Callable) -> void:
+	if red != null:
+		_pie_red(columna)
+		return
 	var fin := HBoxContainer.new()
 	fin.alignment = BoxContainer.ALIGNMENT_CENTER
 	fin.add_theme_constant_override("separation", 16)

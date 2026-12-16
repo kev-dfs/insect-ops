@@ -10,6 +10,7 @@ const Armas = preload("res://scripts/armas.gd")
 const Red = preload("res://scripts/red.gd")
 const PartidaRed = preload("res://scripts/partida_red.gd")
 const SalaRed = preload("res://scripts/sala_red.gd")
+const Menu = preload("res://scripts/menu.gd")
 
 const PASO := 1.0 / 60.0
 const PUERTO := 24699
@@ -29,6 +30,7 @@ func _correr_todo() -> void:
 	await _sala(redes[0], redes[1])
 	await _chat(redes[0], redes[1])
 	await _partida(redes[0], redes[1])
+	await _menus(redes[0], redes[1])   # al final: el menú cambia las medidas del mapa
 	redes[0].cerrar()
 	redes[1].cerrar()
 	_fin()
@@ -86,85 +88,190 @@ func _esperar(segundos := 0.3) -> void:
 		await process_frame
 
 
-# La Sala en línea: cada uno elige sus insectos, el anfitrión pone las reglas y empieza con todos listos.
+# La partida en línea se arma con los mismos pasos de "Nueva partida": quiénes juegan, reglas,
+# votar el mapa, elegir insectos y a la batalla. El anfitrión lleva los pasos y pone las reglas.
 func _sala(red_a: Node, red_b: Node) -> void:
-	print("Sala en línea")
+	print("Sala en línea (los pasos de Nueva partida)")
 	revisar(Red.MAXIMO == 5 and SalaRed.MAXIMO == 6, "en línea caben 6 en total: el anfitrión y 5 invitados")
-	var seis := {1: "a", 2: "b", 3: "c", 4: "d", 5: "e", 6: "f"}
-	var sala_llena := SalaRed.nueva()
-	sala_llena.bots = 3
-	revisar(SalaRed.bots(sala_llena, seis) == 0 and SalaRed.bots(sala_llena, {1: "a", 2: "b", 3: "c", 4: "d"}) == 2,
-		"  y los bots solo llenan hasta 6")
-	# Las reglas de la partida: las elige el anfitrión y van a la partida.
-	var con_reglas := SalaRed.nueva(3, 1, {"vida": 150, "final": "subita", "agua": 300})
-	revisar(con_reglas.reglas.vida == 150 and con_reglas.reglas.final == "subita", "la sala parte con las reglas del anfitrión")
-	var dos := {1: "a", 2: "b"}
-	var otras: Dictionary = con_reglas.reglas.duplicate(true)
-	otras.segundos = 45
-	otras.armas[Armas.Arma.BAZUCA] = false
-	revisar(SalaRed.aplicar(con_reglas, dos, 2, {"que": "reglas", "reglas": otras}).reglas.segundos == 30,
-		"  un invitado no las puede cambiar")
-	var cambiada := SalaRed.aplicar(con_reglas, dos, 1, {"que": "reglas", "reglas": otras})
-	revisar(cambiada.reglas.segundos == 45 and not cambiada.reglas.armas[Armas.Arma.BAZUCA], "  el anfitrión sí")
-	var sin_armas: Dictionary = otras.duplicate(true)
-	sin_armas.armas = sin_armas.armas.map(func(_a: bool) -> bool: return false)
-	revisar(SalaRed.aplicar(cambiada, dos, 1, {"que": "reglas", "reglas": sin_armas}).reglas.armas == cambiada.reglas.armas,
-		"  sin ninguna arma no vale")
-	var con := SalaRed.opciones(cambiada, dos, {"vida": 100, "segundos": 30, "armas": [], "usos": []}, 7)
-	revisar(con.vida == 150 and con.segundos == 45 and con.final == "subita" and con.agua == 300 and not con.armas[Armas.Arma.BAZUCA],
-		"  y la partida se arma con ellas")
 	var id_b: int = red_b.mi_id()
 	await _esperar()
-	revisar(red_b.sala.get("insectos", 0) == 3, "al entrar, el invitado recibe la sala del anfitrión")
-	for tipo in [2, 2, 5, 1]:
-		red_b.pedir_sala({"que": "agregar", "tipo": tipo})
+	var jugadores: Array = red_b.sala.partida.jugadores
+	revisar(jugadores.size() == 3 and jugadores[0].dueno == 1 and jugadores[1].dueno == id_b and jugadores[2].bot
+		and jugadores[1].nombre == "Beto", "al conectarse, Beto aparece solo como jugador (antes del bot)")
+	revisar(jugadores.map(func(j: Dictionary) -> int: return j.color) == [0, 2, 1], "cada uno con un color distinto")
+	# Paso 1: colores y bots.
+	red_b.pedir_sala({"que": "color", "k": 1, "color": 0})
+	red_b.pedir_sala({"que": "color", "k": 2, "color": 5})
 	await _esperar()
-	revisar(red_a.sala.elecciones.get(id_b, []) == [2, 2, 5], "el invitado elige 3 (el cuarto no cabe)")
-	red_b.pedir_sala({"que": "regla", "clave": "bots", "valor": 5})
+	revisar(red_a.sala.partida.jugadores[1].color == 0 and red_a.sala.partida.jugadores[0].color == 2,
+		"cada uno cambia su color (si otro lo tenía, se lo cambian)")
+	revisar(red_a.sala.partida.jugadores[2].color == 1, "  pero no el de otro")
+	var otra: Dictionary = red_a.sala.partida.duplicate(true)
+	otra.jugadores.append({"bot": true, "nivel": 2, "color": 7})
+	otra.vida = 150
+	otra.final = "subita"
+	red_b.pedir_sala({"que": "partida", "partida": otra})
 	await _esperar()
-	revisar(red_a.sala.bots == 1, "el invitado no puede cambiar las reglas")
-	red_b.pedir_sala({"que": "listo"})
-	for tipo in [0, 3, 7]:
-		red_a.pedir_sala({"que": "agregar", "tipo": tipo})
+	revisar(red_a.sala.partida.jugadores.size() == 3 and red_a.sala.partida.vida == 100,
+		"un invitado no puede agregar bots ni cambiar las reglas")
+	red_a.pedir_sala({"que": "partida", "partida": otra})
 	await _esperar()
-	revisar(not SalaRed.se_puede_empezar(red_a.sala, red_a.nombres), "con el anfitrión sin marcar Listo, no se puede empezar")
-	red_a.pedir_sala({"que": "regla", "clave": "bots", "valor": 0})
-	red_a.pedir_sala({"que": "listo"})
+	jugadores = red_b.sala.partida.jugadores
+	revisar(jugadores.size() == 4 and jugadores[3].bot and jugadores[3].nivel == 2 and jugadores[3].equipo.size() == 3
+		and red_b.sala.partida.vida == 150 and red_b.sala.partida.final == "subita",
+		"el anfitrión agrega un bot difícil (con equipo al azar) y pone las reglas; el invitado lo ve")
+	var sin_armas: Dictionary = red_a.sala.partida.duplicate(true)
+	sin_armas.armas = sin_armas.armas.map(func(_a: bool) -> bool: return false)
+	var sin_beto: Dictionary = red_a.sala.partida.duplicate(true)
+	sin_beto.jugadores.remove_at(1)
+	revisar(SalaRed.aplicar(red_a.sala, 1, {"que": "partida", "partida": sin_armas}) == red_a.sala
+		and SalaRed.aplicar(red_a.sala, 1, {"que": "partida", "partida": sin_beto}) == red_a.sala,
+		"  sin armas no vale, y a una persona no se la puede quitar")
+	# Los pasos los lleva el anfitrión.
+	red_b.pedir_sala({"que": "paso", "paso": "mapa"})
 	await _esperar()
-	revisar(SalaRed.se_puede_empezar(red_b.sala, red_b.nombres), "todos listos: se puede empezar (y el invitado lo ve)")
-	var o := SalaRed.opciones(red_a.sala, red_a.nombres, {"armas": [true], "vida": 100}, 42)
-	revisar(o.jugadores.size() == 2 and o.equipos == [[0, 3, 7], [2, 2, 5]] and o.jugadores[1].nombre == "Beto"
-		and o.duenos == ["1", str(id_b)], "la partida sale con los nombres y equipos elegidos, sin bots")
-	red_a.pedir_sala({"que": "regla", "clave": "insectos", "valor": 2})
-	await _esperar()
-	revisar(red_b.sala.elecciones[id_b] == [2, 2] and red_b.sala.listos.is_empty(),
-		"con menos insectos, los equipos se recortan y hay que marcar Listo de nuevo")
-	revisar(SalaRed.aplicar(red_a.sala, red_a.nombres, 99, {"que": "agregar", "tipo": 1}) == red_a.sala,
-		"alguien que no está en la sala no cambia nada")
-	# Votación del mapa: personas por la red; los bots traen su voto.
+	revisar(red_a.sala.paso == "jugadores", "el invitado no cambia de paso")
+	red_a.pedir_sala({"que": "paso", "paso": "mapa"})
 	red_b.pedir_sala({"que": "votar", "mapa": 4})
 	red_a.pedir_sala({"que": "votar", "mapa": 4})
 	red_b.pedir_sala({"que": "votar", "mapa": 99})
 	await _esperar()
-	revisar(red_a.sala.votos.get(id_b) == 4 and red_b.sala.votos.get(1) == 4, "cada uno vota y todos ven los votos (un mapa que no existe no vale)")
-	revisar(SalaRed.opciones(red_a.sala, red_a.nombres, {"armas": [true], "vida": 100}, 5).mapa == 4,
-		"la partida sale en el mapa más votado")
-	var falsa := {1: "Ana", 7: "Beto"}
-	var s := SalaRed.nueva(2, 1)
-	s.bots = 2
-	s.votos_bots = [2, 0, 5, 5, 5, 5]
-	s = SalaRed.aplicar(s, falsa, 1, {"que": "votar", "mapa": 0})
-	s = SalaRed.aplicar(s, falsa, 7, {"que": "votar", "mapa": 2})
-	var conteo := SalaRed.conteo(s, falsa)
-	revisar(conteo[0] == 2 and conteo[2] == 2 and conteo[5] == 0, "cuentan solo los bots que juegan (los 2 primeros): %s" % [conteo])
+	revisar(red_b.sala.paso == "mapa" and SalaRed.conteo(red_a.sala)[4] >= 2,
+		"todos votan el mapa y todos ven los votos (un mapa que no existe no vale)")
+	red_a.pedir_sala({"que": "paso", "paso": "insectos"})
+	await _esperar()
+	revisar(red_b.sala.partida.mapa == 4 or SalaRed.conteo(red_b.sala)[red_b.sala.partida.mapa] >= 2,
+		"al pasar a elegir insectos queda el mapa más votado (%s)" % Config.NOMBRES_MAPA[red_b.sala.partida.mapa])
+	# Paso de insectos: cada uno arma solo su columna.
+	for tipo in [2, 2, 5, 1]:
+		red_b.pedir_sala({"que": "elegir", "tipo": tipo})
+	await _esperar()
+	revisar(red_a.sala.partida.jugadores[1].equipo == [2, 2, 5], "el invitado elige 3 (el cuarto no cabe)")
+	red_b.pedir_sala({"que": "listo"})
+	for tipo in [0, 3, 7]:
+		red_a.pedir_sala({"que": "elegir", "tipo": tipo})
+	await _esperar()
+	revisar(not SalaRed.todos_listos(red_a.sala), "con el anfitrión sin marcar Listo, no se puede seguir")
+	red_a.pedir_sala({"que": "paso", "paso": "batalla"})
+	red_a.pedir_sala({"que": "listo"})
+	await _esperar()
+	revisar(red_a.sala.paso == "insectos" and SalaRed.todos_listos(red_b.sala),
+		"no se pasa a la batalla sin todos listos; ya listos, el invitado lo ve")
+	red_a.pedir_sala({"que": "paso", "paso": "batalla"})
+	await _esperar()
+	var o := SalaRed.opciones(red_a.sala, 42)
+	revisar(red_b.sala.paso == "batalla" and o.jugadores.size() == 4 and o.equipos[0] == [0, 3, 7]
+		and o.equipos[1] == [2, 2, 5] and o.jugadores[1].nombre == "Beto" and o.duenos == ["1", str(id_b), "", ""]
+		and o.vida == 150 and o.final == "subita" and o.semilla == 42,
+		"la partida sale con los nombres, colores, equipos, bots y reglas de la sala")
+	revisar(SalaRed.aplicar(red_a.sala, 99, {"que": "elegir", "tipo": 1}) == red_a.sala,
+		"alguien que no está en la sala no cambia nada")
+	var menos: Dictionary = red_a.sala.partida.duplicate(true)
+	menos.insectos = 2
+	red_a.pedir_sala({"que": "partida", "partida": menos})
+	await _esperar()
+	jugadores = red_b.sala.partida.jugadores
+	revisar(jugadores[1].equipo == [2, 2] and jugadores[3].equipo.size() == 2,
+		"con menos insectos, los equipos se recortan (y los bots sortean de nuevo)")
+	# Quien se va, sale de la lista; si cabe alguien más y está lleno de bots, sale un bot.
+	var s := SalaRed.sincronizar(red_a.sala, {1: "Ana"})
+	revisar(s.partida.jugadores.size() == 3 and SalaRed.lugar_de(s, id_b) < 0, "si Beto se va, sale de la lista")
+	var lleno: Dictionary = SalaRed.nueva({}, "Ana")
+	lleno = SalaRed.sincronizar(lleno, {1: "Ana", 2: "B", 3: "C", 4: "D", 5: "E"})
+	revisar(lleno.partida.jugadores.size() == 6, "con 5 personas y un bot son 6")
+	lleno = SalaRed.sincronizar(lleno, {1: "Ana", 2: "B", 3: "C", 4: "D", 5: "E", 6: "F"})
+	revisar(lleno.partida.jugadores.size() == 6 and lleno.partida.jugadores.all(func(j: Dictionary) -> bool: return not j.bot),
+		"  y si entra una sexta persona, el bot le deja el lugar")
+	# Empates en la votación: sale uno de los empatados.
+	var votos: Dictionary = SalaRed.nueva({}, "Ana")
+	votos.partida.jugadores[0].voto = 0
+	votos.partida.jugadores[1].voto = 2
 	var salen := {}
-	for semilla in 20:
-		salen[SalaRed.ganador(s, falsa, semilla)] = true
-	revisar(salen.keys().size() == 2 and salen.has(0) and salen.has(2), "con empate sale uno de los empatados, según la semilla")
-	var sin_votos := SalaRed.nueva(2, 3)
-	sin_votos.bots = 0
-	revisar(SalaRed.ganador(sin_votos, falsa, 1) == 3, "sin votos queda el mapa de la sala")
-	revisar(not SalaRed.sacar(s, 7).votos.has(7), "si alguien se va, su voto también")
+	for suerte in 20:
+		salen[SalaRed.ganador(votos, suerte)] = true
+	revisar(salen.keys().size() == 2 and salen.has(0) and salen.has(2), "con empate sale uno de los empatados")
+	votos.partida.jugadores[0].voto = -1
+	votos.partida.jugadores[1].voto = -1
+	votos.partida.mapa = 3
+	revisar(SalaRed.ganador(votos, 1) == 3, "sin votos queda el mapa que traía")
+	# Lo que el anfitrión eligió la vez anterior sirve de partida (si vale).
+	var base := SalaRed.nueva({"vida": 175, "segundos": 7, "final": "nada"}, "Ana")
+	revisar(base.partida.vida == 175 and base.partida.segundos == 30 and base.partida.final == "nada",
+		"la sala parte con las reglas de la última partida del anfitrión (lo que no vale, como siempre)")
+
+
+# Las pantallas: en línea se ven las mismas de "Nueva partida"; el invitado ve todo pero solo toca lo suyo.
+func _menus(red_a: Node, red_b: Node) -> void:
+	print("Pantallas en línea (las de Nueva partida)")
+	red_a.pedir_sala({"que": "paso", "paso": "jugadores"})
+	await _esperar()
+	var menu_a := Menu.new()
+	red_a.get_parent().add_child(menu_a)
+	var menu_b := Menu.new()
+	red_b.get_parent().add_child(menu_b)
+	var avisos := []
+	menu_a.jugar_en_red.connect(func() -> void: avisos.append("jugar"))
+	menu_a.abrir_en_red(red_a, true, "Se conectan a 1.2.3.4")
+	menu_b.abrir_en_red(red_b, false)
+	await process_frame
+	var yo_b := SalaRed.lugar_de(red_b.sala, red_b.mi_id())
+	revisar(menu_b.botones.has("color%d_mas" % yo_b) and not menu_b.botones["color%d_mas" % yo_b].disabled
+		and menu_b.botones["agregar"].disabled and not menu_b.botones.has("siguiente"),
+		"paso 1 igual que en local: el invitado cambia su color, pero no agrega bots ni sigue")
+	revisar(not menu_a.botones["agregar"].disabled and not menu_a.botones["siguiente"].disabled
+		and menu_a.botones["color%d_mas" % yo_b].disabled, "el anfitrión agrega bots y sigue, pero no cambia el color de otro")
+	menu_a.botones["agregar"].pressed.emit()
+	await _esperar()
+	revisar(red_b.sala.partida.jugadores.size() == 5 and menu_b.partida.jugadores.size() == 5,
+		"el anfitrión agrega un bot desde su pantalla y el invitado lo ve")
+	menu_b.botones["color%d_mas" % yo_b].pressed.emit()
+	await _esperar()
+	revisar(red_a.sala.partida.jugadores[yo_b].color != menu_a.partida.jugadores[0].color, "el invitado cambia su color")
+	menu_a.botones["siguiente"].pressed.emit()
+	await _esperar()
+	revisar(red_b.sala.paso == "reglas" and menu_b.botones.has("vida_mas") and menu_b.botones["vida_mas"].disabled
+		and menu_b.botones["arma0"].disabled, "paso 2: el invitado ve las reglas sin poder tocarlas")
+	var vida: int = red_a.sala.partida.vida
+	menu_a.botones["vida_mas"].pressed.emit()
+	await _esperar()
+	revisar(red_b.sala.partida.vida == vida + 25 and menu_b.partida.vida == vida + 25,
+		"el anfitrión sube la vida en su pantalla y le llega al invitado")
+	menu_a.botones["siguiente"].pressed.emit()
+	await _esperar()
+	revisar(menu_b.botones.has("voto2") and not menu_b.botones["voto2"].disabled, "paso 3: votar el mapa")
+	menu_b.botones["voto2"].pressed.emit()
+	await _esperar()
+	revisar(red_a.sala.partida.jugadores[yo_b].voto == 2, "  el voto del invitado llega")
+	menu_a.botones["siguiente"].pressed.emit()
+	await _esperar()
+	revisar(red_b.sala.paso == "insectos" and not menu_b.botones["quitar%d_0" % yo_b].disabled
+		and not menu_b.botones["listo%d" % yo_b].disabled and menu_b.botones["listo0"].disabled,
+		"paso 4: cada uno elige sus insectos en su columna (la del anfitrión no la toca)")
+	for n in 2:
+		while not red_b.sala.partida.jugadores[yo_b].equipo.is_empty():
+			menu_b.botones["quitar%d_0" % yo_b].pressed.emit()
+			await _esperar(0.1)
+	for n in red_b.sala.partida.insectos:
+		menu_b.botones["tipo3"].pressed.emit()
+		await _esperar(0.1)
+	menu_b.botones["listo%d" % yo_b].pressed.emit()
+	await _esperar()
+	revisar(red_a.sala.partida.jugadores[yo_b].equipo.all(func(t: int) -> bool: return t == 3)
+		and red_a.sala.partida.jugadores[yo_b].listo, "el invitado arma su equipo desde su pantalla y marca ¡Listo!")
+	if not red_a.sala.partida.jugadores[0].listo:
+		while red_a.sala.partida.jugadores[0].equipo.size() < red_a.sala.partida.insectos:
+			menu_a.botones["tipo0"].pressed.emit()
+			await _esperar(0.1)
+		menu_a.botones["listo0"].pressed.emit()
+		await _esperar()
+	menu_a.botones["batalla"].pressed.emit()
+	await _esperar()
+	revisar(red_b.sala.paso == "batalla" and not menu_a.botones["jugar"].disabled, "paso 5: a la batalla, todos ven los equipos")
+	menu_a.botones["jugar"].pressed.emit()
+	revisar(avisos == ["jugar"] and Menu.ultima.vida == vida + 25, "¡Jugar! avisa para empezar y guarda las reglas del anfitrión")
+	menu_a.queue_free()
+	menu_b.queue_free()
+	await process_frame
 
 
 # El chat: lo que escribe uno le llega a todos con su nombre, también la ventana con la barra y sus botones.

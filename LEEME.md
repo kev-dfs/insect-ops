@@ -14,17 +14,19 @@ Para usar los atajos `.bat` de abajo hace falta **Godot 4.7.2** en Windows. Se i
 - **Mirar una partida de puros bots:** doble clic en `VER_BOTS.bat`.
 - **Jugar en línea con un amigo (en prueba):** botón **En línea** del menú.
   - Escribe **Tu nombre** (se guarda).
-  - Uno aprieta **Crear partida**; los demás (hasta 7) escriben su dirección en **Unirse** (puerto 24680 si no se escribe otro).
-  - Todos entran a la **Sala en línea**:
-    - cada uno toca sus insectos en el catálogo y marca **¡Listo!**;
-    - todos **votan el mapa** (los bots también); gana el más votado y, si empatan, uno de ellos al azar;
-    - el que creó la partida elige insectos por jugador, cuántos bots (0 a 6) y su nivel, y aprieta **¡Empezar con N personas!** cuando todos están listos (hacen falta al menos 2 jugadores, contando bots). Al pasar el mouse sobre un mapa se ve quién lo votó; los bots votan al azar.
-  - **En la misma casa:** la dirección que sale arriba en la Sala en línea del que creó la partida (por ejemplo `192.168.3.5`).
+  - Uno aprieta **Crear partida**; los demás (hasta 5, 6 en total) escriben su dirección en **Unirse** (puerto 24680 si no se escribe otro).
+  - Todos ven **las mismas pantallas de Nueva partida**. El anfitrión pasa de un paso al siguiente; los demás miran y tocan solo lo suyo (y pueden **Salir**):
+    1. **¿Quiénes juegan?** Cada persona que se conecta aparece sola con su nombre. El anfitrión agrega o quita bots y elige su nivel; cada uno elige su color.
+    2. **Reglas de la partida:** armas y munición, insectos, vida, segundos, cómo termina y TNT escondida. Las pone el anfitrión; los demás las ven.
+    3. **Voten el mapa:** todos votan (los bots también); gana el más votado y, si empatan, uno de ellos al azar. Se ve un punto del color de cada uno que votó.
+    4. **Elijan sus insectos:** cada uno arma su columna y marca **¡Listo!**.
+    5. **¡A la batalla!:** todos ven los equipos y el anfitrión aprieta **¡Jugar!**.
+  - **En la misma casa:** la dirección que sale arriba en "¿Quiénes juegan?" del que creó la partida (por ejemplo `192.168.3.5`).
   - **En casas distintas, sin tocar el router:** quien crea la partida instala [playit.gg](https://playit.gg), crea un túnel **UDP** hacia el puerto local **24680** y le pasa a su amigo la dirección que le da playit (algo como `nombre.ply.gg:12345`). El amigo solo necesita el juego.
-  - Armas, vida, tiempos, mapa, cómo termina y TNT escondida son los de la última partida que armó el anfitrión en el menú **desde que abrió el juego**; si no armó ninguna, los de siempre.
+  - Las reglas parten como las de la última partida que armó el anfitrión **desde que abrió el juego**; si no armó ninguna, las de siempre.
   - Si alguien se desconecta en plena partida, un bot sigue con su equipo. Todavía no se puede volver a entrar.
   - **Chat:** en la Sala y en la partida, **T** abre la barra. Escribe y aprieta Enter (o Enviar), o toca uno de los 6 mensajes rápidos ("¡Buena!", "Jajaja"…). Los mensajes se borran solos a los 10 segundos. Para hablar con voz, usen Discord o una llamada.
-- **Probar el juego en red en un solo PC:** doble clic en `JUGAR_RED.bat` abre dos ventanas, el anfitrión y un invitado conectado a él; en la del anfitrión, aprieta **¡Empezar con 2 personas!**. `JUGAR_RED.bat anfitrion` abre solo el anfitrión, y `JUGAR_RED.bat <dirección>` se une a esa dirección.
+- **Probar el juego en red en un solo PC:** doble clic en `JUGAR_RED.bat` abre dos ventanas, el anfitrión y un invitado conectado a él; en la del anfitrión, sigue los pasos hasta **¡Jugar!**. `JUGAR_RED.bat anfitrion` abre solo el anfitrión, y `JUGAR_RED.bat <dirección>` se une a esa dirección.
 
 ## Cómo se juega
 

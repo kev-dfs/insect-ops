@@ -110,7 +110,7 @@ Opciones propias del juego (van después de `--`, separadas de las de Godot):
 | `-- --ver-mapa` | Visor del mapa grande (lo mismo que `VER_MAPA.bat`). |
 | `-- --captura=carpeta` | Juega solo con teclas y clics simulados y guarda capturas en `carpeta` (ver `scripts/recorrido.gd`). |
 | `-- --captura-menu=carpeta` | Recorre el menú con clics simulados, arma una partida y guarda capturas. |
-| `-- --anfitrion` | Juego en red: crea una partida (puerto 24680) y abre la Sala en línea, donde cada uno elige sus insectos. |
+| `-- --anfitrion` | Juego en red: crea una partida (puerto 24680) y abre los pasos de Nueva partida en línea, donde cada uno elige sus insectos. |
 | `-- --unirse=dirección` | Juego en red: se une al anfitrión de esa dirección. |
 
 Ejemplo: `& $G --path . -- --espectar`
@@ -278,7 +278,7 @@ Los scripts no usan `class_name` ni *autoloads*: cada uno carga lo que necesita 
 | `trofeos.gd` · `trofeos_partida.gd` · `trofeos_vista.gd` · `trofeo_aviso.gd` | Los 32 trofeos: lista y guardado, quién los gana en la partida, la pantalla y el aviso. |
 | **En línea** | |
 | `red.gd` | Conexión ENet (puerto 24680): crear o unirse a una partida. |
-| `sala_red.gd` · `sala_red_vista.gd` | La Sala en línea: reglas del anfitrión, insectos de cada persona, listos y voto de mapa. |
+| `sala_red.gd` | La partida en línea mientras se arma (la dibuja `menu.gd`, con las mismas pantallas de Nueva partida): jugadores, reglas del anfitrión, voto de mapa, insectos de cada persona y listos. |
 | `partida_red.gd` | La partida en red paso a paso: todos los computadores simulan lo mismo con los mismos mandos. |
 | `chat.gd` | El chat (tecla T) en la Sala y en la partida. |
 | **Herramientas** | |

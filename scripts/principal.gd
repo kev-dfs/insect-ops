@@ -10,7 +10,6 @@ const Bitacora = preload("res://scripts/bitacora.gd")
 const Red = preload("res://scripts/red.gd")
 const Estilo = preload("res://scripts/estilo.gd")
 const SalaRed = preload("res://scripts/sala_red.gd")
-const SalaRedVista = preload("res://scripts/sala_red_vista.gd")
 const PartidaRed = preload("res://scripts/partida_red.gd")
 const Chat = preload("res://scripts/chat.gd")
 const Trofeos = preload("res://scripts/trofeos.gd")
@@ -27,8 +26,7 @@ var menu: Menu
 var juego: Juego
 var red: Red             # juego en red (null: en este computador)
 var _espera: Label       # el aviso de que se cortó la partida en línea
-var _caja_espera: CanvasLayer   # encima de todo: la Sala en línea, o el aviso de que se cortó
-var sala_red: SalaRedVista      # la Sala en línea (null fuera de ella)
+var _caja_espera: CanvasLayer   # encima de todo: el aviso de que se cortó la partida en línea
 var chat: Chat                  # el chat en línea (T), en la Sala y en la partida
 
 
@@ -78,7 +76,7 @@ func mostrar_menu(historia := false) -> void:
 		juego.queue_free()
 		juego = null
 	if menu:
-		remove_child(menu)   # el de fondo de la Sala en línea
+		remove_child(menu)   # el de antes (por ejemplo, el de la partida en línea)
 		menu.queue_free()
 	menu = Menu.new()
 	menu.comenzar.connect(jugar)
@@ -469,14 +467,12 @@ func _foto(carpeta: String, nombre: String, espera: float = 1.0) -> void:
 # --- Juego en red: "Jugar en línea" en el menú, o dos ventanas con JUGAR_RED.bat ---
 
 func _entrar_en_linea(direccion: String, nombre: String) -> void:
-	if menu:
-		menu.solo_fondo()   # la isla del menú queda de fondo de la Sala en línea
 	abrir_red(direccion, nombre)
 
 
 ## Con `direccion` vacía, este computador es el anfitrión; si no, se une a esa dirección.
 ## La dirección puede traer el puerto ("algo.playit.gg:12345"); si no, usa Red.PUERTO.
-## Las dos cosas llevan a la Sala en línea, donde cada uno elige sus insectos.
+## Las dos cosas llevan a los mismos pasos de "Nueva partida", armados entre todos (menu.gd en red).
 func abrir_red(direccion: String, nombre := "") -> void:
 	_cerrar_red()
 	red = Red.new()
@@ -491,23 +487,21 @@ func abrir_red(direccion: String, nombre := "") -> void:
 	var texto := ""
 	if anfitrion:
 		var base := _base_en_red()
-		red.sala = SalaRed.nueva(base.insectos, base.mapa, base)
+		red.sala = SalaRed.nueva(base, nombre if nombre != "" else "Anfitrión")
 		error = red.crear(nombre if nombre != "" else "Anfitrión")
 		texto = "Se conectan a %s en tu casa, o a la dirección de playit.gg (túnel UDP al puerto %d) desde otra casa." \
 			% [", ".join(Red.direcciones()), Red.PUERTO]
 	else:
 		var donde := Red.separar(direccion)
 		error = red.unirse(nombre if nombre != "" else "Invitado", donde[0], donde[1])
-	_caja_espera = CanvasLayer.new()
-	_caja_espera.layer = 50
-	add_child(_caja_espera)
-	sala_red = SalaRedVista.new(red, anfitrion, texto)
+	if menu == null:
+		mostrar_menu()
+	menu.salir_red.connect(cancelar_red)
+	menu.jugar_en_red.connect(_empezar_en_red)
+	menu.abrir_en_red(red, anfitrion, texto)
 	if error != OK:
-		sala_red.problema = "No se pudo abrir el puerto %d: ¿hay otro Insect Ops abierto?" % Red.PUERTO if anfitrion \
-			else "No se pudo conectar con %s" % direccion
-	_caja_espera.add_child(sala_red)
-	sala_red.volver.connect(cancelar_red)
-	sala_red.empezar.connect(_empezar_en_red)
+		menu.problema_en_red("No se pudo abrir el puerto %d: ¿hay otro Insect Ops abierto?" % Red.PUERTO if anfitrion
+			else "No se pudo conectar con %s" % direccion)
 
 
 # Armas, vida y tiempos: los de la última partida del anfitrión (o los de siempre).
@@ -517,11 +511,9 @@ func _base_en_red() -> Dictionary:
 
 # Si se corta en la Sala, lo dice la Sala; si se corta jugando, sale un aviso encima de la partida.
 func _fallo_de_red(texto: String) -> void:
-	if sala_red != null:
-		sala_red.problema = texto
-		sala_red.dibujar()
-		return
 	if juego == null:
+		if menu != null:
+			menu.problema_en_red(texto)
 		return
 	_armar_aviso("%s.\nLa partida en línea no puede seguir." % texto)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -569,7 +561,6 @@ func _cerrar_red() -> void:
 		_caja_espera.queue_free()
 		_caja_espera = null
 		_espera = null
-		sala_red = null
 	if red != null:
 		red.cerrar()
 		remove_child(red)
@@ -585,10 +576,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 # El anfitrión empieza con lo que dice la Sala: las personas con sus equipos y los bots al azar.
 func _empezar_en_red() -> void:
-	if red == null or not red.es_anfitrion() or not SalaRed.se_puede_empezar(red.sala, red.nombres):
+	if red == null or not red.es_anfitrion() or red.sala.get("paso") != "batalla" or not SalaRed.todos_listos(red.sala):
 		return
 	red.multiplayer.multiplayer_peer.refuse_new_connections = true   # ya empezó: nadie más entra
-	red.empezar_partida(SalaRed.opciones(red.sala, red.nombres, _base_en_red(), randi()))
+	red.empezar_partida(SalaRed.opciones(red.sala, randi()))
 
 
 func _partida_en_red(opciones: Dictionary) -> void:
@@ -596,5 +587,4 @@ func _partida_en_red(opciones: Dictionary) -> void:
 		_caja_espera.queue_free()
 		_caja_espera = null
 		_espera = null
-		sala_red = null
 	jugar(opciones)
