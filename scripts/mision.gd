@@ -236,6 +236,8 @@ func _preparar_objetivo(o: Dictionary) -> void:
 			meta = Vector3(c.x + 0.5, h, c.y + 0.5)
 			_atrapado = InsectoVista.new(Insecto.new(o.insecto, TUYO, meta))
 			_atrapado.position = meta
+			if juego.jardin != null:
+				_atrapado.position.y += juego.jardin.desnivel(meta)
 			juego.add_child(_atrapado)
 			_decorado.append(_atrapado)
 			_marcar("¡AUXILIO!", COLOR_META, meta + Vector3(0, 4.0 if jaula else 2.2, 0))
@@ -479,6 +481,7 @@ func _sumar_rival(tipo: int) -> bool:
 	i.mirada = juego.insectos[0].mirada
 	juego.insectos.append(i)
 	var vista := InsectoVista.new(i)
+	vista.jardin = juego.jardin
 	juego.add_child(vista)
 	juego.vistas.append(vista)
 	juego._marcador._maximos.append(i.vida)

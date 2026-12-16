@@ -10,6 +10,7 @@ const Config = preload("res://scripts/config.gd")
 const Mapa = preload("res://scripts/mapa.gd")
 const Armas = preload("res://scripts/armas.gd")
 const MapaVista = preload("res://scripts/mapa_vista.gd")
+const JardinVista = preload("res://scripts/jardin_vista.gd")
 const Escenario = preload("res://scripts/escenario.gd")
 const Insecto = preload("res://scripts/insecto.gd")
 const InsectoVista = preload("res://scripts/insecto_vista.gd")
@@ -87,10 +88,12 @@ var _paginas := {}                # pestaña -> su contenido
 var _islas := {}             # tipo de mapa -> { nodo, mapa } ya armado
 var _semilla := 0            # la misma para todos los tipos, para compararlos
 var _estilo_visto := -1      # la que se está mostrando
+var _escenario: Node3D       # cielo y sol (cambian con el estilo de dibujo)
 var _reloj_azar := 0.0
 var _rotulo_mapa: Label      # describe el mapa que se está mostrando
 var _previa_mapa: TextureRect
 var _mapa_a_la_vista := false  # el panel va abajo y la isla arriba
+var _lejania := 0.0            # 0: cámara cerca, entre el pasto (fondo del menú); 1: la isla entera
 
 
 static func por_defecto() -> Dictionary:
@@ -110,7 +113,9 @@ func _ready() -> void:
 	Config.usar_colores(_colores())
 	Config.ANCHO = LADO_FONDO
 	_semilla = randi()
-	add_child(Escenario.new())
+	InsectoVista.redondo = Ajustes.jardin()
+	_escenario = Escenario.new()
+	add_child(_escenario)
 	_mostrar_mapa(partida.mapa if partida.mapa != Mapa.Estilo.AL_AZAR else Mapa.Estilo.COLINAS)
 	add_child(_camara)
 	_camara.fov = 55.0
@@ -128,8 +133,12 @@ func _unhandled_input(evento: InputEvent) -> void:
 func _process(delta: float) -> void:
 	_giro += delta * 0.08
 	var centro := Vector3(LADO_FONDO / 2.0, 2.0, LADO_FONDO / 2.0)
-	_camara.position = centro + Vector3(sin(_giro) * 48.0, 34.0, cos(_giro) * 48.0)
-	_camara.look_at(centro)
+	# De fondo, la cámara va cerca y baja, así el paisaje llena la pantalla alrededor del panel.
+	# Al elegir el mapa se aleja para mostrar la isla entera.
+	_lejania = lerpf(_lejania, 1.0 if _mapa_a_la_vista else 0.0, 1.0 - exp(-4.0 * delta))
+	var radio := lerpf(23.0, 48.0, _lejania)
+	_camara.position = centro + Vector3(sin(_giro) * radio, lerpf(11.0, 34.0, _lejania), cos(_giro) * radio)
+	_camara.look_at(centro + Vector3.UP * lerpf(1.5, 0.0, _lejania))
 	_camara.v_offset = lerpf(_camara.v_offset, -15.0 if _mapa_a_la_vista else 0.0, 1.0 - exp(-8.0 * delta))
 	_actualizar_fondo(delta)
 
@@ -145,9 +154,14 @@ func _crear_isla(estilo: int, por_cuadro: int) -> void:
 	var mapa := Mapa.new()
 	mapa.generar(_semilla)
 	var nodo := Node3D.new()
-	var vista := MapaVista.new(mapa)
-	vista.por_cuadro = por_cuadro
-	nodo.add_child(vista)
+	if Ajustes.jardin():
+		var jardin := JardinVista.new(mapa)
+		jardin.por_cuadro = por_cuadro
+		nodo.add_child(jardin)
+	else:
+		var vista := MapaVista.new(mapa)
+		vista.por_cuadro = por_cuadro
+		nodo.add_child(vista)
 	nodo.add_child(AguaVista.new(mapa))
 	nodo.visible = false
 	add_child(nodo)
@@ -162,6 +176,20 @@ func _mostrar_mapa(estilo: int) -> void:
 	for k: int in _islas:
 		_islas[k].nodo.visible = k == estilo
 	_estilo_visto = estilo
+
+
+# Se cambió el estilo de dibujo en Ajustes: la isla del fondo, el cielo y los insectos se rehacen.
+func _cambiar_estilo_dibujo() -> void:
+	InsectoVista.redondo = Ajustes.jardin()
+	_escenario.queue_free()
+	_escenario = Escenario.new()
+	add_child(_escenario)
+	for isla: Dictionary in _islas.values():
+		isla.nodo.queue_free()
+	_islas.clear()
+	var estilo := _estilo_visto
+	_estilo_visto = -1
+	_mostrar_mapa(maxi(estilo, 0))
 
 
 # Prepara las que faltan, de a una y sin apuro.
@@ -384,7 +412,11 @@ func _ver_ajustes() -> void:
 	var ajustes := Ajustes.new()
 	_capa.add_child(ajustes)
 	_pantalla = ajustes
-	ajustes.cerrar.connect(_inicio)
+	var jardin_antes := Ajustes.jardin()
+	ajustes.cerrar.connect(func() -> void:
+		if Ajustes.jardin() != jardin_antes:
+			_cambiar_estilo_dibujo()
+		_inicio())
 	botones["volver_ajustes"] = ajustes.botones["volver_ajustes"]
 
 

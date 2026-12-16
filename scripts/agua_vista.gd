@@ -3,6 +3,7 @@ extends Node3D
 
 const Config = preload("res://scripts/config.gd")
 const Mapa = preload("res://scripts/mapa.gd")
+const Ajustes = preload("res://scripts/ajustes.gd")
 
 const _LEJOS := 600.0
 
@@ -13,6 +14,7 @@ uniform vec3 hondo : source_color = vec3(0.05, 0.30, 0.62);
 uniform vec3 claro : source_color = vec3(0.16, 0.55, 0.84);
 uniform vec3 bajo : source_color = vec3(0.28, 0.82, 0.80);
 uniform vec3 espuma : source_color = vec3(0.95, 0.99, 1.0);
+uniform float calma = 0.0;   // jardín: lejos el agua se aquieta (sin dibujo que parezca pixelado)
 varying vec3 mundo;
 
 void vertex() {
@@ -29,6 +31,9 @@ void fragment() {
 	float borde = smoothstep(0.45, 0.85, orilla + sin(TIME * 2.2 + (mundo.x + mundo.z) * 1.9) * 0.18);
 	// Las crestas van cortadas a ratos, para que no parezcan franjas.
 	cresta *= smoothstep(0.2, 0.9, sin(mundo.x * 0.47 - mundo.z * 0.21 + TIME * 0.4) * sin(mundo.z * 0.19 + 1.7));
+	float lejos = smoothstep(15.0, 70.0, length(VERTEX)) * calma;
+	color = mix(color, mix(hondo, claro, 0.45), lejos);
+	cresta *= 1.0 - lejos;
 	ALBEDO = mix(color, espuma, max(borde * 0.85, cresta * 0.22));
 	ALPHA = mix(0.82, 0.95, borde);
 	ROUGHNESS = 0.25;
@@ -48,6 +53,13 @@ func _init(m: Mapa) -> void:
 	var sombreado := Shader.new()
 	sombreado.code = SOMBREADO
 	_material.shader = sombreado
+	if Ajustes.jardin():
+		# Colores más apagados, como el resto del jardín, y agua quieta a lo lejos.
+		_material.set_shader_parameter("hondo", Color(0.13, 0.31, 0.46))
+		_material.set_shader_parameter("claro", Color(0.22, 0.44, 0.58))
+		_material.set_shader_parameter("bajo", Color(0.34, 0.56, 0.55))
+		_material.set_shader_parameter("espuma", Color(0.88, 0.90, 0.88))
+		_material.set_shader_parameter("calma", 1.0)
 	add_child(_malla)
 
 

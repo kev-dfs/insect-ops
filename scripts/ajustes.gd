@@ -14,6 +14,9 @@ static var pantalla_limpia := false
 ## Temblor de la cámara con las explosiones y los golpes (se puede apagar si marea).
 static var temblor := true
 static var _temblor_leido := false
+## Estilo de dibujo: "jardin" (lomas, pasto, insectos redondeados) o "clasico" (bloques).
+static var estilo := "jardin"
+static var _estilo_leido := false
 static var _leido := false
 var _volumen := Label.new()
 var _musica := Label.new()
@@ -77,6 +80,17 @@ func _ready() -> void:
 	Estilo.boton(sacudir, "temblor")
 	columna.add_child(sacudir)
 	botones["temblor"] = sacudir
+	var dibujo := Button.new()
+	dibujo.add_theme_font_size_override("font_size", 18)
+	dibujo.tooltip_text = "Jardín: lomas, pasto e insectos redondeados.\nClásico: todo de bloques, como antes.\nSolo cambia el dibujo; se ve desde la próxima partida."
+	dibujo.text = _texto_estilo()
+	dibujo.pressed.connect(Sonidos.tocar.bind("clic"))
+	dibujo.pressed.connect(func() -> void:
+		cambiar_estilo("clasico" if jardin() else "jardin")
+		dibujo.text = _texto_estilo())
+	Estilo.boton(dibujo, "estilo")
+	columna.add_child(dibujo)
+	botones["estilo"] = dibujo
 	var registros := Button.new()
 	registros.text = "Abrir carpeta de registros"
 	registros.tooltip_text = "Ahí quedan godot.log e insect-ops.log, para revisar si algo falla"
@@ -117,6 +131,30 @@ static func cambiar_pantalla(nueva: bool, guardar := true) -> void:
 		var ajustes := ConfigFile.new()
 		ajustes.load(Sonidos.AJUSTES)
 		ajustes.set_value("pantalla", "limpia", nueva)
+		ajustes.save(Sonidos.AJUSTES)
+
+
+static func _texto_estilo() -> String:
+	return "Estilo: jardín" if jardin() else "Estilo: clásico"
+
+
+## Si se dibuja con el estilo jardín (se lee del archivo de ajustes la primera vez).
+static func jardin() -> bool:
+	if not _estilo_leido:
+		_estilo_leido = true
+		var ajustes := ConfigFile.new()
+		if ajustes.load(Sonidos.AJUSTES) == OK:
+			estilo = str(ajustes.get_value("pantalla", "estilo", "jardin"))
+	return estilo != "clasico"
+
+
+static func cambiar_estilo(nuevo: String, guardar := true) -> void:
+	_estilo_leido = true
+	estilo = nuevo
+	if guardar:
+		var ajustes := ConfigFile.new()
+		ajustes.load(Sonidos.AJUSTES)
+		ajustes.set_value("pantalla", "estilo", nuevo)
 		ajustes.save(Sonidos.AJUSTES)
 
 

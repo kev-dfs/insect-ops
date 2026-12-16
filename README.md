@@ -127,7 +127,7 @@ Las pruebas están en `pruebas/` y corren las reglas del juego sin ventana (`--h
 |---|---|
 | `probar_mapa.gd` | Generación de la isla, explosiones, balas, rayos, dibujo por trozos y tamaños de mapa. |
 | `probar_insectos.gd` | Movimiento, caídas y habilidades de cada insecto. |
-| `probar_movimiento.gd` | Caminar, correr (Shift) con su aliento, saltar, el salto largo corriendo, el vuelo de la libélula y el gran salto. Imprime las medidas. |
+| `probar_movimiento.gd` | Caminar, correr (Shift) con su aliento (siempre a la vista), saltar, el salto largo corriendo, el vuelo de la libélula y el gran salto. Imprime las medidas. |
 | `probar_insectos_nuevos.gd` | Termita, Abeja, Araña y Luciérnaga: habilidades, ataques y avisos. |
 | `probar_armas.gd` | Daño, alcance y empuje de las armas básicas. |
 | `probar_arsenal.gd` | Granada, escopeta, mina, lanzallamas, ataque aéreo, Espina, Ramazo, Piña, Gota de rocío, Hormiga kamikaze, ataques sin arma, usos por partida, el selector de armas (teclas 1 a 5 por columna) y el bot con las armas. |
@@ -144,11 +144,12 @@ Las pruebas están en `pruebas/` y corren las reglas del juego sin ventana (`--h
 | `probar_sala.gd` | La Sala: elegir en paralelo, permisos, "¡Listo!" y votación de mapa. |
 | `probar_principal.gd` | Del menú a la partida (reglas, colores, insectos alternados), opciones raras, horario del agua, volumen guardado, marcador e historial. |
 | `probar_tutorial.gd` | El tutorial: partida de práctica, muñecos que pasan y pasos que se marcan solos. |
+| `probar_jardin.gd` | El estilo jardín: lomas pegadas a los bloques, casas y rocas con su forma, cráteres que rehacen solo sus trozos, insectos apoyados e inclinados en la loma sin cambiar las reglas, y el ajuste de estilo. |
 | `probar_historia.gd` | El modo historia: progreso guardado, las 18 misiones y sus objetivos, eventos por turno, estrellas, mudas, diálogos y la pantalla del menú. |
 | `probar_trofeos.gd` | Los trofeos: guardado, contadores, los que se ganan en la partida (los bots no ganan), los de la historia y la pantalla. |
 | `probar_red.gd` | Juego en red: dos partidas conectadas por ENet en el mismo programa calculan exactamente lo mismo. |
 
-Son 22 archivos. `PROBAR.bat` corta una prueba trabada a los 5 minutos (`--quit-after`).
+Son 23 archivos. `PROBAR.bat` corta una prueba trabada a los 5 minutos (`--quit-after`).
 
 Correr todas: doble clic en `PROBAR.bat`. Correr una sola:
 
@@ -255,10 +256,11 @@ Los scripts no usan `class_name` ni *autoloads*: cada uno carga lo que necesita 
 | `sala.gd` | La Sala local: quién juega, qué insectos eligió cada uno y si está listo. |
 | **Partida en pantalla** | |
 | `juego.gd` | El archivo más grande. Arma la escena de la partida, mueve la cámara, traduce teclado y mouse a acciones, conecta bot, armas, partida, HUD, pausa y pantalla final. Emite `salir_al_menu`. |
+| `jardin_vista.gd` | Estilo jardín: lomas suaves por trozos, lo que no es tierra bloque a bloque redondeado, pasto que se agacha con los insectos y cosas del jardín. |
 | `mapa_vista.gd` · `agua_vista.gd` | Dibuja el mapa en trozos (solo rehace los que cambiaron) y el mar con olas y espuma. |
-| `insecto_vista.gd` | Modelo de cubos de cada insecto, animaciones del cuerpo, patas y alas, y el arma en la mano. |
+| `insecto_vista.gd` | Modelo de cada insecto (cubos, o redondeado con contorno en el jardín), animaciones del cuerpo, patas y alas, y el arma en la mano. |
 | `efectos.gd` | Escombros, destellos, llamas, humo, polvo, números de daño y estelas. |
-| `escenario.gd` · `texturas.gd` | Cielo y sol; texturas pixeladas de cada material (sano, trizado, muy trizado). |
+| `escenario.gd` · `texturas.gd` | Cielo y sol (tarde suave en el jardín); texturas pixeladas de cada material (sano, trizado, muy trizado). |
 | `selector_armas.gd` · `iconos.gd` | Arma elegida y ventana de armas (Tab) en 5 columnas por tipo; íconos pixelados dibujados por código. |
 | `ficha_turno.gd` | Tarjeta del insecto que juega: retrato, vida y habilidad. |
 | `radar.gd` · `marcador.gd` | Radar de proximidad y marcador de vida por jugador. |
