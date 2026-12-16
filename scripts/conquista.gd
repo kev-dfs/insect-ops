@@ -40,7 +40,7 @@ func _ready() -> void:
 	add_child(_mastil)
 	var bola := BoxMesh.new()
 	bola.size = Vector3(0.2, 0.2, 0.2)
-	bola.material = _material(Color(1.0, 0.78, 0.1))
+	bola.material = _material(color)   # la punta, del color del ganador
 	_punta.mesh = bola
 	add_child(_punta)
 	var base := MeshInstance3D.new()

@@ -7,9 +7,21 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 ### Agregado
 - Los golpes se sienten: la cámara tiembla con cada explosión (según su tamaño y lo cerca que está) y con cada daño; con 10 o más de daño la partida queda quieta un instante; los números de daño crecen con el golpe y uno de 40 o más suena grave. Cuando un insecto queda fuera suena distinto y hay un momento de cámara lenta. En línea no se congela ni va lento (todos tienen que avanzar igual), pero sí tiembla. Nada de esto cambia la partida.
 - Ajustes: "Temblor de cámara: sí / no", por si marea.
+- **Estilo jardín** (Ajustes → "Estilo: jardín / clásico", viene en jardín): el patio visto por un insecto. Lomas suaves con pasto que se mece y se agacha donde hay un insecto, cosas del jardín de adorno, luz de tarde, e insectos redondeados con contorno que se apoyan e inclinan en la loma. Rocas, tablas, metal, TNT, hielo y goma se ven bloque a bloque redondeados, así lo que se ve es lo que tapa. Solo cambia el dibujo: las reglas y la partida en línea son las mismas. Se arma más rápido que el clásico.
+- La barra de aliento se ve siempre (antes solo después de correr) y también sale en la ficha de abajo a la izquierda, con los segundos que quedan.
+- Pruebas nuevas `probar_jardin.gd` y de aliento y Autogol.
 - Prueba nueva `probar_pantallas.gd`: revisa que el menú, los pasos, las ventanas y la partida con 8 jugadores quepan en la pantalla.
 
+### Cambiado
+- Un escalón de un bloque se sube caminando, sin saltar (en el jardín las lomas ya no tienen "paredes invisibles"). Dos bloques siguen pidiendo salto.
+- Con el lanzallamas encendido se puede caminar, y el insecto mira hacia donde sale la llama.
+- Fondo del menú: en el estilo jardín la cámara va cerca, entre el pasto, y el paisaje llena la pantalla alrededor del panel; al elegir el mapa se aleja para mostrar la isla. El mar del jardín tiene colores apagados y lejos queda quieto (sin el dibujo cuadriculado), y ya no se ve el borde cuadrado del fondo marino.
+
 ### Arreglado
+- Lanzallamas: la llama apuntaba solo a la mitad del cuerpo y a veces no quemaba aunque se viera encima; ahora quema si toca pies, centro o cabeza.
+- La punta del mástil de la bandera es del color del equipo ganador (era siempre amarilla).
+- Autogol: ya no se gana por dañarte y después tirarte al agua; solo si tu golpe te deja fuera o te lanza al agua al tiro.
+- El recorrido automático de fotos (`--captura`) volvía a fallar.
 - El historial (J) con más de 4 jugadores se salía por abajo de la pantalla.
 
 ## [0.13.1] - 2026-12-15

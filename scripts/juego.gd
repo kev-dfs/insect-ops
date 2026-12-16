@@ -7,6 +7,7 @@ signal salir_al_menu
 const Config = preload("res://scripts/config.gd")
 const Mapa = preload("res://scripts/mapa.gd")
 const MapaVista = preload("res://scripts/mapa_vista.gd")
+const JardinVista = preload("res://scripts/jardin_vista.gd")
 const Escenario = preload("res://scripts/escenario.gd")
 const Efectos = preload("res://scripts/efectos.gd")
 const Insecto = preload("res://scripts/insecto.gd")
@@ -51,6 +52,8 @@ const COLOR_FUEGO := Color(1.0, 0.52, 0.08)
 
 var mapa := Mapa.new()
 var efectos := Efectos.new()
+## El dibujo del mapa en estilo jardín (null con el estilo clásico).
+var jardin: JardinVista
 # Que los golpes se sientan (solo se ve y se oye: no cambia la partida).
 var _temblor := 0.0          # cuánto tiembla la cámara (0 a 1); baja solo
 var _pausa_golpe := 0.0      # segundos que la partida queda quieta tras un golpe (fuera de red)
@@ -194,7 +197,12 @@ func _ready() -> void:
 	Config.ANCHO = Config.lado_para(equipos_bot.size() * Config.POR_EQUIPO)
 	lejania = Config.ANCHO * 1.1
 	add_child(Escenario.new())
-	add_child(MapaVista.new(mapa))
+	InsectoVista.redondo = Ajustes.jardin()
+	if Ajustes.jardin():
+		jardin = JardinVista.new(mapa)
+		add_child(jardin)
+	else:
+		add_child(MapaVista.new(mapa))
 	add_child(AguaVista.new(mapa))
 	add_child(efectos)
 	efectos.estallo.connect(_al_estallar)
@@ -263,6 +271,7 @@ func nueva_partida(semilla: int, tipos: Array = []) -> void:
 		var i := Insecto.new(tipos[k % tipos.size()], k % equipos_bot.size(), lugares[k])
 		insectos.append(i)
 		var v := InsectoVista.new(i)
+		v.jardin = jardin
 		# Todos parten mirando al centro de la isla.
 		i.mirada = Seguimiento.giro_hacia(Vector3(Config.ANCHO / 2.0, 0, Config.ANCHO / 2.0) - i.pos)
 		v.cuerpo.rotation.y = i.mirada
@@ -505,7 +514,7 @@ func mando_local(delta: float) -> Dictionary:
 		var costado := Vector2(cos(giro), -sin(giro)) * (_tecla(KEY_D) - _tecla(KEY_A))
 		_mover_marca((avance + costado) * 14.0 * delta)
 		mando.marca = _marca
-	elif partida.puede_moverse() and not viendo_mapa and aereo.is_empty() and chorro.is_empty():
+	elif partida.puede_moverse() and not viendo_mapa and aereo.is_empty():   # con el lanzallamas se puede caminar
 		var x := _tecla(KEY_D) - _tecla(KEY_A)
 		var y := _tecla(KEY_W) - _tecla(KEY_S)
 		var derecha := Vector2(cos(giro), -sin(giro))
@@ -520,7 +529,8 @@ func mando_local(delta: float) -> Dictionary:
 			mando.correr = _tecla(KEY_SHIFT) > 0.0
 	if direccion_forzada != Vector2.ZERO and partida.puede_moverse():
 		mando.direccion = direccion_forzada
-	if partida.puede_atacar() and not es_turno_bot():
+	# Mientras sale el chorro del lanzallamas, la llama sigue a la mira.
+	if (partida.puede_atacar() or not chorro.is_empty()) and not es_turno_bot():
 		mando.mira = objetivo()
 	return mando
 
@@ -570,8 +580,10 @@ func paso(delta: float, mando: Dictionary) -> void:
 		var festeja := i == abanderado and conquista != null and conquista.tiempo > Conquista.SUBE
 		var dano := i.avanzar(delta, mapa, direccion if es_activo else Vector2.ZERO,
 			(es_activo and _quiere_saltar) or festeja, subir if es_activo else 0.0, es_activo and correr)
-		# Hacia dónde mira: hacia donde camina, cava o apunta.
-		if Vector2(i.vel.x, i.vel.z).length() > 0.1:
+		# Hacia dónde mira: hacia donde camina, cava o apunta (con el lanzallamas, a la llama).
+		if es_activo and not chorro.is_empty():
+			i.mirada = giro
+		elif Vector2(i.vel.x, i.vel.z).length() > 0.1:
 			i.mirada = Seguimiento.giro_hacia(i.vel)
 		elif not i.tunel.is_empty():
 			i.mirada = Seguimiento.giro_hacia(i.tunel[0].destino - i.pos)
@@ -953,6 +965,9 @@ func _process(delta: float) -> void:
 	_dibujar_fuego(delta)
 	_dibujar_minas()
 	_dibujar_marcas()
+	if jardin != null:
+		jardin.marcar_insectos(insectos.filter(func(i: Insecto) -> bool: return i.vivo).map(
+			func(i: Insecto) -> Vector3: return i.pos))
 	for k in vistas.size():
 		var i := insectos[k]
 		var camina := Vector2(i.vel.x, i.vel.z).length() > 0.1

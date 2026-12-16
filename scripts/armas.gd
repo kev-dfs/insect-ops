@@ -191,7 +191,7 @@ static func lanzallamas(mapa: Mapa, insectos: Array, tirador: Insecto, origen: V
 	var res := _nada()
 	var plano := Vector3(d.x, 0, d.z).normalized()
 	for i: Insecto in insectos:
-		if not i.vivo or i == tirador or not _en_la_llama(mapa, origen, d, i.caja().get_center(), 0.3):
+		if not i.vivo or i == tirador or not _quema(mapa, origen, d, i):
 			continue
 		var debe: float = quemado.get(i, 0.0) + Config.LLAMA_DANO * parte
 		var ahora := floori(debe + 0.0001)
@@ -217,6 +217,15 @@ static func lanzallamas(mapa: Mapa, insectos: Array, tirador: Insecto, origen: V
 					else:
 						mapa.encender(p)
 	return res
+
+
+# ¿La llama le llega a algo del cuerpo (pies, centro o cabeza)? Así no se escapa por poco.
+static func _quema(mapa: Mapa, origen: Vector3, d: Vector3, i: Insecto) -> bool:
+	var centro := i.caja().get_center()
+	for alto in [0.0, 0.3, -0.25]:
+		if _en_la_llama(mapa, origen, d, centro + Vector3.UP * alto, 0.3):
+			return true
+	return false
 
 
 # ¿El fuego alcanza `punto`? Tiene que estar cerca, al frente y sin nada antes
@@ -617,7 +626,7 @@ static func dispersar(direccion: Vector3, azar: RandomNumberGenerator) -> Vector
 	var lado := d.cross(Vector3.UP if absf(d.y) < 0.9 else Vector3.RIGHT).normalized()
 	var angulo := azar.randf() * TAU
 	var cuanto := sqrt(azar.randf()) * Config.METRALLETA_DISPERSION
-	return d.rotated(lado.rotated(d, angulo), cuanto)
+	return d.rotated(lado.rotated(d, angulo).normalized(), cuanto)   # el eje tiene que medir 1 exacto
 
 
 ## Lo primero que encuentra una línea de tiro: bloque o insecto. Devuelve

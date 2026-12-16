@@ -5,6 +5,7 @@ extends Node
 const Config = preload("res://scripts/config.gd")
 const Partida = preload("res://scripts/partida.gd")
 const Armas = preload("res://scripts/armas.gd")
+const Seguimiento = preload("res://scripts/camara_seguimiento.gd")
 
 var juego
 var carpeta := ""
@@ -73,7 +74,7 @@ func correr(j, donde: String) -> void:
 				cerca = i
 		yo2.pos = cerca.pos - (cerca.pos - yo2.pos).normalized() * 3.5
 		yo2.pos.y = cerca.pos.y
-		juego.giro = juego._giro_hacia(cerca.pos - yo2.pos)
+		juego.giro = Seguimiento.giro_hacia(cerca.pos - yo2.pos)
 		juego.inclinacion = -0.1
 		await _segundos(0.5)
 		_clic(true)

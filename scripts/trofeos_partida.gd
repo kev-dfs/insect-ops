@@ -10,6 +10,7 @@ const Insecto = preload("res://scripts/insecto.gd")
 const Mapa = preload("res://scripts/mapa.gd")
 
 const ULTIMO_EN_PIE_VIDA := 10
+const AUTOGOL_SEGUNDOS := 3   # cuánto puede pasar entre tu golpe y quedar fuera
 const FRANCOTIRADOR_DISTANCIA := 15.0
 const CAPARAZON_GOLPE := 40
 
@@ -73,7 +74,10 @@ func _baja(l: Dictionary) -> void:
 	var d: Dictionary = _ultimo_dano.get(v, {})
 	var autor: Insecto = d.get("autor", l.get("autor"))
 	var causa: String = d.get("causa", "")
-	if autor == v and _mio(v) and causa != "veneno":
+	# Autogol: tu propio golpe te deja fuera (o te lanza al agua) al tiro. Si te dañaste antes y
+	# después te tiraste al agua por tu cuenta, no cuenta.
+	var al_tiro: bool = l.segundos - d.get("segundos", -99) <= AUTOGOL_SEGUNDOS
+	if autor == v and _mio(v) and causa != "veneno" and al_tiro:
 		Trofeos.ganar("AUTOGOL")
 	if not _mio(autor) or autor.equipo == v.equipo:
 		return

@@ -7,6 +7,8 @@ const Config = preload("res://scripts/config.gd")
 const Mapa = preload("res://scripts/mapa.gd")
 const Insecto = preload("res://scripts/insecto.gd")
 const Partida = preload("res://scripts/partida.gd")
+const InsectoVista = preload("res://scripts/insecto_vista.gd")
+const FichaTurno = preload("res://scripts/ficha_turno.gd")
 
 const PASO := 1.0 / 60.0
 
@@ -28,6 +30,8 @@ func _correr() -> void:
 	_saltos()
 	_vuelo()
 	_aliento_por_turno()
+	_aliento_a_la_vista()
+	_escalones()
 	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)
 	quit(1 if fallas > 0 else 0)
 
@@ -136,6 +140,47 @@ func _vuelo() -> void:
 		l.avanzar(PASO, m, Vector2.RIGHT, false, 0.0)
 	revisar(absf(l.pos.x - desde - Config.VUELO_VEL * Config.VUELO_SEGUNDOS) < 1.5,
 		"vuela %.1f bloques en %.0f s" % [l.pos.x - desde, Config.VUELO_SEGUNDOS])
+
+
+func _escalones() -> void:
+	print("Escalones")
+	var m := _llano()
+	for x in range(6, 12):
+		for z in range(1, 12):
+			m.poner(Vector3i(x, 1, z), Mapa.PIEDRA)   # una terraza un bloque más alta
+	var i := _en(m)
+	_segundos(i, m, 3.0)
+	revisar(i.pos.y > 1.9 and i.pos.x > 7.0 and i.vivo, "un escalón de un bloque se sube caminando, sin saltar")
+	m = _llano()
+	for z in range(1, 12):
+		m.poner(Vector3i(6, 1, z), Mapa.PIEDRA)
+		m.poner(Vector3i(6, 2, z), Mapa.PIEDRA)
+	i = _en(m)
+	_segundos(i, m, 3.0)
+	revisar(i.pos.x < 6.0 and i.pos.y < 1.5, "una pared de dos bloques sigue pidiendo salto")
+	m = _llano()
+	for x in range(6, 12):
+		m.poner(Vector3i(x, 1, 6), Mapa.PIEDRA)
+	for x in range(3, 8):
+		m.poner(Vector3i(x, 2, 6), Mapa.PIEDRA)   # techo bajo: arriba del escalón no cabe
+	i = _en(m)
+	_segundos(i, m, 2.0)
+	revisar(i.pos.y < 1.5, "sin espacio arriba no sube")
+
+
+func _aliento_a_la_vista() -> void:
+	print("El aliento se ve siempre")
+	var i := Insecto.new(Config.Tipo.HORMIGA, 0, Vector3(5, 2, 5))
+	var v := InsectoVista.new(i)
+	revisar(v._pixeles_aliento() > 0, "con el aliento lleno, la barra sobre el insecto igual se ve")
+	var ficha := FichaTurno.new()
+	ficha.mostrar(i, "disponible", false)
+	revisar(ficha._aliento.value == Config.ALIENTO and ficha.aliento.text.begins_with("aliento"), "la ficha de abajo muestra el aliento")
+	i.aliento = 1.0
+	ficha.mostrar(i, "disponible", false)
+	revisar(ficha._aliento.value == 1.0 and ficha.aliento.text == "aliento 1.0 s", "y baja al correr")
+	v.free()
+	ficha.free()
 
 
 func _aliento_por_turno() -> void:

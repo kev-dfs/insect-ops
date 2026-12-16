@@ -1,6 +1,6 @@
 extends PanelContainer
 ## Tarjeta del insecto que juega, abajo a la izquierda, en una fila: retrato chico, nombre con el
-## color del jugador, barra de vida y la tecla Q a la derecha (se apaga al usar la habilidad).
+## color del jugador, barra de vida, barra de aliento (para correr con Shift) y la tecla Q a la derecha (se apaga al usar la habilidad).
 ## El nombre de la habilidad sale solo en los 2 primeros turnos de cada insecto, o cuando hay
 ## algo que decir (vuela, veneno, pegado...).
 
@@ -22,6 +22,8 @@ var habilidad := Label.new()
 var estado := Label.new()
 var _barra := ProgressBar.new()
 var _relleno := StyleBoxFlat.new()
+var _aliento := ProgressBar.new()     # cuánto puede correr todavía en este turno (Shift)
+var aliento := Label.new()
 var _marco_retrato := PanelContainer.new()
 var _vista := SubViewport.new()
 var _modelo: Node3D
@@ -80,6 +82,29 @@ func _init() -> void:
 	_barra.add_theme_stylebox_override("background", fondo)
 	_barra.add_theme_stylebox_override("fill", _relleno)
 	datos.add_child(_barra)
+	# El aliento, bajo la vida: más delgado, celeste, con su nombre y los segundos que quedan.
+	var fila_aliento := HBoxContainer.new()
+	fila_aliento.add_theme_constant_override("separation", 6)
+	datos.add_child(fila_aliento)
+	_aliento.show_percentage = false
+	_aliento.custom_minimum_size = Vector2(0, 5)
+	_aliento.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_aliento.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_aliento.max_value = Config.ALIENTO
+	var fondo_aliento := StyleBoxFlat.new()
+	fondo_aliento.bg_color = Color(0.23, 0.27, 0.35)
+	fondo_aliento.set_corner_radius_all(2)
+	var relleno_aliento := StyleBoxFlat.new()
+	relleno_aliento.bg_color = Color(0.55, 0.9, 1.0)
+	relleno_aliento.set_corner_radius_all(2)
+	_aliento.add_theme_stylebox_override("background", fondo_aliento)
+	_aliento.add_theme_stylebox_override("fill", relleno_aliento)
+	_aliento.tooltip_text = "Aliento: lo que puede correr con Shift en este turno"
+	fila_aliento.add_child(_aliento)
+	_letra(aliento, 11, Color(0.55, 0.9, 1.0))
+	aliento.custom_minimum_size = Vector2(78, 0)
+	aliento.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	fila_aliento.add_child(aliento)
 
 	_abajo.add_theme_constant_override("separation", 8)
 	datos.add_child(_abajo)
@@ -107,7 +132,7 @@ func _init() -> void:
 ## `estado_habilidad`: "disponible", "usada", "quedan 2.1 s"... Con `bot`, dice que juega el computador.
 func mostrar(i: Insecto, estado_habilidad: String, bot: bool) -> void:
 	# Se llama en cada cuadro: solo se rearma si cambió algo de lo que muestra.
-	var ahora := [i, estado_habilidad, bot, i.vida, Nuevas.efectos(i), _turnos.get(i, 0)]
+	var ahora := [i, estado_habilidad, bot, i.vida, Nuevas.efectos(i), _turnos.get(i, 0), snappedf(i.aliento, 0.1)]
 	if ahora == _mostrado:
 		return
 	_mostrado = ahora
@@ -130,6 +155,8 @@ func mostrar(i: Insecto, estado_habilidad: String, bot: bool) -> void:
 	var parte := float(i.vida) / maximo
 	_relleno.bg_color = VERDE if parte > 0.5 else (NARANJO if parte > 0.25 else ROJO)
 	vida.text = "%d / %d" % [i.vida, maximo]
+	_aliento.value = i.aliento
+	aliento.text = "aliento %.1f s" % i.aliento
 	habilidad.text = Config.NOMBRES_HABILIDAD[i.tipo]
 	estado.text = "juega el computador" if bot else estado_habilidad
 	var efectos := Nuevas.efectos(i)   # veneno, pegado, encandilado

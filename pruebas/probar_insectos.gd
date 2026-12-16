@@ -51,10 +51,13 @@ func _movimiento() -> void:
 	revisar(absf(i.pos.x - (10.5 + Config.VEL_CAMINAR)) < 0.1 and i.en_suelo, "camina 2 bloques por segundo (llegó a %.2f)" % i.pos.x)
 	for z in range(4, 28):
 		m.poner(Vector3i(16, 1, z), Mapa.TIERRA)
+		m.poner(Vector3i(16, 2, z), Mapa.TIERRA)
 	_correr(i, m, 3.0, Vector2.RIGHT)
-	revisar(i.pos.x < 15.75 and i.pos.y < 1.05, "un escalón lo detiene si no salta")
-	_correr(i, m, 0.7, Vector2.RIGHT, true)
-	revisar(i.pos.y > 1.9 and i.pos.x > 16.0, "saltando sube 1 bloque (quedó en y=%.2f)" % i.pos.y)
+	revisar(i.pos.x < 15.75 and i.pos.y < 1.05, "una pared de 2 lo detiene si no salta")
+	for z in range(4, 28):
+		m.poner(Vector3i(16, 2, z), Mapa.AIRE)
+	_correr(i, m, 0.7, Vector2.RIGHT)
+	revisar(i.pos.y > 1.9 and i.pos.x > 16.0, "un escalón de 1 lo sube caminando (quedó en y=%.2f)" % i.pos.y)
 	i = _nuevo()
 	for z in range(4, 28):
 		m.poner(Vector3i(13, 1, z), Mapa.TIERRA)

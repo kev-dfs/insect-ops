@@ -562,6 +562,24 @@ func _en_partida() -> void:
 	juego.queue_free()
 	await process_frame
 
+	# Caminando con el chorro encendido, y la llama sigue a la mira.
+	juego = _plana()
+	var tira: Insecto = juego.partida.actual()
+	var blanco: Insecto = juego.insectos.filter(func(i: Insecto) -> bool: return i.equipo != tira.equipo)[0]
+	blanco.pos = tira.pos + Vector3(0, 0, 3.0)   # a un costado de donde se apunta al principio
+	var vida_blanco := blanco.vida
+	var desde := tira.pos
+	juego._elegir_arma(Armas.Arma.LANZALLAMAS)
+	juego.punto_mira = tira.pos + Vector3(4, 0.5, 0)
+	juego._apretar_disparo()
+	for k in int(1.5 / PASO):
+		juego.paso(PASO, {"giro": juego.giro, "inclinacion": 0.0, "direccion": Vector2(-1, 0), "subir": 0.0,
+			"correr": false, "acciones": [], "marca": juego._marca, "rumbo": 0.0, "mira": blanco.caja().get_center()})
+	revisar(tira.pos.distance_to(desde) > 1.0, "con el lanzallamas encendido se puede caminar")
+	revisar(blanco.vida < vida_blanco, "y la llama sigue a la mira: quema al que se apuntó después")
+	juego.queue_free()
+	await process_frame
+
 	juego = _plana()
 	juego._elegir_arma(Armas.Arma.CUERPO)
 	juego._apretar_disparo()

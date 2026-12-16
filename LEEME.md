@@ -28,7 +28,7 @@ Para usar los atajos `.bat` de abajo hace falta **Godot 4.7.2** en Windows. Se i
 
 ## Cómo se juega
 
-El menú principal tiene **Partida rápida** (juega de una con lo último elegido desde que abriste el juego; al abrirlo, 1 persona contra 1 bot con 3 insectos en Colinas), **Historia**, **Nueva partida**, **En línea** y **Tutorial**. Abajo están **Trofeos**, **Ajustes** (volumen de Sonido y de Música, "Pantalla: completa / limpia", "Temblor de cámara: sí / no" y "Abrir carpeta de registros"), **Salir** y la versión del juego. Una partida nueva se arma en tres pasos:
+El menú principal tiene **Partida rápida** (juega de una con lo último elegido desde que abriste el juego; al abrirlo, 1 persona contra 1 bot con 3 insectos en Colinas), **Historia**, **Nueva partida**, **En línea** y **Tutorial**. Abajo están **Trofeos**, **Ajustes** (volumen de Sonido y de Música, "Pantalla: completa / limpia", "Temblor de cámara: sí / no", "Estilo: jardín / clásico" y "Abrir carpeta de registros"), **Salir** y la versión del juego. Una partida nueva se arma en tres pasos:
 
 Los tres pasos usan el mismo panel, con la isla de fondo. Si lo de adentro no cabe, el panel sube para que siempre se vean los botones de abajo.
 
@@ -83,15 +83,15 @@ Haz un clic dentro de la ventana para que tome el mouse.
 | Acción | Control |
 |---|---|
 | Caminar | W A S D |
-| Correr (2,5 segundos por turno; la barrita celeste bajo la vida es el aliento) | Mantener Shift izquierdo mientras caminas |
-| Saltar (1 bloque) | Espacio. Si saltas corriendo, el salto llega casi al doble de lejos |
+| Correr (2,5 segundos por turno; la barrita celeste bajo la vida es el aliento, y también sale en la ficha de abajo a la izquierda) | Mantener Shift izquierdo mientras caminas |
+| Saltar (1 bloque) | Espacio. Si saltas corriendo, el salto llega casi al doble de lejos. Un escalón de 1 bloque se sube caminando, sin saltar |
 | Mirar y apuntar | Mouse |
 | Elegir arma | **1 a 5** eligen una columna de armas; la misma tecla otra vez baja a la siguiente (ver "Armas"). **Tab** abre la ventana de armas: clic o tecla para elegir, Tab o Esc la cierra; mantener Tab y soltar sobre un arma también sirve |
 | Atacar sin arma | 4 y clic izquierdo |
 | Bazuca y granada | Mantener clic izquierdo para cargar y soltar |
 | Metralleta | Un clic (24 balas; fuerte de cerca, de lejos se abre; puedes corregir mientras dispara) |
 | Escopeta | Dos clics: son dos tiros por turno |
-| Lanzallamas | Un clic: lanza fuego por 3 segundos; mueve el mouse para seguir al blanco |
+| Lanzallamas | Un clic: lanza fuego por 3 segundos; mueve el mouse para seguir al blanco y camina para acercarte |
 | Dejar TNT o mina (donde marca el cubo rojo) | Un clic |
 | Ataque aéreo | 5; mueve la marca con el mouse o W A S D. Los círculos rojos son lo que daña cada bomba; las flechitas blancas avanzan hacia donde pasa el avión, y el avión chico marca por dónde entra. Rueda: gira 15°. Clic derecho: gira 45°. Clic izquierdo: bombardea |
 | Habilidad (una vez por turno, antes de atacar) | Q |
@@ -212,6 +212,14 @@ En el menú, el botón **Trofeos** muestra cuántos llevas de 32 y abre la lista
 - Al ganar uno, sale un aviso a la derecha sin pausar la partida.
 - Solo ganan las personas: lo que hace un bot no cuenta. En el tutorial no se ganan trofeos de partida. En línea, cada uno gana en su computador.
 - Se guardan en este PC. Cuando el juego esté en Steam, serán de tu cuenta de Steam.
+
+## Estilo de dibujo
+
+En **Ajustes → Estilo** se elige cómo se ve el juego. Solo cambia el dibujo: las reglas, los choques y lo que rompe cada arma son los mismos, y en línea cada uno puede usar el suyo.
+- **Jardín** (el que viene): el patio visto por un insecto. La tierra, el pasto y la arena son lomas suaves con pasto que se mece y se agacha donde hay un insecto; hay tréboles, piedritas, hojas, hongos y dientes de león de adorno (no tapan tiros). Lo que no es tierra (rocas, tablas, metal, TNT, hielo, goma, y la tierra que queda colgando sobre un túnel) se ve bloque a bloque, redondeado: **lo que ves es lo que te tapa**. Los insectos son redondeados, con un borde oscuro, y se apoyan en la loma.
+- **Clásico**: todo de bloques pixelados, como antes.
+
+El cambio se ve en el menú al cerrar Ajustes y desde la próxima partida.
 
 ## Presentación
 

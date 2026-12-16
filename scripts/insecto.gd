@@ -275,6 +275,11 @@ func _mover(mapa: Mapa, eje: int, cuanto: float) -> void:
 	if not _choca(mapa, nueva):
 		pos = nueva
 		return
+	# Caminando, un escalón de un bloque se sube solo (sin saltar), si arriba hay espacio.
+	if eje != 1 and en_suelo and not empujado and volando <= 0.0 and tunel.is_empty() \
+			and not _choca(mapa, nueva + Vector3.UP) and not _choca(mapa, pos + Vector3.UP):
+		pos = nueva + Vector3.UP
+		return
 	# La goma devuelve: al caer encima y, si va volando, también de lado.
 	var rebota := (cuanto < 0.0 if eje == 1 else empujado) and vel[eje] * cuanto > 0.0 \
 		and absf(vel[eje]) > Config.GOMA_VEL_MIN and _toca(mapa, nueva, Mapa.GOMA)

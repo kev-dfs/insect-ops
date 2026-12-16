@@ -39,6 +39,8 @@ func _correr() -> void:
 	_limpiar()
 	await _partida()
 	_limpiar()
+	await _autogol()
+	_limpiar()
 	_historia()
 	_limpiar()
 	await _pantalla()
@@ -81,6 +83,27 @@ func _juego() -> Juego:
 	juego.set_physics_process(false)
 	juego.set_process(false)
 	return juego
+
+
+func _autogol() -> void:
+	print("Autogol")
+	var j := _juego()
+	await process_frame
+	var t := TrofeosPartida.new(j)
+	j.add_child(t)
+	var mios := j.insectos.filter(func(i: Insecto) -> bool: return i.equipo == 0)
+	# Se daña con su bazuca y, mucho después, se tira al agua: no es autogol.
+	j.registro.dano(5.0, mios[0], mios[0], 10, "bazuca")
+	mios[0].vivo = false
+	j.registro.baja(20.0, mios[0], "agua")
+	revisar(not Trofeos.ganado("AUTOGOL"), "dañarse y tirarse al agua después no da Autogol")
+	# Su propia granada lo lanza al agua al tiro: sí.
+	j.registro.dano(30.0, mios[1], mios[1], 20, "granada")
+	mios[1].vivo = false
+	j.registro.baja(31.0, mios[1], "agua")
+	revisar(Trofeos.ganado("AUTOGOL"), "su propio golpe lo lanza al agua al tiro: Autogol")
+	j.queue_free()
+	await process_frame
 
 
 func _partida() -> void:

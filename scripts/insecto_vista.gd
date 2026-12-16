@@ -4,11 +4,12 @@ extends Node3D
 const Config = preload("res://scripts/config.gd")
 const Insecto = preload("res://scripts/insecto.gd")
 const Nuevas = preload("res://scripts/habilidades_nuevas.gd")
+const JardinVista = preload("res://scripts/jardin_vista.gd")
 
 const OSCURO := Color(0.13, 0.11, 0.12)
 const BLANCO := Color(0.97, 0.97, 0.97)
 const BARRA := Vector2i(48, 7)    # la barra de vida sobre el insecto (en píxeles de su imagen)
-const ALIENTO_ALTO := 3           # bajo la barra de vida, el aliento mientras corre (Shift)
+const ALIENTO_ALTO := 3           # bajo la barra de vida, el aliento para correr (Shift), siempre
 const COLOR_ALIENTO := Color(0.55, 0.9, 1.0)
 const PIXEL := 0.00075            # tamaño de un píxel del número y de la barra (se ven igual de cerca que de lejos)
 
@@ -19,6 +20,12 @@ static var _elipses := {}
 static var _contorno: ShaderMaterial
 
 var insecto: Insecto
+## En el estilo jardín: la loma donde se apoya (el dibujo sube o baja hasta tocarla y se inclina).
+var jardin: JardinVista
+var _desnivel := 0.0
+var _escalon := 0.0               # al subir un escalón caminando, el dibujo sube suave
+var _y_antes := INF
+var _normal := Vector3.UP
 var cuerpo := Node3D.new()
 var etiqueta := Label3D.new()
 var efectos := Label3D.new()   # "Envenenado (2) · Pegado", bajo el número
@@ -106,6 +113,15 @@ func actualizar(delta: float, camina: bool, en_mapa := false, es_activo := false
 	visible = insecto.vivo or insecto.por_explotar
 	_impulso = maxf(_impulso - delta * 3.0, 0.0)
 	position = insecto.pos + _embestida * sin(_impulso * PI)
+	if jardin != null:
+		_apoyar(delta)   # en el jardín la loma ya lo sube suave
+	else:
+		var sube := insecto.pos.y - _y_antes
+		if insecto.en_suelo and sube > 0.5 and sube < 1.2:
+			_escalon -= sube
+		_escalon = move_toward(_escalon, 0.0, delta * 7.0)
+		position.y += _escalon
+	_y_antes = insecto.pos.y
 	# En el mapa completo se ven todos, aunque haya cerros delante.
 	etiqueta.no_depth_test = en_mapa
 	etiqueta.text = ("▼ %d" if en_mapa and es_activo else "%d") % insecto.vida
@@ -153,7 +169,7 @@ func _dibujar_barra() -> void:
 	_imagen_barra.fill(Color.TRANSPARENT)
 	_imagen_barra.fill_rect(Rect2i(0, 0, BARRA.x, BARRA.y), Color(0.04, 0.05, 0.07, 0.9))
 	_imagen_barra.fill_rect(Rect2i(1, 1, BARRA.x - 2, BARRA.y - 2), Color(0.22, 0.25, 0.3, 0.9))
-	# El aliento: solo cuando ya gastó algo en este turno (si está lleno no estorba).
+	# El aliento, siempre (lleno al empezar el turno, baja al correr).
 	_aliento_dibujado = _pixeles_aliento()
 	if _aliento_dibujado >= 0:
 		_imagen_barra.fill_rect(Rect2i(0, BARRA.y, BARRA.x, ALIENTO_ALTO), Color(0.04, 0.05, 0.07, 0.9))
@@ -164,9 +180,9 @@ func _dibujar_barra() -> void:
 	(barra.texture as ImageTexture).update(_imagen_barra)
 
 
-# Cuánto aliento dibujar, en píxeles; -1 si está lleno (no se muestra).
+# Cuánto aliento dibujar, en píxeles; -1 si no se muestra (fuera de juego).
 func _pixeles_aliento() -> int:
-	if insecto.aliento >= Config.ALIENTO or not insecto.vivo:
+	if not insecto.vivo:
 		return -1
 	return roundi((BARRA.x - 2) * insecto.aliento / Config.ALIENTO)
 
@@ -292,6 +308,21 @@ void vertex() { VERTEX += NORMAL * 0.025; }
 void fragment() { ALBEDO = vec3(0.05, 0.04, 0.04); }
 """
 	return _contorno
+
+
+# Con el estilo jardín, el dibujo se apoya en la loma y se inclina con ella (hasta 25°). Las reglas
+# siguen con su altura de bloques: esto solo mueve el dibujo.
+func _apoyar(delta: float) -> void:
+	_desnivel = lerpf(_desnivel, jardin.desnivel(insecto.pos), 1.0 - exp(-14.0 * delta))
+	position.y += _desnivel
+	var hacia := jardin.normal(insecto.pos) if insecto.en_suelo and insecto.vivo else Vector3.UP
+	# lerp y no slerp: con normales casi iguales, slerp arma un eje impreciso y Godot reclama.
+	_normal = _normal.lerp(hacia, 1.0 - exp(-10.0 * delta)).normalized()
+	var angulo := minf(Vector3.UP.angle_to(_normal), deg_to_rad(25.0))
+	var eje := Vector3.UP.cross(_normal)
+	var escala := basis.get_scale()   # algunos son más grandes (la Langosta)
+	var giro := Basis(eje.normalized(), angulo) if eje.length() > 0.001 and angulo > 0.001 else Basis.IDENTITY
+	basis = giro.scaled(escala)
 
 
 # Una esfera estirada al tamaño de la caja (la misma medida, sin esquinas).
