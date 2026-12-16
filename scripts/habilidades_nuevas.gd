@@ -6,6 +6,7 @@ extends RefCounted
 ## - veneno: turnos que quedan; pierde VENENO_DANO al empezar cada uno.
 ## - pegado: en su próximo turno no camina ni salta.
 ## - encandilado: su próximo turno dura DESTELLO_MENOS segundos menos.
+## - mojado (la gota de rocío): en su próximo turno no tiene Q ni estamina.
 
 const Config = preload("res://scripts/config.gd")
 const Mapa = preload("res://scripts/mapa.gd")
@@ -264,7 +265,7 @@ static func efecto_ataque(yo, victima, mapa: Mapa) -> void:
 
 ## Aplica el veneno y devuelve lo que pasó: { veneno: daño, encandilado: bool, pegado: bool }.
 static func empezar_turno(i) -> Dictionary:
-	var res := {"veneno": 0, "encandilado": i.encandilado, "pegado": i.pegado}
+	var res := {"veneno": 0, "encandilado": i.encandilado, "pegado": i.pegado, "mojado": i.mojado}
 	if i.veneno > 0 and i.vivo:
 		res.veneno = i.herir(Config.VENENO_DANO)
 		i.veneno -= 1
@@ -275,6 +276,7 @@ static func empezar_turno(i) -> Dictionary:
 static func terminar_turno(i) -> void:
 	i.pegado = false
 	i.encandilado = false
+	i.mojado = false
 
 
 ## Los efectos que tiene, en palabras cortas, para la tarjeta del turno.
@@ -286,6 +288,8 @@ static func efectos(i) -> Array[String]:
 		res.append("Pegado")
 	if i.encandilado:
 		res.append("Encandilado")
+	if i.mojado:
+		res.append("Mojado")
 	return res
 
 

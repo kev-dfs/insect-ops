@@ -499,6 +499,7 @@ static func salpicar(mapa: Mapa, insectos: Array, centro: Vector3) -> Dictionary
 		if lejos.length() < 0.1:
 			lejos = Vector3.RIGHT.rotated(Vector3.UP, fmod(i.pos.x * 7.3 + i.pos.z * 3.1, TAU))
 		i.empujar((lejos.normalized() + Vector3.UP * 0.6).normalized() * Config.GOTA_EMPUJE * lerpf(0.4, 1.0, fuerza))
+		i.mojado = true   # su próximo turno: sin Q ni estamina
 		res.empujados.append(i)
 	for p: Vector3i in mapa.fuego.keys():
 		if (Vector3(p) + Vector3.ONE * 0.5).distance_to(centro) <= Config.GOTA_APAGA:

@@ -292,6 +292,7 @@ func _tres_nuevas() -> void:
 	m.fuego[Vector3i(21, 1, 21)] = true
 	res = Armas.salpicar(m, [yo, mojado], Vector3(19.6, 1.3, 20.5))
 	revisar(mojado.vida == 100 and mojado.vel.x > 5.0 and res.empujados == [mojado], "la gota no quita vida pero empuja fuerte")
+	revisar(mojado.mojado and not yo.mojado, "  y deja mojado al que alcanza")
 	revisar(m.fuego.is_empty() and res.apagados == 1, "y apaga el fuego que moja")
 	revisar(yo.vel.length() < 0.1, "al que está lejos no lo toca")
 	# La hormiga: camina derecho, sube un escalón y explota al llegar.
@@ -616,6 +617,19 @@ func _en_partida() -> void:
 		juego._physics_process(PASO)
 	revisar(juego.kamikaze == null and juego._impacto > 0.0 and juego._resolviendo(), "  y muestra donde terminó")
 	revisar(lanza.vivo, "  (el que la tiró sigue vivo)")
+	juego.queue_free()
+	await process_frame
+
+	# Mojado por la gota: su próximo turno, sin Q ni estamina; después se le pasa.
+	juego = _plana()
+	var empapado: Insecto = juego.insectos[1]
+	empapado.mojado = true
+	juego.partida._tomar(1)
+	juego.partida.fase = Partida.Fase.APUNTAR
+	revisar(empapado.aliento == 0.0 and not juego.partida.puede_habilidad() and juego.partida.al_empezar.mojado,
+		"mojado: en su turno no tiene Q ni estamina")
+	juego.partida._tomar(0)
+	revisar(not empapado.mojado, "  y al terminar su turno se seca")
 	juego.queue_free()
 	await process_frame
 

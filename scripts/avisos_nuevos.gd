@@ -26,6 +26,10 @@ static func al_empezar_turno(j) -> void:
 		j._avisar("%s está encandilado: su turno dura menos" % Config.NOMBRES[i.tipo])
 		j.registro.anotar(j.reloj_partida, "%s está encandilado: su turno dura menos" % j.registro.nombre(i),
 			Registro.OTRO, {"victima": i})
+	if e.get("mojado", false):
+		j._avisar("%s está mojado: este turno no tiene Q ni puede correr" % Config.NOMBRES[i.tipo])
+		j.registro.anotar(j.reloj_partida, "%s está mojado: sin habilidad ni estamina este turno" % j.registro.nombre(i),
+			Registro.OTRO, {"victima": i})
 	if e.get("pegado", false):
 		j._avisar("%s está pegado: este turno no puede caminar" % Config.NOMBRES[i.tipo])
 		j.registro.anotar(j.reloj_partida, "%s está pegado en la tela: no puede caminar" % j.registro.nombre(i),

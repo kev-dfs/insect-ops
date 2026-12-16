@@ -153,7 +153,7 @@ En una partida nueva, en "Reglas de la partida" → Armas, el botón **Munición
 | 1 ×4 | Espina | 3 | Un tiro recto y certero hasta 40 bloques: 35 de daño. No explota ni atraviesa: hay que tener al rival a la vista. Contra un bloque pega como 4 balas: rompe arena, hielo, tierra, pasto y madera, y triza lo más duro. |
 | 4 ×2 | Ramazo | 2 | Un palo al rival pegado a ti: quita solo 15, pero lo lanza lejos y alto (sirve para botarlo al agua). |
 | 2 ×2 | Piña | 2 | Se lanza como la granada y estalla al tercer segundo: 20 de daño, y suelta 5 semillas que caen alrededor y estallan solas (15 cada una). Sirve para sacar a un grupo de su escondite. |
-| 2 ×3 | Gota de rocío | 2 | Vuela como el cohete de la bazuca. No quita vida ni rompe nada: empuja fuerte a los que moja (al agua, ojalá) y apaga el fuego. |
+| 2 ×3 | Gota de rocío | 2 | Vuela como el cohete de la bazuca. No quita vida ni rompe nada: empuja fuerte a los que moja (al agua, ojalá), apaga el fuego y deja **mojados** a los que alcanza: en su próximo turno no tienen Q ni estamina para correr. |
 | 3 ×3 | Hormiga kamikaze | 2 | Una hormiguita sale de tus pies y camina derecho hacia donde miras. Sube escalones de un bloque y cae por las orillas. Explota (hasta 45) al tocar a un insecto (tú también, si se te devuelve), al chocar con un muro de dos bloques o a los 7 segundos. Si se sale de la isla, se ahoga. |
 
 ### Ataque sin arma (tecla 4)

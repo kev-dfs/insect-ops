@@ -2549,6 +2549,8 @@ func _refrescar_pantalla(delta: float) -> void:
 	_reloj.visible = not fin and not _hay_dialogo()
 
 	var estado := "usada" if partida.habilidad_usada else "disponible"
+	if i.mojado:
+		estado = "mojado"
 	if i.volando > 0.0:
 		estado = "quedan %.1f s" % i.volando
 	ficha.mostrar(i, estado, es_turno_bot())

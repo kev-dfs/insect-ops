@@ -4,6 +4,9 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Cambiado
+- Gota de rocío: además de empujar y apagar el fuego, deja **mojado** al que alcanza. En su próximo turno no tiene Q ni estamina para correr (sale "Mojado" en su tarjeta y un aviso al empezar).
+
 ## [0.14.0] - 2026-12-16
 
 ### Agregado

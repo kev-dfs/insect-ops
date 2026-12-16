@@ -205,6 +205,9 @@ func _tomar(indice: int) -> void:
 	escopetazos = 0
 	tiempo = Config.TURNO_SEGUNDOS
 	al_empezar = Nuevas.empezar_turno(actual())   # veneno
+	if actual().mojado:   # la gota: este turno sin Q ni estamina
+		actual().aliento = 0.0
+		habilidad_usada = true
 	if actual().encandilado:
 		tiempo = maxf(Config.TURNO_SEGUNDOS - Config.DESTELLO_MENOS, Config.TURNO_MINIMO)
 	fase = Fase.CAMBIO

@@ -34,6 +34,7 @@ var tela_ancla := Vector3.ZERO  # donde quedó pegado el hilo
 var veneno := 0              # turnos de veneno que le quedan
 var pegado := false          # en su próximo turno no camina ni salta
 var encandilado := false     # su próximo turno es más corto
+var mojado := false          # lo mojó la gota: en su próximo turno no tiene Q ni estamina
 var resultado_habilidad := {}  # lo que hizo su última habilidad, para avisarlo
 var aliento := Config.ALIENTO  # segundos que puede correr en este turno (Shift)
 var corriendo := false       # corre ahora (o saltó corriendo: el salto va más largo)
