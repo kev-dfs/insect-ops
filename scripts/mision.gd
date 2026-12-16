@@ -213,9 +213,14 @@ func _preparar_objetivo(o: Dictionary) -> void:
 				juego.add_child(r)
 				_decorado.append(r)
 		"llegar":
-			var c := _buscar_lugar(o.get("lugar", "lejos"), 1, 4.0)
+			# La meta va en un pedazo plano de 3 × 3: así todo el anillo queda a la misma altura.
+			var c := _buscar_lugar(o.get("lugar", "lejos"), 3, 4.0, 0, false)
 			if c.x >= 0:
-				meta = Vector3(c.x + 0.5, mapa.altura(c.x, c.y), c.y + 0.5)
+				meta = Vector3(c.x + 1.5, mapa.altura(c.x + 1, c.y + 1), c.y + 1.5)
+			else:   # sin un plano tan grande, en una sola columna
+				c = _buscar_lugar(o.get("lugar", "lejos"), 1, 4.0)
+				if c.x >= 0:
+					meta = Vector3(c.x + 0.5, mapa.altura(c.x, c.y), c.y + 0.5)
 				_poner_meta("META")
 		"rescatar":
 			var jaula: bool = o.get("jaula", false)
@@ -271,7 +276,7 @@ func _centro(lista: Array) -> Vector2:
 ## Un cuadrado de `tam` × `tam` columnas parejas y secas, a más de `lejos` bloques de todo insecto.
 ## regla: "cerca_tuyos", "cerca_rivales" (de su rival número `cual`), "lejos" (de tus insectos),
 ## "cima" (lo más alto) o "bajo" (lo más bajo, lejos de ti).
-func _buscar_lugar(regla: String, tam: int, lejos: float, cual := 0) -> Vector2i:
+func _buscar_lugar(regla: String, tam: int, lejos: float, cual := 0, avisar := true) -> Vector2i:
 	var mapa: Mapa = juego.mapa
 	var mios := _centro(tuyos())
 	var otros: Array = rivales()
@@ -293,6 +298,9 @@ func _buscar_lugar(regla: String, tam: int, lejos: float, cual := 0) -> Vector2i
 				continue
 			if bloques.any(func(b: Vector3i) -> bool: return Vector2(b.x + 0.5, b.z + 0.5).distance_to(p) < 3.0):
 				continue
+			# La cima es de un cerro de tierra, no una torre de piedra que nadie puede subir.
+			if regla == "cima" and mapa.tipo(Vector3i(x, h - 1, z)) == Mapa.PIEDRA:
+				continue
 			var nota := 0.0
 			match regla:
 				"cerca_tuyos": nota = p.distance_to(mios)
@@ -306,7 +314,7 @@ func _buscar_lugar(regla: String, tam: int, lejos: float, cual := 0) -> Vector2i
 			if nota < mejor_nota:
 				mejor_nota = nota
 				mejor = Vector2i(x, z)
-	if mejor.x < 0:
+	if mejor.x < 0 and avisar:
 		push_warning("Misión %s: no hubo lugar para «%s»" % [id, regla])
 	return mejor
 
@@ -406,8 +414,9 @@ func en_la_meta() -> int:
 
 
 func llego(i: Insecto) -> bool:
+	# Hay que estar arriba, en el anillo: al pie del cerro no cuenta.
 	return i.vivo and Vector2(i.pos.x - meta.x, i.pos.z - meta.z).length() <= EN_LA_META \
-		and absf(i.pos.y - meta.y) <= 2.5
+		and absf(i.pos.y - meta.y) <= 0.9
 
 
 # --- Durante la partida ---
@@ -617,6 +626,11 @@ func cumple(desafio: Dictionary) -> bool:
 
 
 func texto_desafio(desafio: Dictionary) -> String:
+	return texto_desafio_de(datos, desafio)
+
+
+## El desafío de una estrella, en palabras (también para la pantalla Historia, sin partida).
+static func texto_desafio_de(datos: Dictionary, desafio: Dictionary) -> String:
 	match desafio.tipo:
 		"sin_bajas":
 			return "Sin perder insectos"
@@ -807,7 +821,7 @@ func _mostrar_panel() -> void:
 		if mejor > estrellas.count(true):
 			lineas.append("Tu mejor resultado: %d estrellas" % mejor)
 		if Historia.mudas_libres(progreso) > 0:
-			lineas.append("Tienes mudas para dar en la pantalla Historia")
+			lineas.append("Ganaste mudas: en Historia → Mudas le das +%d de vida a un insecto" % Historia.VIDA_POR_MUDA)
 	else:
 		lineas.append(motivo)
 	for texto in lineas:

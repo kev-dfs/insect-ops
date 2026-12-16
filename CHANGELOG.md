@@ -17,7 +17,13 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 - Con el lanzallamas encendido se puede caminar, y el insecto mira hacia donde sale la llama.
 - Fondo del menú: en el estilo jardín la cámara va cerca, entre el pasto, y el paisaje llena la pantalla alrededor del panel; al elegir el mapa se aleja para mostrar la isla. El mar del jardín tiene colores apagados y lejos queda quieto (sin el dibujo cuadriculado), y ya no se ve el borde cuadrado del fondo marino.
 
+- Pantalla Historia: tocar una misión muestra su detalle, ordenado: a la izquierda el objetivo, con qué insectos y armas se juega; a la derecha las 3 estrellas, una por línea. El botón amarillo de abajo dice **Iniciar misión**. Antes tocarla la empezaba al tiro y el botón amarillo era el de Mudas. El de Mudas ahora dice "Mudas: +vida" y va al lado de Volver.
+- Ventana de mudas: explica qué son, muestra los 8 insectos (los que aún no se suman dicen en qué misión llegan) y el botón "+10 vida" tiene el estilo del resto.
+
 ### Arreglado
+- Misiones de llegar a la meta (como 2-1 La cima): ya no se gana solo por quedar al pie del cerro, hay que estar arriba en el anillo. La meta va en un lugar plano de tierra al que se llega caminando (antes podía caer sobre una torre de piedra).
+- Al ganar con mudas por dar, el aviso dice qué son: "+10 de vida para un insecto, en Historia → Mudas".
+- Jardín: el túnel de la hormiga ya no deja bloques sueltos ni invisibles; la loma lo sigue tapando.
 - Lanzallamas: la llama apuntaba solo a la mitad del cuerpo y a veces no quemaba aunque se viera encima; ahora quema si toca pies, centro o cabeza.
 - La punta del mástil de la bandera es del color del equipo ganador (era siempre amarilla).
 - Autogol: ya no se gana por dañarte y después tirarte al agua; solo si tu golpe te deja fuera o te lanza al agua al tiro.

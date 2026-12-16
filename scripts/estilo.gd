@@ -33,6 +33,11 @@ static func principal(b: Button) -> void:
 	_pintar(b, AMARILLO, AMARILLO, Color(0.1, 0.08, 0.02), AMARILLO.lightened(0.2))
 
 
+## Una opción elegida en una lista (la misión que se va a jugar): borde amarillo grueso.
+static func elegido(b: Button) -> void:
+	_pintar(b, Color(0.16, 0.15, 0.08, 0.95), AMARILLO, Color.WHITE, AMARILLO, 3)
+
+
 static func flecha(b: Button) -> void:
 	_pintar(b, Color(0, 0, 0, 0), Color(0, 0, 0, 0), AMARILLO, AMARILLO)
 

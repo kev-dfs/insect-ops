@@ -252,6 +252,26 @@ func _con_mudas() -> void:
 
 
 # Cada misión se arma con lo que pide, sin avisos de "no hubo lugar".
+# Subiendo de a un escalón (lo que se sube caminando), ¿se llega de `desde` a `hasta`?
+func _se_llega_caminando(mapa: Mapa, desde: Vector3, hasta: Vector3) -> bool:
+	var inicio := Vector2i(floori(desde.x), floori(desde.z))
+	var fin := Vector2i(floori(hasta.x), floori(hasta.z))
+	var vistos := {inicio: true}
+	var cola: Array[Vector2i] = [inicio]
+	while not cola.is_empty():
+		var a: Vector2i = cola.pop_back()
+		if a == fin:
+			return true
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var b := a + d
+			if vistos.has(b) or b.x < 0 or b.y < 0 or b.x >= Config.ANCHO or b.y >= Config.ANCHO:
+				continue
+			if mapa.altura(b.x, b.y) - mapa.altura(a.x, a.y) <= 1 and mapa.altura(b.x, b.y) > mapa.superficie():
+				vistos[b] = true
+				cola.append(b)
+	return false
+
+
 func _todas_arman() -> void:
 	print("Las 18 misiones se arman")
 	for id: String in Misiones.orden():
@@ -271,6 +291,12 @@ func _todas_arman() -> void:
 				if o.get("jaula", false):
 					bien = bien and m.bloques.size() == 25
 				que = "meta a %.0f bloques" % Vector2(m.meta.x, m.meta.z).distance_to(m._centro(m.tuyos()))
+				if o.tipo == "llegar":
+					bien = bien and _se_llega_caminando(j.mapa, m.tuyos()[0].pos, m.meta)
+					que += ", se llega caminando"
+					# Al pie, dos bloques más abajo, no cuenta.
+					var al_pie := Insecto.new(2, 0, m.meta + Vector3(1.0, -2.0, 0))
+					bien = bien and not m.llego(al_pie)
 			"jefe":
 				bien = bien and m.jefe != null and m.jefe.vida == datos.jefe.vida
 				que = "jefe con %d de vida" % m.jefe.vida
@@ -437,7 +463,18 @@ func _menu() -> void:
 	revisar(menu.botones.has("historia") and menu.botones.has("nueva"), "Volver lleva al inicio, que tiene el botón Historia")
 	menu.botones["historia"].pressed.emit()
 	await process_frame
-	menu.botones["mision_1-1"].pressed.emit()
+	revisar(menu.botones.has("jugar_mision") and menu._pantalla.elegida == "1-1",
+		"al abrir ya está elegida la que toca, con su botón Jugar")
+	Historia.registrar("1-1", 1)
+	menu.abrir_historia()
+	await process_frame
+	vista = menu._pantalla
+	revisar(vista.elegida == "1-2", "ganada la 1-1, la elegida pasa a la 1-2")
+	vista.botones["mision_1-1"].pressed.emit()
+	await process_frame
+	revisar(p.juego == null and vista.elegida == "1-1" and vista.botones.has("jugar_mision"),
+		"tocar una misión muestra su detalle y no la empieza")
+	vista.botones["jugar_mision"].pressed.emit()
 	await process_frame
 	await process_frame
 	revisar(p.juego != null and p.juego.mision != null and p.juego.mision.id == "1-1", "desde el menú se empieza la misión")

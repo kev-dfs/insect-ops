@@ -107,14 +107,27 @@ func tierra_alto(x: int, z: int) -> int:
 
 func _calcular_alto(x: int, z: int) -> int:
 	var y := 0
-	while y < Config.ALTO and mapa.solido(Vector3i(x, y, z)):
-		y += 1
+	while y < Config.ALTO:
+		if mapa.solido(Vector3i(x, y, z)):
+			y += 1
+		elif _techo_de_tierra(x, y, z):
+			y += 1   # un túnel o una cueva chica bajo tierra no corta la loma: sigue tapado
+		else:
+			break
 	while y > 0:
 		var t := mapa.tipo(Vector3i(x, y - 1, z))
 		if t in TIERRAS or (t == Mapa.PIEDRA and not _tierra_debajo(x, y - 1, z)):
 			break
 		y -= 1
 	return y
+
+
+# ¿Este hueco tiene tierra encima, a uno o dos bloques? (lo que deja el túnel de la hormiga)
+func _techo_de_tierra(x: int, y: int, z: int) -> bool:
+	for arriba in [1, 2]:
+		if y + arriba < Config.ALTO and mapa.tipo(Vector3i(x, y + arriba, z)) in TIERRAS:
+			return true
+	return false
 
 
 func _tierra_debajo(x: int, arriba: int, z: int) -> bool:

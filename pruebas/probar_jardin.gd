@@ -115,6 +115,28 @@ func _explosion() -> void:
 	revisar(j.tierra_alto(x, z) < antes, "la loma baja donde explotó (%d → %d, altura %d)" % [antes, j.tierra_alto(x, z), m.altura(x, z)])
 	revisar(j.altura_suave(x + 0.5, z + 0.5) < antes, "y se ve el cráter")
 	revisar(is_instance_valid(trozo_lejos), "los trozos lejanos no se rehacen")
+	# Un túnel bajo tierra (como el de la hormiga): la loma sigue tapándolo.
+	var tx := -1
+	var tz := -1
+	for k in range(44 * 44):
+		var cx := 2 + k % 44
+		var cz := 2 + k / 44
+		if j.tierra_alto(cx, cz) >= 5 and not m.solido(Vector3i(cx, j.tierra_alto(cx, cz), cz)):
+			tx = cx
+			tz = cz
+			break
+	if tx < 0:
+		var mx := 0
+		for k in range(44 * 44):
+			mx = maxi(mx, j.tierra_alto(2 + k % 44, 2 + k / 44))
+		revisar(false, "hay un cerro para cavar un túnel (la más alta: %d)" % mx)
+	else:
+		var alto := j.tierra_alto(tx, tz)
+		for dy in [3, 4]:
+			m.poner(Vector3i(tx, alto - dy, tz), Mapa.AIRE)
+			m._ensuciar(Vector3i(tx, alto - dy, tz))
+		j.actualizar()
+		revisar(j.tierra_alto(tx, tz) == alto, "un túnel bajo tierra no corta la loma (%d → %d)" % [alto, j.tierra_alto(tx, tz)])
 	j.free()
 
 
