@@ -6,8 +6,8 @@ extends RefCounted
 
 const Config = preload("res://scripts/config.gd")
 
-const MAXIMO := 8        # jugadores en total, personas y bots
-const BOTS_MAXIMO := 6
+const MAXIMO := 6        # jugadores en total en línea, personas y bots (con el anfitrión)
+const BOTS_MAXIMO := 5
 
 
 static func nueva(insectos := 3, mapa := 1) -> Dictionary:
@@ -54,7 +54,7 @@ static func personas(nombres: Dictionary) -> Array:
 	return ids
 
 
-## Cuántos bots juegan de verdad: los pedidos, sin pasar de 8 en total.
+## Cuántos bots juegan de verdad: los pedidos, sin pasar de MAXIMO en total.
 static func bots(sala: Dictionary, nombres: Dictionary) -> int:
 	return clampi(sala.bots, 0, MAXIMO - nombres.size())
 

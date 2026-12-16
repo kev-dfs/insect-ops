@@ -15,7 +15,7 @@ signal mensaje(id: int, texto: String)  # alguien escribió en el chat (llega a 
 const SalaRed = preload("res://scripts/sala_red.gd")
 
 const PUERTO := 24680
-const MAXIMO := 7            # invitados (8 jugadores en total)
+const MAXIMO := SalaRed.MAXIMO - 1   # invitados: 6 en total con el anfitrión
 const LARGO_MENSAJE := 80
 
 var nombres := {}            # id de red -> nombre que eligió cada uno
@@ -83,7 +83,7 @@ func _conectar_senales() -> void:
 		return
 	multiplayer.peer_disconnected.connect(_se_fue)
 	multiplayer.connected_to_server.connect(_ya_conectado)
-	multiplayer.connection_failed.connect(func() -> void: fallo.emit("No se pudo conectar con el anfitrión"))
+	multiplayer.connection_failed.connect(func() -> void: fallo.emit("No se pudo conectar con el anfitrión (o la partida ya está llena: %d jugadores como máximo)" % SalaRed.MAXIMO))
 	multiplayer.server_disconnected.connect(func() -> void: fallo.emit("El anfitrión cerró la partida"))
 
 

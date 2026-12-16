@@ -167,7 +167,7 @@ Correr todas: doble clic en `PROBAR.bat`. Correr una sola:
 3. **Turno** (30 s por defecto): moverte, usar tu habilidad (Q) y hacer **un** ataque. Tras disparar tienes 3 s para esconderte.
 4. **Quedar fuera:** sin vida, al agua o por caídas. Gana el último jugador con insectos.
 5. **Cómo termina:** por defecto, desde el minuto 10 el mar sube un bloque por minuto. También se puede elegir **Muerte súbita** (a la hora elegida todos quedan con 1 de vida) o **Nada**.
-6. **Otros modos:** *Historia* ("La Gran Colonia", 18 misiones con estrellas), *Tutorial* y *En línea* (hasta 8 personas, con chat).
+6. **Otros modos:** *Historia* ("La Gran Colonia", 18 misiones con estrellas), *Tutorial* y *En línea* (hasta 6 en total contando bots, con chat).
 
 Controles principales: **WASD** caminar · **Shift** correr · **Espacio** saltar · **Mouse** apuntar · **Tab** ventana de armas · **1 a 5** columna de armas (otra vez: la siguiente) · **clic** disparar · **Q** habilidad · **M** mapa · **H** últimas jugadas · **J** historial completo · **F1** ayuda · **F2** solo la isla · **T** chat en línea · **Enter** pasar turno · **Esc** pausa · **R** jugar otra vez.
 

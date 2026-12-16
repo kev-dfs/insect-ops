@@ -89,6 +89,12 @@ func _esperar(segundos := 0.3) -> void:
 # La Sala en línea: cada uno elige sus insectos, el anfitrión pone las reglas y empieza con todos listos.
 func _sala(red_a: Node, red_b: Node) -> void:
 	print("Sala en línea")
+	revisar(Red.MAXIMO == 5 and SalaRed.MAXIMO == 6, "en línea caben 6 en total: el anfitrión y 5 invitados")
+	var seis := {1: "a", 2: "b", 3: "c", 4: "d", 5: "e", 6: "f"}
+	var sala_llena := SalaRed.nueva()
+	sala_llena.bots = 3
+	revisar(SalaRed.bots(sala_llena, seis) == 0 and SalaRed.bots(sala_llena, {1: "a", 2: "b", 3: "c", 4: "d"}) == 2,
+		"  y los bots solo llenan hasta 6")
 	var id_b: int = red_b.mi_id()
 	await _esperar()
 	revisar(red_b.sala.get("insectos", 0) == 3, "al entrar, el invitado recibe la sala del anfitrión")
