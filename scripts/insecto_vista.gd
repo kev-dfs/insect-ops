@@ -408,6 +408,11 @@ func _caja(donde: Vector3, tam: Vector3, color: Color, padre: Node3D = cuerpo) -
 		if color.a < 1.0:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		# La emisión queda siempre prendida (en negro): el rojo del golpe solo cambia su fuerza.
+		# Prenderla y apagarla obligaba a rearmar el material y daba un tirón de ~35 ms por golpe.
+		m.emission_enabled = true
+		m.emission = Color(1.0, 0.15, 0.1)
+		m.emission_energy_multiplier = 0.0
 		_materiales[color] = m
 	n.material_override = _materiales[color]
 	n.position = donde
@@ -518,10 +523,7 @@ func _colorear_golpe(cuanto: float) -> void:
 		return
 	_rojo = cuanto > 0.0
 	for m: StandardMaterial3D in _materiales.values():
-		m.emission_enabled = cuanto > 0.0
-		if cuanto > 0.0:
-			m.emission = Color(1.0, 0.15, 0.1)
-			m.emission_energy_multiplier = cuanto * 1.4
+		m.emission_energy_multiplier = cuanto * 1.4
 
 
 func _nodo(donde: Vector3, lista: Array[Node3D]) -> Node3D:

@@ -322,7 +322,7 @@ func nueva_partida(semilla: int, tipos: Array = []) -> void:
 ## El paneo sobre la isla con los equipos. La partida espera en "Prepárate…" lo mismo en todos los
 ## computadores; lo que se ve (cámara y panel) es de cada uno, y en una partida local se puede saltar.
 func _empezar_presentacion() -> void:
-	_calentar_aereo()
+	_calentar_dibujos()
 	if _intro_vista != null:
 		_intro_vista.queue_free()
 		_intro_vista = null
@@ -344,11 +344,14 @@ func _empezar_presentacion() -> void:
 	_giro_intro = insectos[partida.activo].mirada + PI - 1.9
 
 
-# El abejorro y las abejitas, dibujados un instante (diminutos, frente a la cámara) al empezar:
-# así la tarjeta de video los prepara ahora y no da un tirón la primera vez que alguien pide el
-# ataque aéreo. Solo es dibujo: no toca la partida ni el azar.
-func _calentar_aereo() -> void:
-	if not Config.activa(Armas.Arma.AEREO) or not is_inside_tree():
+# Lo que da un tirón la primera vez que se dibuja, dibujado un instante al empezar (invisible o
+# diminuto, frente a la cámara): los números de daño y, si se juega con él, el abejorro y las
+# abejitas del ataque aéreo. Solo es dibujo: no toca la partida ni el azar.
+func _calentar_dibujos() -> void:
+	if not is_inside_tree():
+		return
+	efectos.numero(camara.global_position - camara.global_transform.basis.z * 3.0, "-0123456789", Color(1, 1, 1, 0))
+	if not Config.activa(Armas.Arma.AEREO):
 		return
 	var muestras: Array[Node3D] = [_crear_avion(Config.COLORES_EQUIPO[0]), _crear_abejita()]
 	for n in muestras:
