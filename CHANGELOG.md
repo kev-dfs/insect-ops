@@ -11,6 +11,7 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 - **Trofeos al día:** «Fuegos artificiales» ahora se gana al dejar fuera a un rival con una TNT escondida (ya no se puede dejar TNT, así que 3 en cadena casi nunca pasaba); «Caparazón de acero» mide el golpe entero, antes de que el caparazón lo rebaje a la mitad; «Lluvia de fierro» pasa a llamarse «Lluvia de abejas», por el abejorro.
 
 ### Arreglado
+- **Ataque aéreo sin lag:** congela el juego una sola vez y no en cada golpe de sus 5 bombas (eso era lo que se sentía como lag). Además, el abejorro se prepara al empezar la partida (antes daba un tirón la primera vez), la zona celeste del agua se calcula 5 veces más rápido después de cada explosión, las lomas rotas se dibujan de a poco y los destellos y números de daño ya no se arman de cero cada vez.
 - **Reglas de la partida, «Mapa y agua»:** al cambiar «Cómo termina» la página ya no cambia de tamaño ni se mueve; solo aparecen o se van las filas del agua o de la muerte súbita.
 - Apretar Esc durante la presentación de la partida la salta y abre la pausa de una vez (antes solo la saltaba y había que apretar otra vez).
 

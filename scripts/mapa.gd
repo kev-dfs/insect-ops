@@ -344,32 +344,42 @@ func inundada(x: int, z: int) -> bool:
 ## Las columnas de tierra que quedarían bajo el agua si el mar sube un bloque más (para avisar
 ## antes). No cambia nada: simula la subida aparte. Una por columna (x + ANCHO * z), 1: se inunda.
 func por_inundar() -> PackedByteArray:
+	# Lo mismo que hace _mojar, pero solo se anota y con índices (sin diccionarios): se llama
+	# después de cada explosión y no debe dar tirones.
+	var lado := Config.ANCHO
+	var capa := lado * lado
 	var res := PackedByteArray()
-	res.resize(Config.ANCHO * Config.ANCHO)
+	res.resize(capa)
 	if nivel_agua >= Config.ALTO - 3:
 		return res
 	var n := nivel_agua + 1
-	var nuevas := {}
-	var cola: Array[Vector3i] = []
-	for x in Config.ANCHO:
-		for z in Config.ANCHO:
-			var p := Vector3i(x, n, z)
-			if not solido(p) and (_es_borde(x, z) or _mojada(p + Vector3i.DOWN)) and mojado[_indice(p)] == 0:
-				nuevas[p] = true
-				cola.append(p)
+	var vista := PackedByteArray()   # celdas ya puestas en la cola (de y = 0 a n)
+	vista.resize(capa * (n + 1))
+	var cola := PackedInt32Array()
+	for z in lado:
+		for x in lado:
+			var i := x + lado * z + capa * n
+			if bloques[i] == AIRE and mojado[i] == 0 and (_es_borde(x, z) or mojado[i - capa] == 1):
+				vista[i] = 1
+				cola.append(i)
 	var k := 0
 	while k < cola.size():
-		var c := cola[k]
+		var i := cola[k]
 		k += 1
-		for d: Vector3i in _VECINOS:
-			var v := c + d
-			if v.y <= n and dentro(v) and not nuevas.has(v) and mojado[_indice(v)] == 0 and bloques[_indice(v)] == AIRE:
-				nuevas[v] = true
+		var x := i % lado
+		var z := (i / lado) % lado
+		var y := i / capa
+		for v: int in [i - 1 if x > 0 else -1, i + 1 if x < lado - 1 else -1,
+				i - lado if z > 0 else -1, i + lado if z < lado - 1 else -1,
+				i - capa if y > 0 else -1, i + capa if y < n else -1]:
+			if v >= 0 and vista[v] == 0 and mojado[v] == 0 and bloques[v] == AIRE:
+				vista[v] = 1
 				cola.append(v)
-	for p: Vector3i in nuevas:
-		var h := altura(p.x, p.z)
-		if h > 0 and p.y == h:
-			res[p.x + Config.ANCHO * p.z] = 1
+	for i in cola:
+		var c := i % capa
+		var h := altura(c % lado, c / lado)
+		if h > 0 and i / capa == h:
+			res[c] = 1
 	return res
 
 

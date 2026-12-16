@@ -12,6 +12,8 @@ var _llamas_vivas := 0
 const COLORES_LLAMA := [Color(1.0, 0.92, 0.35), Color(1.0, 0.6, 0.12), Color(0.92, 0.25, 0.06), Color(0.35, 0.3, 0.3)]
 var _cubo: Mesh = BoxMesh.new()   # la forma de cada pedacito (una bolita en el jardín)
 var _materiales := {}
+const NUMERO_LETRA := 80
+var _bola_destello := SphereMesh.new()   # una sola para todos los destellos (radio 1, se escala)
 
 
 func _init() -> void:
@@ -40,20 +42,23 @@ func escombros(donde: Vector3, color: Color, cuantos: int = 1) -> void:
 func destello(donde: Vector3, radio: float) -> void:
 	estallo.emit(donde, radio)
 	var bola := MeshInstance3D.new()
-	var esfera := SphereMesh.new()
-	esfera.radius = radio
-	esfera.height = radio * 2.0
+	# Antes cada destello armaba su esfera (64 × 32 caras): con las 5 bombas del ataque aéreo se notaba.
+	if _bola_destello.radial_segments != 20:
+		_bola_destello.radius = 1.0
+		_bola_destello.height = 2.0
+		_bola_destello.radial_segments = 20
+		_bola_destello.rings = 10
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.albedo_color = Color(1.0, 0.72, 0.2, 0.85)
-	esfera.material = m
-	bola.mesh = esfera
+	bola.mesh = _bola_destello
+	bola.material_override = m
 	bola.position = donde
-	bola.scale = Vector3.ONE * 0.2
+	bola.scale = Vector3.ONE * radio * 0.2
 	add_child(bola)
 	var t := bola.create_tween().set_parallel()
-	t.tween_property(bola, "scale", Vector3.ONE, 0.18)
+	t.tween_property(bola, "scale", Vector3.ONE * radio, 0.18)
 	t.tween_property(m, "albedo_color:a", 0.0, 0.35)
 	t.chain().tween_callback(bola.queue_free)
 
@@ -122,9 +127,11 @@ func numero(donde: Vector3, texto: String, color: Color, escala := 1.0) -> void:
 	n.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	n.fixed_size = true
 	n.no_depth_test = true
-	n.font_size = roundi(56 * escala)
-	n.pixel_size = 0.0011
-	n.outline_size = 16
+	# Siempre el mismo tamaño de letra; lo grande o chico va en pixel_size. Con un tamaño por golpe,
+	# cada número nuevo obligaba a dibujar las letras de nuevo y daba un tirón.
+	n.font_size = NUMERO_LETRA
+	n.pixel_size = 0.0011 * 56.0 / NUMERO_LETRA * escala
+	n.outline_size = roundi(16 * NUMERO_LETRA / 56.0)
 	n.modulate = color
 	n.position = donde
 	add_child(n)

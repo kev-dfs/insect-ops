@@ -220,6 +220,7 @@ func _ready() -> void:
 	InsectoVista.redondo = Ajustes.jardin()
 	if Ajustes.jardin():
 		jardin = JardinVista.new(mapa)
+		jardin.por_cuadro = 2   # un cráter grande toca 4 trozos: se dibujan en 2 cuadros, sin tirón
 		add_child(jardin)
 	else:
 		add_child(MapaVista.new(mapa))
@@ -321,6 +322,7 @@ func nueva_partida(semilla: int, tipos: Array = []) -> void:
 ## El paneo sobre la isla con los equipos. La partida espera en "Prepárate…" lo mismo en todos los
 ## computadores; lo que se ve (cámara y panel) es de cada uno, y en una partida local se puede saltar.
 func _empezar_presentacion() -> void:
+	_calentar_aereo()
 	if _intro_vista != null:
 		_intro_vista.queue_free()
 		_intro_vista = null
@@ -340,6 +342,24 @@ func _empezar_presentacion() -> void:
 	add_child(_intro_vista)
 	# Termina detrás del primero que juega: parte del lado contrario y da casi media vuelta.
 	_giro_intro = insectos[partida.activo].mirada + PI - 1.9
+
+
+# El abejorro y las abejitas, dibujados un instante (diminutos, frente a la cámara) al empezar:
+# así la tarjeta de video los prepara ahora y no da un tirón la primera vez que alguien pide el
+# ataque aéreo. Solo es dibujo: no toca la partida ni el azar.
+func _calentar_aereo() -> void:
+	if not Config.activa(Armas.Arma.AEREO) or not is_inside_tree():
+		return
+	var muestras: Array[Node3D] = [_crear_avion(Config.COLORES_EQUIPO[0]), _crear_abejita()]
+	for n in muestras:
+		n.scale = Vector3.ONE * 0.01
+		n.position = Vector3(0, 0, -2)
+		camara.add_child(n)
+	for k in 3:
+		await get_tree().process_frame
+	for n in muestras:
+		if is_instance_valid(n):
+			n.queue_free()
 
 
 func presentando() -> bool:
@@ -770,8 +790,11 @@ func _mostrar_dano(i: Insecto, dano: int) -> void:
 	var fuerza := clampf(dano / 50.0, 0.0, 1.0)   # 50: un bazucazo de lleno
 	efectos.numero(i.pos + Vector3.UP * 1.2, "-%d" % dano, Config.COLORES_EQUIPO[i.equipo], 0.85 + 0.65 * fuerza)
 	sacudir(0.25 + 0.55 * fuerza)
-	if dano >= 10:
+	# El ataque aéreo congela una sola vez: con 5 bombas seguidas, frenar en cada golpe se sentía como lag.
+	if dano >= 10 and not aereo.get("congelo", false):
 		congelar(0.03 + 0.09 * fuerza)
+		if not aereo.is_empty():
+			aereo.congelo = true
 	if dano >= 40:
 		Sonidos.tocar("remate")
 
