@@ -4,6 +4,8 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+## [0.15.0] - 2026-12-16
+
 ### Agregado
 - **El agua se ve venir:** medidor sobre el mapa chico (nivel, barra hasta la próxima subida y cuánto falta), la tierra que se inundará marcada a rayas celestes en el mapa chico y, cuando sube al terminar este turno, una lámina celeste que late sobre la isla justo donde llegará el agua, más un aviso. En el mapa completo (M) la zona se ve siempre. El agua sube más despacio, sin golpe.
 
@@ -342,7 +344,8 @@ Primera versión numerada del prototipo, todavía con el nombre provisorio "Bich
 - Radar, marcador, historial de la partida (H), sonido con volumen y pausa.
 - Versión visible en el menú principal.
 
-[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.14.1...HEAD
+[Sin publicar]: https://github.com/kev-dfs/insect-ops/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/kev-dfs/insect-ops/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/kev-dfs/insect-ops/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/kev-dfs/insect-ops/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/kev-dfs/insect-ops/compare/v0.13.0...v0.13.1
