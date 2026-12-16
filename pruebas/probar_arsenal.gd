@@ -129,6 +129,20 @@ func _mina() -> void:
 	Armas.poner_mina(m, celda, dueno)
 	Armas.explotar(m, [], Vector3(16.0, 1.2, 20.5))
 	revisar(m.detonadas == [celda], "una explosión también la hace saltar")
+	# Recién dejada y armada al tiro: no salta con quien la dejó hasta que se aleja; con el rival, sí.
+	m = _piso()
+	Armas.poner_mina(m, celda, dueno)
+	dueno.pos = Vector3(15.5, 1.001, 21.0)
+	rival.vivo = true
+	rival.pos = Vector3(30.5, 1.001, 30.5)
+	Armas.armar_mina(m, celda, dueno)
+	Armas.revisar_minas(m, [dueno, rival])
+	revisar(m.detonadas.is_empty(), "armada con quien la dejó encima, no salta")
+	dueno.pos = Vector3(19.5, 1.001, 20.5)
+	Armas.revisar_minas(m, [dueno, rival])
+	dueno.pos = Vector3(15.5, 1.001, 21.0)
+	Armas.revisar_minas(m, [dueno, rival])
+	revisar(m.detonadas == [celda], "  pero si se aleja y vuelve, salta")
 
 
 func _llamas() -> void:

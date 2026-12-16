@@ -130,11 +130,26 @@ func _jugar() -> void:
 func _agua() -> void:
 	print("Horario del agua")
 	var j := Juego.new()
+	root.add_child(j)
 	Config.AGUA_DESDE = 300.0
-	Config.AGUA_CADA = 40.0
-	revisar(j._hora_nivel(1) == 300.0 and j._hora_nivel(2) == 340.0 and j._hora_nivel(4) == 420.0,
-		"nivel 1 a los 5:00 y después uno cada 40 s")
+	Config.AGUA_CADA = 10.0
+	j.nueva_partida(2, [0, 0, 0, 0])
+	j.reloj_partida = 299.0
+	j._revisar_agua()
+	revisar(j.mapa.nivel_agua == 0, "antes de los 5:00 no sube")
+	j.reloj_partida = 330.0
+	j._revisar_agua()
+	revisar(j.mapa.nivel_agua == 1 and j._agua_proxima == 340.0,
+		"a los 5:30 (turno largo) sube un solo bloque, y el siguiente cuenta desde ahí")
+	j.reloj_partida = 335.0
+	j._revisar_agua()
+	revisar(j.mapa.nivel_agua == 1, "  antes de los 10 s no vuelve a subir")
+	j.reloj_partida = 370.0
+	j._revisar_agua()
+	revisar(j.mapa.nivel_agua == 2, "  y en el siguiente cambio de turno, uno más (no se pone al día de golpe)")
 	j.free()
+	Config.AGUA_CADA = 60.0
+	Config.AGUA_DESDE = 600.0
 
 
 func _volumen() -> void:

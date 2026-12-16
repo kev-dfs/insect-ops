@@ -198,8 +198,9 @@ static func crear_todos() -> Dictionary:
 		"llamas": _crear(azar, 1.10, 0.50, 110.0, 80.0, 0.97, 0.25),
 		"golpe": _crear(azar, 0.22, 0.75, 180.0, 45.0, 0.35, 0.20),
 		"mina": _notas([1320.0, 1320.0], 0.07, 0.30),
-		"avion": _crear(azar, 3.60, 0.40, 185.0, 165.0, 0.2, 0.06, true),   # el zumbido del abejorro
+		"avion": _zumbido(azar, 3.6, 0.42, 128.0, 112.0, 0.4),   # el abejorro que pasa
 		"silbido": _crear(azar, 1.40, 0.35, 1500.0, 420.0, 0.02, 0.5),
+		"abejita": _zumbido(azar, 0.9, 0.22, 330.0, 250.0, 0.1),   # cada abeja kamikaze que baja
 		"salto": _crear(azar, 0.16, 0.30, 260.0, 620.0, 0.0, 1.0),
 		"agua": _crear(azar, 0.55, 0.55, 500.0, 160.0, 0.92, 0.35),
 		"dano": _crear(azar, 0.20, 0.35, 340.0, 120.0, 0.15, 0.5, true),
@@ -239,6 +240,33 @@ static func _coro(tonos: Array, segundos: float, fuerza: float) -> AudioStreamWA
 		v /= tonos.size() * 1.65
 		var sobre := minf(1.0, t / 0.18) * minf(1.0, (1.0 - t) / 0.35)
 		datos.encode_s16(k * 2, int(clampf(v * sobre * fuerza * 2.0, -1.0, 1.0) * 32000.0))
+	return _wav(datos)
+
+
+## Un zumbido de insecto: una onda "de sierra" suave (muchos armónicos, como alas que vibran), con
+## un temblor del tono y un latido del volumen. Sube y baja de tono como si pasara cerca (`desde` a
+## `hasta`); `entrada` es la parte del principio en que se va acercando (sube el volumen).
+static func _zumbido(azar: RandomNumberGenerator, segundos: float, fuerza: float, desde: float,
+		hasta: float, entrada: float) -> AudioStreamWAV:
+	var n := int(segundos * FRECUENCIA)
+	var datos := PackedByteArray()
+	datos.resize(n * 2)
+	var fase := 0.0
+	var aire := 0.0
+	for k in n:
+		var t := k / float(n)
+		var s := k / float(FRECUENCIA)
+		var tono := lerpf(desde, hasta, smoothstep(0.3, 0.7, t)) * (1.0 + 0.025 * sin(TAU * 6.0 * s))
+		fase += TAU * tono / FRECUENCIA
+		var onda := 0.0
+		for h in range(1, 7):   # sierra con 6 armónicos: áspera como un ala, sin pitar
+			onda += sin(fase * h) / h * (0.85 if h % 2 == 0 else 1.0)
+		onda *= 0.55
+		aire += (azar.randf_range(-1.0, 1.0) - aire) * 0.2   # un poco de soplido
+		var latido := 0.82 + 0.18 * sin(TAU * 23.0 * s)
+		var sobre := minf(1.0, t / maxf(entrada, 0.01)) * minf(1.0, (1.0 - t) / 0.3)
+		var v := (onda + aire * 0.25) * latido * sobre * fuerza
+		datos.encode_s16(k * 2, int(clampf(v, -1.0, 1.0) * 32000.0))
 	return _wav(datos)
 
 

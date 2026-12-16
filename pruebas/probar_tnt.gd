@@ -27,6 +27,8 @@ func _correr_todo() -> void:
 	_lugar()
 	_bot()
 	await _dejar()
+	await _mina_en_orden()
+	await _escopeta_final()
 	await _muerte()
 	await _camara_muertes()
 	_camara_libre()
@@ -208,6 +210,62 @@ func _dejar() -> void:
 	_avanzar(juego, 1.0)
 	revisar(juego.mapa.tipo(Vector3i(celda.x, 1, celda.z)) == Mapa.TNT, "dejada en el aire, cae al suelo")
 	revisar("dejó una TNT" in _historial(juego), "queda en el historial")
+	juego.queue_free()
+	await process_frame
+
+
+# La mina recién dejada: primero se arma (2 s) y, si hay un rival encima, salta y se mira;
+# recién después parte la retirada. Mientras se arma, ya se puede ir alejando.
+func _mina_en_orden() -> void:
+	print("Mina: primero se arma, después la retirada")
+	var juego := _plana()
+	var yo := juego.partida.actual()
+	var rival: Insecto = juego.insectos.filter(func(i: Insecto) -> bool: return i.equipo != yo.equipo)[0]
+	var celda := Vector3i(floori(yo.pos.x) + 1, 1, floori(yo.pos.z))
+	rival.pos = Vector3(celda.x + 0.5, 1.001, celda.z + 1.2)
+	juego.partida.atacar()
+	juego._dejar_mina(celda)
+	_avanzar(juego, 1.0)
+	revisar(juego.partida.fase == Partida.Fase.DISPARO and juego.mapa.minas.has(celda) and juego._suceso > 0.0
+		and juego.partida.puede_moverse(), "al dejarla, la cámara la mira mientras se arma (sin retirada todavía; ya te puedes alejar)")
+	var vida := rival.vida
+	var vio_salto := false
+	var en_retirada_antes := false
+	for k in int(6.0 / PASO):
+		juego._physics_process(PASO)
+		if rival.vida < vida and not vio_salto:
+			vio_salto = true
+			en_retirada_antes = juego.partida.fase == Partida.Fase.RETIRADA
+		if vio_salto and juego.partida.fase == Partida.Fase.RETIRADA:
+			break
+	revisar(vio_salto and not en_retirada_antes and yo.vivo,
+		"con el rival encima salta antes de la retirada, y no por quien la dejó (rival: %d)" % rival.vida)
+	revisar(juego.partida.fase == Partida.Fase.RETIRADA and juego.partida.retirada > Config.RETIRADA_SEGUNDOS - 0.1,
+		"  y recién después vienen los 3 s para escapar")
+	juego.queue_free()
+	await process_frame
+
+
+# Si el primer escopetazo deja fuera al último rival, la partida termina sin esperar el segundo.
+func _escopeta_final() -> void:
+	print("Escopeta: el primer tiro puede ganar la partida")
+	var juego := _plana()
+	var yo := juego.partida.actual()
+	var rivales: Array = juego.insectos.filter(func(i: Insecto) -> bool: return i.equipo != yo.equipo)
+	var ultimo: Insecto = rivales[0]
+	for i: Insecto in rivales:
+		if i != ultimo:
+			i.vida = 0
+			i.vivo = false
+	ultimo.vida = 1
+	ultimo.pos = yo.pos + Vector3(3.0, 0.0, 0.0)
+	juego._ejecutar(Armas.Arma.ESCOPETA, ultimo.caja().get_center())
+	for k in int(12.0 / PASO):
+		juego._physics_process(PASO)
+		if juego.partida.fase == Partida.Fase.FIN:
+			break
+	revisar(juego.partida.fase == Partida.Fase.FIN and juego.partida.escopetazos == 1,
+		"un solo tiro dejó fuera al último y la partida terminó")
 	juego.queue_free()
 	await process_frame
 

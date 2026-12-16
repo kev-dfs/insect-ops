@@ -151,6 +151,7 @@ const ESCOPETA_EMPUJE := 7.0
 const MINA_DANO := 45
 const MINA_ALCANCE := 3.0
 const MINA_SENSOR := 1.4            # a esta distancia salta
+const MINA_ARMADO := 2.0            # segundos desde que se deja hasta que se arma (antes de la retirada)
 
 # Lanzallamas
 const LLAMA_DANO := 35              # en total, al que aguanta todo el chorro

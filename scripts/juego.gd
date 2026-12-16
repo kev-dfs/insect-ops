@@ -74,6 +74,7 @@ var nivel_bot := 1
 var equipo_inicial := -1      # -1: se sortea quién parte
 var _impacto := 0.0          # segundos que la cámara se queda mirando el golpe
 var _toma_impacto := {}
+var _agua_proxima := 0.0   # en qué segundo de la partida le toca subir al mar (al cambiar de turno)
 var _suceso := 0.0           # segundos que la cámara muestra algo que pasa solo (un insecto que explota, TNT, mina)
 var _toma_suceso := {}
 var _mirada := Vector3.ZERO  # punto que mira la cámara cuando se mueve suave
@@ -156,6 +157,7 @@ var _mouse_antes := Input.MOUSE_MODE_VISIBLE
 var _muertes: Array = []             # los que van a explotar: [{insecto, espera}]
 var _reloj_tnt := 0.0
 var _tnt_cayendo := false
+var _mina_nueva := {}   # la mina recién dejada: { celda, espera, armada, quien }; la retirada parte cuando se resuelve
 var _fantasma := MeshInstance3D.new()  # dónde quedaría la TNT
 var _mecha := Config.TNT_MECHA       # lo que falta para la siguiente TNT
 var _eslabon := 0                    # cuántas van en la cadena
@@ -294,6 +296,7 @@ func nueva_partida(semilla: int, tipos: Array = []) -> void:
 	historial.jugadores = equipos_bot.size()
 	historial.filtro = "todo"
 	reloj_partida = 0.0
+	_agua_proxima = Config.AGUA_DESDE
 	_aviso_agua = false
 	_subita_hecha = false
 	partida = Partida.new(insectos)
@@ -391,6 +394,7 @@ func _seguir_turno() -> void:
 		_iniciar_marca()
 	_segundo_tiro = -1.0
 	Armas.armar_minas(mapa)   # las que se dejaron antes ya pueden saltar
+	_mina_nueva = {}
 	bot.nivel = _nivel_de(partida.actual().equipo)
 	Sonidos.tocar("turno")
 	bot.nuevo_turno()
@@ -400,24 +404,19 @@ func _seguir_turno() -> void:
 
 # --- Agua ---
 
-## En qué segundo de la partida llega el mar al nivel `n`.
-func _hora_nivel(n: int) -> float:
-	return Config.AGUA_DESDE + (n - 1) * Config.AGUA_CADA
-
-
-# El mar sube al cambiar de turno, para que nadie se ahogue a mitad del suyo.
+# El mar sube al cambiar de turno, para que nadie se ahogue a mitad del suyo, y nunca más de un
+# bloque por cambio: "cada X segundos" cuenta desde que subió. Si el turno es más largo que X,
+# sube una vez por turno (antes se ponía al día y subía varios bloques de golpe).
 func _revisar_agua() -> void:
 	if Config.AGUA_DESDE <= 0.0:
 		return
-	var subio := false
-	while reloj_partida >= _hora_nivel(mapa.nivel_agua + 1) and mapa.subir_agua():
-		subio = true
-	if subio:
+	if reloj_partida >= _agua_proxima and mapa.subir_agua():
+		_agua_proxima = reloj_partida + Config.AGUA_CADA
 		Sonidos.tocar("agua")
 		Sonidos.musica("tension")
 		_avisar("¡Sube el agua!")
 		registro.anotar(reloj_partida, "El agua subió (nivel %d)" % mapa.nivel_agua, Registro.AGUA)
-	bot.agua_viene = reloj_partida + Config.TURNO_SEGUNDOS >= _hora_nivel(mapa.nivel_agua + 1)
+	bot.agua_viene = reloj_partida + Config.TURNO_SEGUNDOS >= _agua_proxima
 
 
 ## Muerte súbita: todos los insectos vivos quedan con muy poca vida y cualquier golpe los bota.
@@ -458,7 +457,7 @@ func _texto_agua() -> String:
 		return "Muerte súbita al terminar el turno" if queda <= 0.0 else "Muerte súbita en %s" % _minutos(ceili(queda))
 	if Config.AGUA_DESDE <= 0.0:
 		return "Sin límite de tiempo"
-	var falta := _hora_nivel(mapa.nivel_agua + 1) - reloj_partida
+	var falta := _agua_proxima - reloj_partida
 	var antes := "El agua sube" if mapa.nivel_agua == 0 else "Agua nivel %d · sube" % mapa.nivel_agua
 	return "%s al terminar el turno" % antes if falta <= 0.0 else "%s en %s" % [antes, _minutos(ceili(falta))]
 
@@ -614,6 +613,7 @@ func paso(delta: float, mando: Dictionary) -> void:
 	_mover_semillas(delta)
 	_mover_kamikaze(delta)
 	_avanzar_aereo(delta)
+	_avanzar_mina_nueva(delta)
 	_avanzar_segundo_tiro(delta)
 	if partida.fase != Partida.Fase.FIN:
 		Armas.revisar_minas(mapa, insectos)
@@ -1581,9 +1581,14 @@ func _tirar_escopeta(punto: Vector3) -> void:
 	if res.heridos.is_empty():
 		registro.anotar(reloj_partida, "El escopetazo de %s no le dio a nadie" % registro.nombre(tirador), Registro.FALLO,
 			{"autor": tirador, "causa": "escopeta"})
-	if partida.escopetazos >= 2:
+	# Si el primero ya dejó fuera al último rival, no hace falta el segundo: la partida se resuelve.
+	var sin_rivales := insectos.all(func(i: Insecto) -> bool:
+		return i.equipo == tirador.equipo or not i.vivo or i.vida <= 0)
+	if partida.escopetazos >= 2 or sin_rivales:
 		if partida.atacar():
 			partida.termino_disparo()
+			if sin_rivales:
+				partida.retirada = 0.0
 	else:
 		_avisar("Te queda un tiro de escopeta")
 
@@ -1783,7 +1788,40 @@ func _dejar_mina(celda: Vector3i) -> void:
 	Sonidos.tocar("mina")
 	registro.anotar(reloj_partida, "%s dejó una mina" % registro.nombre(partida.actual()), Registro.OTRO,
 		{"autor": partida.actual(), "causa": "mina"})
-	partida.termino_disparo()
+	# Primero se ve cómo se arma (y si salta), recién después parte la retirada. Mientras se arma ya
+	# se puede ir alejando: la explosión alcanza a quien esté cerca, también a quien la dejó.
+	_mina_nueva = {"celda": celda, "espera": Config.MINA_ARMADO, "armada": false, "quien": partida.actual()}
+	var centro := Vector3(celda) + Vector3(0.5, 0.3, 0.5)
+	_mirar_suceso(centro, centro + Vector3(4.0, 5.0, 4.0), Config.MINA_ARMADO + 0.2)
+	_avisar("La mina se arma en %d…" % ceili(Config.MINA_ARMADO))
+
+
+# La mina recién dejada: cuenta hasta armarse; armada, si hay un rival encima salta (y se mira);
+# cuando todo terminó, empieza la retirada.
+func _avanzar_mina_nueva(delta: float) -> void:
+	if _mina_nueva.is_empty():
+		return
+	var celda: Vector3i = _mina_nueva.celda
+	if not _mina_nueva.armada:
+		if not mapa.minas.has(celda):   # se cayó o la reventó otra cosa: sigue el turno
+			_mina_nueva = {}
+			partida.termino_disparo()
+			return
+		var antes := ceili(_mina_nueva.espera)
+		_mina_nueva.espera -= delta
+		if _mina_nueva.espera > 0.0:
+			if ceili(_mina_nueva.espera) < antes:
+				_avisar("La mina se arma en %d…" % ceili(_mina_nueva.espera))
+			return
+		_mina_nueva.armada = true
+		Armas.armar_mina(mapa, celda, _mina_nueva.quien)
+		Armas.revisar_minas(mapa, insectos)
+		Sonidos.tocar("mina")
+		_avisar("¡Mina armada!" if mapa.detonadas.is_empty() else "¡Mina!")
+		return
+	if mapa.detonadas.is_empty() and _suceso <= 0.0 and _muertes.is_empty():
+		_mina_nueva = {}
+		partida.termino_disparo()
 
 
 # Una plancha con una luz: fija mientras se arma, parpadeando cuando ya salta.
@@ -1966,7 +2004,7 @@ func _avanzar_aereo(delta: float) -> void:
 		nodo.position = b.pos
 		add_child(nodo)
 		aereo.en_vuelo.append([Armas.Proyectil.new(b.pos, b.vel), nodo])
-		Sonidos.tocar("silbido")
+		Sonidos.tocar("abejita")
 	for par: Array in aereo.en_vuelo.duplicate():
 		var bomba: Armas.Proyectil = par[0]
 		var nodo: Node3D = par[1]

@@ -257,14 +257,27 @@ static func armar_minas(mapa: Mapa) -> void:
 		mapa.minas[p].armada = true
 
 
+## Arma una mina recién dejada. El insecto que la dejó (`quien`) no la hace saltar hasta que se aleja.
+static func armar_mina(mapa: Mapa, celda: Vector3i, quien: Insecto) -> void:
+	if mapa.minas.has(celda):
+		mapa.minas[celda].armada = true
+		mapa.minas[celda].ignora = quien
+
+
 ## Las minas armadas con alguien encima quedan en mapa.detonadas.
 static func revisar_minas(mapa: Mapa, insectos: Array) -> void:
 	for p: Vector3i in mapa.minas:
 		if not mapa.minas[p].armada or p in mapa.detonadas:
 			continue
-		if insectos.any(func(i: Insecto) -> bool:
-				return i.vivo and Vector2(i.pos.x - p.x - 0.5, i.pos.z - p.z - 0.5).length() <= Config.MINA_SENSOR \
-					and absf(i.pos.y - p.y) <= 1.5):
+		var mina: Dictionary = mapa.minas[p]
+		var encima := func(i: Insecto) -> bool:
+			return i.vivo and Vector2(i.pos.x - p.x - 0.5, i.pos.z - p.z - 0.5).length() <= Config.MINA_SENSOR \
+				and absf(i.pos.y - p.y) <= 1.5
+		var ignorado = mina.get("ignora")
+		if ignorado != null and not encima.call(ignorado):
+			mina.erase("ignora")   # ya se alejó quien la dejó: desde ahora también lo alcanza
+			ignorado = null
+		if insectos.any(func(i: Insecto) -> bool: return i != ignorado and encima.call(i)):
 			mapa.encender(p)
 
 

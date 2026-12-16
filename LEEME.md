@@ -54,7 +54,7 @@ Suena música hecha por el juego: una en el menú y en la partida una según la 
 
 ## El agua sube
 
-Para que las partidas no se alarguen, desde el segundo 600 (minuto 10) el mar sube un bloque cada 60 segundos, al cambiar de turno. Ambos tiempos se cambian en "Mapa y agua": desde cuándo (30 segundos a 15 minutos) y cada cuánto (10 a 90 segundos). El agua entra solo por donde hay camino: un valle rodeado de cerros sigue seco hasta que el mar pasa su borde más bajo, o hasta que alguien le abre un hueco.
+Para que las partidas no se alarguen, desde el segundo 600 (minuto 10) el mar sube un bloque cada 60 segundos, siempre al cambiar de turno (nunca a mitad del tuyo) y como mucho un bloque por cambio: si el turno dura más que "cada cuánto", sube un bloque por turno y la cuenta vuelve a partir desde que subió. Ambos tiempos se cambian en "Mapa y agua": desde cuándo (30 segundos a 15 minutos) y cada cuánto (10 a 90 segundos). El agua entra solo por donde hay camino: un valle rodeado de cerros sigue seco hasta que el mar pasa su borde más bajo, o hasta que alguien le abre un hueco.
 
 En "Mapa y agua" se elige **cómo termina la partida**, una sola de tres:
 
@@ -149,7 +149,7 @@ En una partida nueva, en "Reglas de la partida" → Armas, el botón **Munición
 | 3 | Dejar TNT | 3 | Pone un bloque de TNT a 4 bloques o menos; en el aire, cae. No explota hasta que algo la alcance. Hasta 55 de daño (más que la bazuca, porque hay que acercarse y son pocas). |
 | 2 | Granada | 4 | Rebota y explota a los 3 segundos. Hasta 45 de daño. En la goma rebota casi el doble. |
 | 1 ×2 | Escopeta | 4 | Dos tiros por turno, 25 de daño cada uno, hasta 8 bloques. El uso se gasta con el primer tiro, y entre tiro y tiro puedes caminar. Contra un bloque pega como 8 balas: rompe todo menos concreto y metal. |
-| 3 ×2 | Mina | 2 | Se arma al terminar tu turno. Explota cuando cualquiera pasa a 1,4 bloques o menos (tú también). Hasta 45 de daño. Una explosión o el fuego la hacen estallar aunque no esté armada; si le quitan el suelo cae, y en el agua se pierde. |
+| 3 ×2 | Mina | 2 | Se arma 2 segundos después de dejarla, mientras la cámara la mira (ya te puedes ir alejando); si hay alguien encima salta ahí mismo, y recién después vienen tus 3 segundos para escapar. Armada, explota cuando cualquiera pasa a 1,4 bloques o menos (tú también, una vez que te alejaste). Hasta 45 de daño. Una explosión o el fuego la hacen estallar aunque no esté armada; si le quitan el suelo cae, y en el agua se pierde. |
 | 4 ×3 | Lanzallamas | 2 | Chorro de fuego por 3 segundos, hasta 5 bloques. Quema poco a poco: 35 en total a quien quede dentro todo el rato, y lo empuja suave. Los bloques lo detienen. Prende la madera y enciende TNT y minas. |
 | 5 | Ataque aéreo | 1 | Un abejorro grande pasa volando y lanza 5 abejas kamikaze en línea, de hasta 35 cada una. A un mismo insecto le quita a lo más 60. |
 | 1 ×4 | Espina | 3 | Un tiro recto y certero hasta 40 bloques: 35 de daño. No explota ni atraviesa: hay que tener al rival a la vista. Contra un bloque pega como 4 balas: rompe arena, hielo, tierra, pasto y madera, y triza lo más duro. |

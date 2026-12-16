@@ -4,6 +4,12 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Cambiado
+- **Mina en orden:** se arma 2 segundos después de dejarla, con la cámara mirándola y una cuenta ("La mina se arma en 2…"). Si hay un rival encima, salta ahí mismo y lo ves; recién después parten tus 3 segundos para escapar. Antes se armaba al cambiar de turno y explotaba cuando la cámara ya estaba en el siguiente. Mientras se arma te puedes ir alejando; no salta contigo encima hasta que te alejas, pero su explosión sí te alcanza si estás cerca.
+- **Agua más pareja:** sigue subiendo solo al cambiar de turno, pero como mucho un bloque por cambio; la cuenta ("cada X segundos") parte desde que subió. Antes, con turnos más largos que X, se ponía al día y subía varios bloques de golpe.
+- **Escopeta:** si el primer tiro deja fuera al último rival, la partida termina ahí; ya no hay que disparar el segundo.
+- **Zumbido del abejorro:** el ataque aéreo suena a abejorro (un zumbido grave que tiembla, se acerca y se aleja) y cada abeja kamikaze, a un zumbido chico y agudo al bajar.
+
 ## [0.14.1] - 2026-12-16
 
 ### Cambiado
