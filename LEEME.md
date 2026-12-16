@@ -8,7 +8,7 @@ Para usar los atajos `.bat` de abajo hace falta **Godot 4.7.2** en Windows. Se i
 
 - **Jugar:** doble clic en `JUGAR.bat`.
 - **Modo historia:** en el menú, **Historia**. "La Gran Colonia": misiones con objetivos y hasta 3 estrellas cada una. Son 6 capítulos (uno por mapa) con 18 misiones y dos jefes; cada 3 estrellas ganas una muda (+10 de vida para un insecto, solo en la historia; hasta 3 por insecto). Toca una misión para ver su detalle (objetivo, con qué insectos y armas se juega, y qué pide cada estrella) y empiézala con el botón amarillo **Iniciar misión**. Cada misión dice con qué insectos se juega; los 8 se van sumando a tu equipo a lo largo de la historia. El botón **Mudas: +vida** explica qué son las mudas y deja darlas. El progreso queda guardado.
-- **Aprender a jugar:** en el menú, **Tutorial**. Practicas con tus 8 insectos contra muñecos que no atacan; a la izquierda hay una lista de cosas por probar que se marcan solas.
+- **Aprender a jugar:** en el menú, **Tutorial**. Practicas con tus 8 insectos contra muñecos que no atacan; a la izquierda hay una lista de cosas por probar que se marcan solas, en el orden que las hagas (la flecha sugiere la siguiente). Pasar el turno cuenta solo si aprietas Enter. Al completar todo, la partida queda en pausa hasta que eliges Seguir practicando o Volver al menú.
 - **Correr las pruebas automáticas:** doble clic en `PROBAR.bat` (demora unos minutos).
 - **Mirar el mapa grande:** doble clic en `VER_MAPA.bat`.
 - **Mirar una partida de puros bots:** doble clic en `VER_BOTS.bat`.

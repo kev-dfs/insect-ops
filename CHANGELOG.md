@@ -4,6 +4,9 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Arreglado
+- **Tutorial:** las tareas se marcan en el orden que las hagas (antes, si pegabas un bazucazo antes de caminar, no contaba). Mirar el mapa con M ya no marca «Termina tu turno» ni «Prueba 4 insectos»: pasar el turno cuenta solo con Enter. Al terminar, la partida queda en pausa y el reloj no sigue; el aviso del mouse ya no se pone encima del panel final.
+
 ### Agregado
 - **Cielo del jardín:** azul con nubes esponjosas que avanzan despacio, un sol tibio con su halo y el horizonte entibiado de su lado. Antes era un fondo beige plano.
 - **Vida en el mar (jardín):** de vez en cuando, alrededor de la isla, salta un pez (con su chapoteo), pasa flotando una hoja, patina un zapatero de agua dejando anillos, caen unas gotas o cruza un pato enorme a lo lejos. Solo es dibujo: no cambia nada del juego.

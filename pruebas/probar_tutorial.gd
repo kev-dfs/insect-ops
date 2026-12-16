@@ -40,29 +40,32 @@ func _correr() -> void:
 	revisar(Config.AGUA_DESDE == 0.0, "el agua no sube")
 	await _hasta_mi_turno(j)
 	revisar(not j.es_turno_bot(), "un muñeco pasa su turno solo")
-	# 1. Caminar. Si hay una pared por un lado, prueba hacia otro (como haría quien juega).
-	for hacia in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
-		j.direccion_forzada = hacia
-		await _pasos(j, 90)
-		if t.paso >= 1:
-			break
-	j.direccion_forzada = Vector2.ZERO
-	revisar(t.paso == 1, "caminar marca el primer paso")
-	# 2. Girar.
-	j.giro += 1.5
-	await _pasos(j, 2)
-	revisar(t.paso == 2, "girar la cámara lo marca")
-	# 3. Saltar (cuando ya está en el suelo).
+	# Fuera de orden: saltar antes de caminar ya lo marca.
 	for k in 120:
 		if j.partida.actual().en_suelo:
 			break
 		await _pasos(j, 1)
 	_tecla(KEY_SPACE)
 	await _pasos(j, 30)
-	revisar(t.paso == 3, "saltar lo marca")
-	# 4 en adelante: se revisa con lo que el juego pidió.
-	t.paso = 7
-	t._empezar_paso()
+	revisar(t.hechos[2] and not t.hechos[0] and t.paso == 1, "saltar primero (fuera de orden) igual se marca")
+	revisar(t.siguiente() == 0, "  y la flecha sigue sugiriendo caminar")
+	# 1. Caminar. Si hay una pared por un lado, prueba hacia otro (como haría quien juega).
+	for hacia in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+		j.direccion_forzada = hacia
+		await _pasos(j, 90)
+		if t.hechos[0]:
+			break
+	j.direccion_forzada = Vector2.ZERO
+	revisar(t.hechos[0], "caminar lo marca")
+	# 2. Girar.
+	j.giro += 1.5
+	await _pasos(j, 2)
+	revisar(t.hechos[1], "girar la cámara lo marca")
+	# Lo que se mira por los sonidos pedidos, también fuera de orden.
+	for k in [3, 4, 5, 6]:
+		t.hechos[k] = true
+	t.paso = t.hechos.count(true)
+	revisar(t.paso == 7, "llevas 7 de 11")
 	_tecla(KEY_TAB)
 	await _pasos(j, 20)
 	_tecla(KEY_TAB, false)
@@ -70,24 +73,27 @@ func _correr() -> void:
 	revisar(j.selector.abierto(), "Tab abre el selector")
 	j.selector.elegida.emit(Armas.Arma.METRALLETA)
 	await _pasos(j, 2)
-	revisar(t.paso == 8, "elegir otra arma en el selector lo marca")
+	revisar(t.hechos[7], "elegir otra arma en el selector lo marca")
 	_tecla(KEY_M)
 	await _pasos(j, 2)
-	revisar(t.paso == 9, "mirar el mapa lo marca")
+	revisar(t.hechos[8], "mirar el mapa lo marca")
 	_tecla(KEY_M)
+	await _pasos(j, 30)
+	revisar(not t.hechos[9] and not t.hechos[10], "mirar el mapa no marca las dos últimas")
 	_tecla(KEY_ENTER)
 	await _pasos(j, 5)
-	revisar(t.paso == 10, "pasar el turno lo marca")
+	revisar(t.hechos[9], "pasar el turno con Enter lo marca")
 	for k in 4:
 		await _hasta_mi_turno(j)
 		_tecla(KEY_ENTER)
 		await _pasos(j, 5)
 	revisar(t.terminado(), "con 4 insectos distintos probados, termina")
 	revisar(t.final != null and t.final.visible, "al terminar sale el panel «¡Terminaste el tutorial!»")
+	revisar(p.get_tree().paused, "  y la partida queda en pausa (el reloj no sigue)")
 	revisar(Sonidos.pedidos.get("logro", 0) >= 5 and Sonidos.pedidos.get("fin", 0) >= 1,
 		"cada tarea cumplida suena (%d) y el final también" % Sonidos.pedidos.get("logro", 0))
 	t.botones["seguir"].pressed.emit()
-	revisar(not t.final.visible, "«Seguir practicando» cierra el panel y la partida sigue")
+	revisar(not t.final.visible and not p.get_tree().paused, "«Seguir practicando» cierra el panel y la partida sigue")
 	p.queue_free()
 	await process_frame
 	print("RESULTADO: ", "TODO BIEN" if fallas == 0 else "%d FALLAS" % fallas)

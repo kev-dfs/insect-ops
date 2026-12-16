@@ -93,6 +93,7 @@ var red: Node = null
 var _acciones: Array = []
 var semilla := -1             # la de la partida; -1: al azar
 var bots_quietos := false            # tutorial: los bots son muñecos que pasan su turno
+var pasadas := 0                     # veces que la persona terminó su turno con Enter (tutorial)
 var presentacion := false            # paneo y equipos al empezar (no en el tutorial, la historia ni las pruebas)
 var parte := 0                       # el equipo que partió (J1 en el marcador)
 var _intro := 0.0                    # lo que le queda a la presentación (solo se ve)
@@ -1407,6 +1408,7 @@ func _pasar() -> void:
 	var sin_atacar := partida.fase == Partida.Fase.APUNTAR
 	if es_turno_bot() or not partida.pasar():
 		return
+	pasadas += 1
 	if sin_atacar:
 		registro.anotar(reloj_partida, "%s pasó el turno sin atacar" % registro.nombre(partida.actual()), Registro.FALLO,
 			{"autor": partida.actual()})

@@ -1,7 +1,8 @@
 extends CanvasLayer
 ## El tutorial: una partida de práctica contra muñecos que no atacan, con una lista de cosas
-## por probar a la izquierda. Cada paso se marca solo cuando lo haces. Tus 8 insectos son
-## distintos: en cada turno te toca otro, y la ficha de abajo dice qué hace.
+## por probar a la izquierda. Cada tarea se marca cuando la haces, en el orden que sea (la
+## flecha ▶ sugiere la siguiente). Tus 8 insectos son distintos: en cada turno te toca otro,
+## y la ficha de abajo dice qué hace. Al completar todo, la partida queda en pausa.
 
 const Config = preload("res://scripts/config.gd")
 const Armas = preload("res://scripts/armas.gd")
@@ -24,12 +25,19 @@ const PASOS := [
 ]
 
 var juego: Node
-var paso := 0                  # el paso que toca
-var _inicio := {}              # cómo estaba todo al empezar el paso
+var paso := 0                  # cuántas tareas van hechas
+var hechos: Array[bool] = []   # una por tarea (en el orden de PASOS)
 var _tipos := {}               # insectos que ya jugaste
 var _lista := VBoxContainer.new()
 var _filas: Array[Label] = []
-var _selector_visto := false   # abrió la ventana de armas en este paso
+var _pedidos_al_empezar := {}  # los sonidos pedidos antes del tutorial
+var _activo := -1              # el insecto que se mide ahora (para caminar y girar)
+var _pos := Vector3.ZERO
+var _giro := 0.0
+var _caminado := 0.0           # lo que caminó este insecto
+var _girado := 0.0             # lo que giró la cámara en total
+var _arma_al_abrir := -1       # el arma que había al abrir el selector (-1: está cerrado)
+var _pasadas_al_empezar := 0
 var final: PanelContainer      # "¡Terminaste el tutorial!", con Seguir practicando y Volver al menú
 var botones := {}              # nombre -> Button (pruebas)
 
@@ -65,49 +73,71 @@ func _ready() -> void:
 		fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_lista.add_child(fila)
 		_filas.append(fila)
+		hechos.append(false)
 	var pie := Label.new()
 	pie.text = "Esc: pausa y volver al menú"
 	pie.add_theme_font_size_override("font_size", 12)
 	pie.add_theme_color_override("font_color", Estilo.GRIS)
 	_lista.add_child(pie)
-	_empezar_paso()
+	_pedidos_al_empezar = Sonidos.pedidos.duplicate()
+	_pasadas_al_empezar = juego.pasadas
+	_pintar()
 
 
 func terminado() -> bool:
 	return paso >= PASOS.size()
 
 
+## La primera tarea que falta (-1 si están todas).
+func siguiente() -> int:
+	return hechos.find(false)
+
+
 func _process(_delta: float) -> void:
 	if juego.partida == null or juego.activo < 0:
 		return
 	var yo = juego.partida.actual()
-	if not juego.es_turno_bot():
-		_tipos[yo.tipo] = true
 	if terminado():
 		return
-	if juego.selector.abierto():
-		_selector_visto = true
-	# Si cambió el turno a medio paso, se mide desde el insecto nuevo (salvo el paso de pasar el turno).
-	if juego.activo != _inicio.activo and PASOS[paso][1] != "pasar":
-		_inicio.activo = juego.activo
-		_inicio.pos = yo.pos
-		_inicio.giro = juego.giro
-	if _cumplido(PASOS[paso][1]):
-		paso += 1
+	if not juego.es_turno_bot():   # en el turno de un muñeco solo se mira si pasaste con Enter
+		_tipos[yo.tipo] = true
+		_medir(yo)
+	var nuevas := 0
+	for k in PASOS.size():
+		if not hechos[k] and _cumplido(PASOS[k][1]):
+			hechos[k] = true
+			nuevas += 1
+	if nuevas > 0:
+		paso = hechos.count(true)
 		Sonidos.tocar("fin" if terminado() else "logro")
-		_empezar_paso()
+		_pintar()
 
 
-func _empezar_paso() -> void:
-	var yo = juego.partida.actual() if juego.partida != null and juego.activo >= 0 else null
-	_inicio = {"pos": yo.pos if yo != null else Vector3.ZERO, "giro": juego.giro, "activo": juego.activo,
-		"pedidos": Sonidos.pedidos.duplicate(), "arma": juego.arma}
-	_selector_visto = false
+# Lo que se va sumando cuadro a cuadro: lo caminado por el insecto de turno, lo girado y el selector.
+func _medir(yo) -> void:
+	if juego.activo != _activo:   # insecto nuevo: la cámara se acomoda sola, eso no cuenta como girar
+		_activo = juego.activo
+		_pos = yo.pos
+		_caminado = 0.0
+		_giro = juego.giro
+	if yo.en_suelo:
+		_caminado += Vector2(yo.pos.x - _pos.x, yo.pos.z - _pos.z).length()
+	_pos = yo.pos
+	_girado += absf(angle_difference(juego.giro, _giro))
+	_giro = juego.giro
+	if juego.selector.abierto():
+		if _arma_al_abrir < 0:
+			_arma_al_abrir = juego.arma
+	elif _arma_al_abrir >= 0 and juego.arma == _arma_al_abrir:
+		_arma_al_abrir = -1   # lo cerró sin cambiar
+
+
+func _pintar() -> void:
+	var sigue := siguiente()
 	for k in _filas.size():
-		var hecho := k < paso
-		_filas[k].text = ("✔  " if hecho else ("▶  " if k == paso else "○  ")) + PASOS[k][0]
+		_filas[k].text = ("✔  " if hechos[k] else ("▶  " if k == sigue else "○  ")) + PASOS[k][0]
 		_filas[k].add_theme_color_override("font_color",
-			Estilo.APAGADO if hecho else (Estilo.AMARILLO if k == paso else Color.WHITE))
+			Estilo.APAGADO if hechos[k] else (Estilo.AMARILLO if k == sigue else Color.WHITE))
 	if terminado():
 		_mostrar_final()
 
@@ -138,7 +168,8 @@ func _mostrar_final() -> void:
 	fila.add_theme_constant_override("separation", 16)
 	columna.add_child(fila)
 	for b in [["seguir", "Seguir practicando", func() -> void:
-				final.visible = false],
+				final.visible = false
+				get_tree().paused = false],
 			["menu", "Volver al menú", func() -> void: juego.salir_al_menu.emit()]]:
 		var boton := Button.new()
 		boton.text = b[1]
@@ -148,20 +179,24 @@ func _mostrar_final() -> void:
 		boton.pressed.connect(b[2])
 		fila.add_child(boton)
 		botones[b[0]] = boton
+	# La partida queda en pausa (el reloj no sigue) hasta que eliges; el panel funciona igual.
+	final.process_mode = Node.PROCESS_MODE_ALWAYS
+	if juego.get("_mouse_suelto") != null:
+		juego._mouse_suelto.visible = false
+	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _nuevos(sonido: String) -> int:
-	return Sonidos.pedidos.get(sonido, 0) - _inicio.pedidos.get(sonido, 0)
+	return Sonidos.pedidos.get(sonido, 0) - _pedidos_al_empezar.get(sonido, 0)
 
 
 func _cumplido(que: String) -> bool:
-	var yo = juego.partida.actual()
 	match que:
 		"caminar":
-			return juego.activo == _inicio.activo and Vector2(yo.pos.x - _inicio.pos.x, yo.pos.z - _inicio.pos.z).length() > 2.0
+			return _caminado > 2.0
 		"girar":
-			return absf(angle_difference(juego.giro, _inicio.giro)) > 1.2
+			return _girado > 1.2
 		"salto":
 			return _nuevos("salto") > 0
 		"habilidad":
@@ -173,11 +208,11 @@ func _cumplido(que: String) -> bool:
 		"golpe":
 			return _nuevos("golpe") > 0
 		"selector":
-			return _selector_visto and juego.arma != _inicio.arma
+			return _arma_al_abrir >= 0 and juego.arma != _arma_al_abrir
 		"mapa":
 			return juego.viendo_mapa
 		"pasar":
-			return juego.activo != _inicio.activo
+			return juego.pasadas > _pasadas_al_empezar   # con Enter: que el turno se acabe solo no cuenta
 		"insectos":
 			return _tipos.size() >= 4
 	return false
