@@ -47,12 +47,27 @@ func _anota_y_errores() -> void:
 
 func _rotacion() -> void:
 	print("Sesiones guardadas")
+	# Un archivo suelto de una versión anterior se junta con el resto.
+	var suelto := FileAccess.open(RUTA.get_base_dir() + "/bitacora-2026-01-01T00.00.00.log", FileAccess.WRITE)
+	suelto.store_line("00:00:00 INFO === Insect Ops vieja ===")
+	suelto.store_line("00:00:01 INFO lo de antes")
+	suelto.close()
 	for k in 13:
 		Bitacora.iniciar(RUTA)
+		Bitacora.anotar("sesión %d" % k)
 		Bitacora.cerrar()
-		OS.delay_msec(1100)   # el nombre lleva la hora con segundos
 	var archivos := DirAccess.get_files_at(RUTA.get_base_dir())
-	_ok(archivos.size() == Bitacora.SESIONES, "quedan %d archivos (%d)" % [Bitacora.SESIONES, archivos.size()])
+	var texto := FileAccess.get_file_as_string(RUTA)
+	_ok(archivos.size() == 1, "un solo archivo (%d)" % archivos.size())
+	_ok(texto.count(Bitacora.ENCABEZADO) == Bitacora.SESIONES, "con las últimas %d sesiones (%d)" % [
+		Bitacora.SESIONES, texto.count(Bitacora.ENCABEZADO)])
+	_ok(texto.contains("sesión 12") and texto.contains("sesión 3") and not texto.contains("sesión 2\n")
+		and not texto.contains("lo de antes"), "se borran las más viejas, en orden")
+	_ok(texto.contains(Time.get_date_string_from_system()), "cada sesión dice su fecha")
+	Bitacora.iniciar(RUTA)
+	Bitacora.anotar("y otra")
+	Bitacora.cerrar()
+	_ok(FileAccess.get_file_as_string(RUTA).contains("sesión 12"), "abrir de nuevo no borra la sesión anterior")
 
 
 func _opciones() -> void:

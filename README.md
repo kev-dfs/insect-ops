@@ -270,7 +270,7 @@ Los scripts no usan `class_name` ni *autoloads*: cada uno carga lo que necesita 
 | `avisos_nuevos.gd` · `luz_luciernaga.gd` | Lo que se muestra de los insectos nuevos (veneno, pegado, encandilado) y las marcas de la luciérnaga, que ve solo su dueño. |
 | `conquista.gd` | La bandera que se iza al ganar. |
 | `sonidos.gd` · `musica.gd` | Efectos de sonido y música hechos por código (con temas distintos según la isla) y su volumen. |
-| `bitacora.gd` | Registro de errores en `user://logs/insect-ops.log` (extiende `Logger`), con las últimas 10 sesiones. |
+| `bitacora.gd` | Registro de errores en `user://logs/insect-ops.log` (extiende `Logger`), en un solo archivo con las últimas 10 sesiones. |
 | **Modos** | |
 | `tutorial.gd` | Partida de práctica contra muñecos, con pasos que se marcan solos. |
 | `historia.gd` · `historia_vista.gd` | Progreso del modo historia (en `user://guardado/historia.json`) y su pantalla en el menú. |
@@ -337,10 +337,10 @@ Cada vez que juegas, Insect Ops escribe lo que pasa en un archivo de texto:
 ```
 
 - La forma más fácil de llegar: **Ajustes → Abrir carpeta de registros** (en el menú o en la pausa).
-- Guarda las **últimas 10 partidas**: el archivo de la anterior queda como `insect-ops-<fecha>.log`.
+- Es **un solo archivo**: cada vez que se abre el juego se agrega una sesión al final (con su fecha y hora) y quedan las **últimas 10**.
 - Cada línea tiene la hora. Arriba van la versión, el sistema y la tarjeta de video.
 - Anota el historial de la partida, los avisos y los **errores**. Cada error dice qué estaba pasando: turno, insecto, fase y arma.
-- Si algo falla, envía el `insect-ops.log` (o el de la fecha de esa partida) junto con lo que estabas haciendo.
+- Si algo falla, envía el `insect-ops.log` junto con lo que estabas haciendo (aunque hayas abierto el juego de nuevo, la partida anterior sigue ahí).
 
 Godot además deja su propio registro (`godot.log`) en la misma carpeta.
 

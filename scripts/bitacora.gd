@@ -1,5 +1,7 @@
 extends Logger
-## Bitácora del juego: user://logs/insect-ops.log, con hora.
+## Bitácora del juego: user://logs/insect-ops.log, con hora. Un solo archivo: cada vez que se abre el
+## juego se agrega una sesión al final (con su fecha) y se borran las más viejas; quedan las últimas
+## SESIONES. Así basta con mandar ese archivo para ver lo que pasó, aunque se haya abierto de nuevo.
 ## Anota la sesión, las partidas, lo que pasa en cada turno y todo error o
 ## advertencia de Godot junto con lo que estaba pasando en ese momento.
 ## Godot llama a este objeto desde cualquier hilo: todo pasa por un candado.
@@ -7,8 +9,9 @@ extends Logger
 ## Desde cualquier parte: Bitacora.anotar("texto") y Bitacora.contexto = "...".
 
 const RUTA := "user://logs/insect-ops.log"
-const SESIONES := 10                 # archivos que se guardan, contando el actual
-const TOPE := 2 * 1024 * 1024        # bytes por archivo
+const SESIONES := 10                 # sesiones que quedan en el archivo, contando la actual
+const TOPE := 2 * 1024 * 1024        # bytes por sesión
+const ENCABEZADO := "=== Insect Ops"  # así empieza cada sesión
 const REPETIDO_CADA := 1000          # ms: un error repetido se anota a lo más una vez por segundo
 
 static var contexto := "menú"        # qué estaba pasando: lo actualiza el juego
@@ -16,25 +19,28 @@ static var _archivo: FileAccess
 static var _candado := Mutex.new()
 static var _escribiendo := false     # evita anotar los errores de la propia bitácora
 static var _lleno := false
+static var _inicio := 0              # dónde empezó la sesión actual en el archivo
 static var _repetidos := {}          # clave -> { ms, veces }
 static var _yo                       # el Logger registrado en Godot
 
 
-## Abre un archivo nuevo, guarda los anteriores y empieza a recibir los errores.
+## Deja en el archivo solo las últimas sesiones, abre una nueva al final y empieza a recibir los errores.
 static func iniciar(ruta := RUTA) -> void:
 	if _archivo != null:
 		return
-	_rotar(ruta)
+	var anterior := _recortar(ruta)
 	_archivo = FileAccess.open(ruta, FileAccess.WRITE)
 	if _archivo == null:
 		return
+	_archivo.store_string(anterior)
+	_inicio = _archivo.get_position()
 	_lleno = false
 	_repetidos.clear()
 	_yo = load("res://scripts/bitacora.gd").new()
 	OS.add_logger(_yo)
 	var pantalla := DisplayServer.screen_get_size() if DisplayServer.get_name() != "headless" else Vector2i.ZERO
-	anotar("=== Insect Ops %s %s ===" % [ProjectSettings.get_setting("application/config/version", "?"),
-		ProjectSettings.get_setting("application/config/etapa", "")])
+	anotar("%s %s %s · %s ===" % [ENCABEZADO, ProjectSettings.get_setting("application/config/version", "?"),
+		ProjectSettings.get_setting("application/config/etapa", ""), Time.get_datetime_string_from_system(false, true)])
 	anotar("Equipo: %s %s · video: %s (%s) · pantalla %dx%d" % [OS.get_name(), OS.get_version(),
 		RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version(),
 		pantalla.x, pantalla.y])
@@ -97,7 +103,7 @@ static func _escribir(nivel: String, texto: String) -> void:
 		return
 	_escribiendo = true
 	var hora := Time.get_datetime_string_from_system(false, true).substr(11)
-	if _archivo.get_length() > TOPE:
+	if _archivo.get_length() - _inicio > TOPE:
 		_archivo.store_line("%s AVISO Se llegó al tope de %d MB; no se anota más en esta sesión" % [hora, TOPE / 1048576])
 		_lleno = true
 	else:
@@ -107,18 +113,29 @@ static func _escribir(nivel: String, texto: String) -> void:
 	_candado.unlock()
 
 
-# El archivo de la sesión anterior pasa a llevar su fecha; quedan los últimos SESIONES.
-static func _rotar(ruta: String) -> void:
+# Lo que ya había, con solo las últimas SESIONES - 1 sesiones (más la que empieza, quedan SESIONES).
+# Los archivos sueltos con fecha de versiones anteriores (insect-ops-FECHA.log) se juntan aquí y se borran.
+static func _recortar(ruta: String) -> String:
 	var carpeta := ruta.get_base_dir()
 	DirAccess.make_dir_recursive_absolute(carpeta)
 	var base := ruta.get_file().get_basename()
-	if FileAccess.file_exists(ruta):
-		var fecha := Time.get_datetime_string_from_system().replace(":", ".")
-		DirAccess.rename_absolute(ruta, "%s/%s-%s.log" % [carpeta, base, fecha])
+	var texto := ""
 	var viejos: Array[String] = []
 	for nombre in DirAccess.get_files_at(carpeta):
 		if nombre.begins_with(base + "-") and nombre.ends_with(".log"):
 			viejos.append(nombre)
 	viejos.sort()   # la fecha en el nombre los deja en orden
-	while viejos.size() > SESIONES - 1:
-		DirAccess.remove_absolute("%s/%s" % [carpeta, viejos.pop_front()])
+	for nombre in viejos:
+		texto += FileAccess.get_file_as_string("%s/%s" % [carpeta, nombre])
+		DirAccess.remove_absolute("%s/%s" % [carpeta, nombre])
+	if FileAccess.file_exists(ruta):
+		texto += FileAccess.get_file_as_string(ruta)
+	var partes := texto.split("\n")
+	var comienzos: Array[int] = []
+	for k in partes.size():
+		if partes[k].contains(ENCABEZADO):
+			comienzos.append(k)
+	if comienzos.size() <= SESIONES - 1:
+		return texto
+	var desde: int = comienzos[comienzos.size() - (SESIONES - 1)]
+	return "\n".join(partes.slice(desde))
