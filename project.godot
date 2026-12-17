@@ -3,7 +3,7 @@ config_version=5
 [application]
 
 config/name="Insect Ops"
-config/version="0.15.1"
+config/version="0.16.0"
 config/etapa="beta"
 run/flush_stdout_on_print=true
 run/main_scene="res://principal.tscn"
