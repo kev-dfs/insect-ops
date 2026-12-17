@@ -4,6 +4,9 @@ Todo lo que cambia entre versiones de Insect Ops. Formato basado en [Keep a Chan
 
 ## [Sin publicar]
 
+### Agregado
+- **Triángulo sobre el que manejas:** en el mapa completo (M), un triángulo verde invertido rebota sobre tu insecto, como en los juegos de fútbol, para encontrarlo de una mirada (antes solo había un ▼ chico junto a su vida).
+
 ### Cambiado
 - **El agua sube según la partida:** la opción por defecto ahora es «Automático»: el agua empieza a un 40 % de lo que suele durar una partida con esos jugadores, insectos y vida (1 contra 1: 1:30; 4 jugadores: 3:00; 6: 5:00). Antes empezaba a los 10 minutos y en partidas chicas nunca llegaba. Con muerte súbita, el automático la pone cerca del final. Medido con 24 partidas enteras de bots.
 - **No tan repartidos:** al empezar, uno de cada 4 insectos parte cerca de otro (a 2,5–4,5 bloques), así a veces un ataque aéreo o una granada alcanza a dos desde el primer turno. Los demás se siguen repartiendo lo más separados posible.

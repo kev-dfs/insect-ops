@@ -31,6 +31,8 @@ var cuerpo := Node3D.new()
 var etiqueta := Label3D.new()
 var efectos := Label3D.new()   # "Envenenado (2) · Pegado", bajo el número
 var barra := Sprite3D.new()    # la vida como barra, bajo el número
+var selector := Sprite3D.new() # en el mapa (M): triángulo verde que baja y sube sobre el que juega
+static var _triangulo: ImageTexture
 var _imagen_barra := Image.create(BARRA.x, BARRA.y + ALIENTO_ALTO, false, Image.FORMAT_RGBA8)
 var _aliento_dibujado := -1
 var _vida_max := 1
@@ -87,6 +89,17 @@ func _init(i: Insecto) -> void:
 	etiqueta.position = Vector3(0, 1.15, 0)
 	etiqueta.offset = Vector2(0, 34)   # sube el número sobre la barra
 	add_child(etiqueta)
+	# Como en el fútbol de consola: un triángulo invertido sobre el que manejas (solo en el mapa).
+	selector.texture = triangulo()
+	selector.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	selector.fixed_size = true
+	selector.pixel_size = PIXEL * 1.8   # grande: se encuentra de una mirada
+	selector.no_depth_test = true
+	selector.shaded = false
+	selector.render_priority = 2
+	selector.position = etiqueta.position
+	selector.visible = false
+	add_child(selector)
 	barra.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	barra.fixed_size = true
 	barra.pixel_size = PIXEL * 3.0   # cada píxel de la barra, más grande: se ve nítida y gruesa
@@ -125,7 +138,10 @@ func actualizar(delta: float, camina: bool, en_mapa := false, es_activo := false
 	_y_antes = insecto.pos.y
 	# En el mapa completo se ven todos, aunque haya cerros delante.
 	etiqueta.no_depth_test = en_mapa
-	etiqueta.text = ("▼ %d" if en_mapa and es_activo else "%d") % insecto.vida
+	etiqueta.text = "%d" % insecto.vida
+	selector.visible = en_mapa and es_activo and insecto.vivo
+	if selector.visible:
+		selector.offset = Vector2(0, 66 + absf(sin(_tiempo * 4.0)) * 12.0)   # rebota sobre el número (en píxeles del triángulo)
 	if insecto.caparazon:
 		etiqueta.text += " ◆"
 	barra.no_depth_test = en_mapa
@@ -671,3 +687,31 @@ func _escarabajo(color: Color) -> void:
 	cuerno.rotation.x = -0.6
 	_caja(Vector3(0, 0.78, -0.57), Vector3(0.2, 0.08, 0.08), OSCURO)
 	_seis_patas(0.27, 0.26, [-0.14, 0.08, 0.28])
+
+
+## El triángulo del selector: verde, invertido, con borde oscuro (se dibuja una vez y se comparte).
+static func triangulo() -> ImageTexture:
+	if _triangulo != null:
+		return _triangulo
+	var ancho := 72
+	var alto := 62
+	var img := Image.create(ancho, alto, false, Image.FORMAT_RGBA8)
+	var a := Vector2(4, 4)
+	var b := Vector2(ancho - 4, 4)
+	var c := Vector2(ancho / 2.0, alto - 4)
+	for y in alto:
+		for x in ancho:
+			var p := Vector2(x + 0.5, y + 0.5)
+			var d := minf(_lado(p, a, b), minf(_lado(p, b, c), _lado(p, c, a)))   # cuánto adentro está
+			if d > 7.0:
+				img.set_pixel(x, y, Color(0.42, 0.95, 0.32).lerp(Color(0.25, 0.78, 0.2), float(y) / alto))
+			elif d > 0.0:
+				img.set_pixel(x, y, Color(0.04, 0.08, 0.04, clampf(d, 0.0, 1.0)))
+	_triangulo = ImageTexture.create_from_image(img)
+	return _triangulo
+
+
+# Distancia (con signo: + adentro) del punto al borde que va de `a` a `b`, en un triángulo horario.
+static func _lado(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var borde := (b - a).normalized()
+	return borde.cross(p - a)

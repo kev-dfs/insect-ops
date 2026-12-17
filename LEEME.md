@@ -102,7 +102,7 @@ Haz un clic dentro de la ventana para que tome el mouse.
 | Dejar una mina (donde marca el cubo rojo) | Un clic |
 | Ataque aéreo | 5; mueve la marca con el mouse o W A S D. Los círculos rojos son lo que daña cada bomba; las flechitas blancas avanzan hacia donde pasa el abejorro, y el abejorro chico marca por dónde entra. Rueda: gira 15°. Clic derecho: gira 45°. Clic izquierdo: bombardea |
 | Habilidad (una vez por turno: antes de atacar o en los segundos para esconderse) | Q |
-| Ver el mapa completo (rueda para acercar; mouse o W A S D giran la vista) | M |
+| Ver el mapa completo (rueda para acercar; mouse o W A S D giran la vista). Sobre el insecto que manejas rebota un triángulo verde | M |
 | Pasar el turno (o no esperar la retirada) | Enter |
 | Ver las últimas jugadas (sin pausar) | H |
 | Ver el historial completo | J |
