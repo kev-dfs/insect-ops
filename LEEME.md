@@ -54,7 +54,7 @@ Suena música hecha por el juego: una en el menú y en la partida una según la 
 
 ## El agua sube
 
-Para que las partidas no se alarguen, desde el segundo 600 (minuto 10) el mar sube un bloque cada 60 segundos, siempre al cambiar de turno (nunca a mitad del tuyo) y como mucho un bloque por cambio: si el turno dura más que "cada cuánto", sube un bloque por turno y la cuenta vuelve a partir desde que subió. Ambos tiempos se cambian en "Mapa y agua": desde cuándo (30 segundos a 15 minutos) y cada cuánto (10 a 90 segundos). El agua entra solo por donde hay camino: un valle rodeado de cerros sigue seco hasta que el mar pasa su borde más bajo, o hasta que alguien le abre un hueco.
+Para que las partidas no se alarguen, el mar empieza a subir un bloque cada 60 segundos. Cuándo empieza es **automático** por defecto: a un 40 % de lo que suele durar una partida así (se calcula con los jugadores, los insectos y la vida; con 3 insectos de 100: 1 contra 1 a los 1:30, 4 jugadores a los 3:00, 6 a los 5:00). Sube siempre al cambiar de turno (nunca a mitad del tuyo) y como mucho un bloque por cambio: si el turno dura más que "cada cuánto", sube un bloque por turno y la cuenta vuelve a partir desde que subió. Ambos tiempos se cambian en "Mapa y agua": desde cuándo (automático, o de 30 segundos a 15 minutos) y cada cuánto (10 a 90 segundos). El agua entra solo por donde hay camino: un valle rodeado de cerros sigue seco hasta que el mar pasa su borde más bajo, o hasta que alguien le abre un hueco.
 
 **Se ve venir**, como la zona de un battle royale:
 - Encima del mapa chico hay un **medidor del agua**: en qué nivel va, una barra que se llena hasta la próxima subida y cuánto falta («sube en 0:42»).

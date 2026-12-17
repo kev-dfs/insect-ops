@@ -43,7 +43,7 @@ const OPCIONES := {
 }
 # Se recorren en orden.
 const LISTAS := {
-	"agua": ["El agua sube a los", [30, 60, 90, 120, 180, 300, 600, 900]],
+	"agua": ["El agua sube a los", [Config.AGUA_AUTO, 30, 60, 90, 120, 180, 300, 600, 900]],
 	"cada": ["Y vuelve a subir cada", [10, 20, 30, 45, 60, 90]],
 }
 const FINALES := ["agua", "subita", "nada"]   # como en principal.gd
@@ -111,7 +111,7 @@ static func por_defecto() -> Dictionary:
 		"jugadores": [{"bot": false, "nivel": 1, "color": 0}, {"bot": true, "nivel": 1, "color": 1}],
 		"armas": Config.ARMAS_ACTIVAS.map(func(_a: bool) -> bool: return true), "insectos": 3, "vida": 100, "segundos": 30,
 		"usos": Config.USOS_NORMALES.duplicate(),
-		"mapa": 1, "tnt": true, "final": "agua", "agua": 600, "cada": 60,
+		"mapa": 1, "tnt": true, "final": "agua", "agua": Config.AGUA_AUTO, "cada": 60,
 	}
 
 
@@ -484,7 +484,7 @@ func _reglas() -> void:
 	if not partida.get("final") in FINALES:              # antes: agua 0 era "nunca"
 		partida.final = "nada" if partida.get("agua", 600) == 0 else "agua"
 	if not partida.agua in LISTAS.agua[1]:
-		partida.agua = 600
+		partida.agua = Config.AGUA_AUTO
 	partida.erase("subita")
 	var pestanas := HBoxContainer.new()
 	pestanas.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1561,7 +1561,11 @@ func _fila_numero(tabla: GridContainer, clave: String) -> void:
 func _fila_lista(tabla: GridContainer, clave: String, rotulo := "") -> void:
 	var valor: int = partida[clave]
 	# Estos valores no avanzan parejo (30 s, 60 s… 900 s): una barra confundiría, así que van solo con flechas.
-	_fila(tabla, clave, rotulo if rotulo != "" else LISTAS[clave][0], "%d s" % valor, _cambiar_lista.bind(clave))
+	var texto := "%d s" % valor
+	if clave == "agua" and valor == Config.AGUA_AUTO:   # se ve en qué queda con estos jugadores
+		var cuando := Config.agua_auto(partida.jugadores.size(), partida.insectos, partida.vida, partida.final == "subita")
+		texto = "Automático (%d:%02d)" % [cuando / 60, cuando % 60]
+	_fila(tabla, clave, rotulo if rotulo != "" else LISTAS[clave][0], texto, _cambiar_lista.bind(clave))
 
 
 func _texto(contenido: String, tamano: int, color := Color.WHITE) -> Label:

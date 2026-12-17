@@ -120,8 +120,12 @@ func jugar(opciones: Dictionary) -> void:
 	Config.TNT_ENTERRADA = opciones.tnt
 	# Cómo termina: el agua que sube, la muerte súbita o nada; las dos primeras "a los X segundos".
 	var final: String = opciones.get("final", "agua")
-	Config.AGUA_DESDE = float(opciones.agua) if final == "agua" else 0.0
-	Config.SUBITA_DESDE = float(opciones.agua) if final == "subita" else 0.0
+	var cuando := int(opciones.agua)
+	if cuando == Config.AGUA_AUTO:   # según cuánto suele durar una partida así
+		cuando = Config.agua_auto(opciones.jugadores.size(), int(opciones.get("insectos", 3)), int(opciones.get("vida", 100)),
+			final == "subita")
+	Config.AGUA_DESDE = float(cuando) if final == "agua" else 0.0
+	Config.SUBITA_DESDE = float(cuando) if final == "subita" else 0.0
 	Config.AGUA_CADA = float(opciones.cada)
 	juego = Juego.new()
 	juego.name = "Juego"   # el mismo camino en todos los computadores (la red lo usa)
@@ -188,7 +192,7 @@ static func validar(opciones: Dictionary) -> Dictionary:
 	for clave in ["insectos", "vida", "segundos", "mapa", "agua", "cada"]:
 		var v = o.get(clave)
 		var rango: Vector2i = {"insectos": Vector2i(1, 4), "vida": Vector2i(10, 1000), "segundos": Vector2i(5, 300),
-			"mapa": Vector2i(0, Config.NOMBRES_MAPA.size() - 1), "agua": Vector2i(0, 36000),
+			"mapa": Vector2i(0, Config.NOMBRES_MAPA.size() - 1), "agua": Vector2i(Config.AGUA_AUTO, 36000),
 			"cada": Vector2i(1, 3600)}[clave]
 		if not (v is int or v is float) or v < rango.x or v > rango.y:
 			malas.append(clave)

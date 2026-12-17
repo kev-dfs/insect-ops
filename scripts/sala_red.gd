@@ -20,7 +20,7 @@ const INSECTOS := [1, 4]
 const VIDA := [50, 200, 25]
 const SEGUNDOS := [15, 60, 5]
 const FINALES := ["agua", "subita", "nada"]
-const AGUA := [30, 60, 90, 120, 180, 300, 600, 900]
+const AGUA := [Config.AGUA_AUTO, 30, 60, 90, 120, 180, 300, 600, 900]
 const CADA := [10, 20, 30, 45, 60, 90]
 const USOS := [1, 2, 3, 4, 5, 6, 8, 10, -1]
 const REGLAS := ["armas", "usos", "vida", "segundos", "final", "agua", "cada", "tnt", "insectos"]
@@ -30,7 +30,7 @@ const REGLAS := ["armas", "usos", "vida", "segundos", "final", "agua", "cada", "
 static func nueva(base := {}, nombre := "Anfitrión", azar: RandomNumberGenerator = null) -> Dictionary:
 	azar = _azar(azar)
 	var partida := {"armas": Config.ARMAS_ACTIVAS.map(func(_a: bool) -> bool: return true),
-		"usos": Config.USOS_NORMALES.duplicate(), "vida": 100, "segundos": 30, "final": "agua", "agua": 600,
+		"usos": Config.USOS_NORMALES.duplicate(), "vida": 100, "segundos": 30, "final": "agua", "agua": Config.AGUA_AUTO,
 		"cada": 60, "tnt": true, "insectos": 3, "mapa": 1}
 	for clave in REGLAS:   # de a una: lo que no sirve queda como siempre
 		var propuesta := partida.duplicate(true)

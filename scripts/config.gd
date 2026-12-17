@@ -12,6 +12,7 @@ const NOMBRES_MAPA := ["Llanura", "Colinas", "Valles", "Ruinas", "Nevado", "Pueb
 static var TNT_ENTERRADA := false
 static var AGUA_DESDE := 0.0         # segundos de partida en que sube el agua; 0: nunca
 static var AGUA_CADA := 60.0         # segundos entre un nivel y el siguiente
+const AGUA_AUTO := -1                 # en las reglas: "automático", según jugadores, insectos y vida
 static var SUBITA_DESDE := 0.0        # segundos de partida en que llega la muerte súbita; 0: nunca
 const SUBITA_VIDA := 1
 
@@ -263,3 +264,17 @@ static func vida_de(tipo: int) -> int:
 ## Lado del mapa según cuántos insectos juegan: unos 392 bloques por insecto.
 static func lado_para(insectos: int) -> int:
 	return clampi(roundi(sqrt(insectos * 392.0) / 8.0) * 8, 48, 112)
+
+
+## Cuánto dura más o menos una partida, en segundos. Medido con partidas enteras de bots (3 insectos
+## de 100): se quitan ~30 de vida por turno y cada turno toma ~12 s entre personas y bots. Así,
+## 2 jugadores ≈ 4 min, 4 ≈ 8 min y 6 ≈ 12 min.
+static func duracion_estimada(jugadores: int, insectos: int, vida: int) -> float:
+	return jugadores * insectos * vida / 30.0 * 12.0
+
+
+## Cuándo sube el agua (o llega la muerte súbita) en "automático": el agua, a un 40 % de la partida,
+## para que importe en la segunda mitad; la muerte súbita, cerca del final, para cortar la que se alarga.
+static func agua_auto(jugadores: int, insectos: int, vida: int, subita := false) -> int:
+	var parte := 0.85 if subita else 0.4
+	return clampi(snappedi(roundi(duracion_estimada(jugadores, insectos, vida) * parte), 30), 60, 900)

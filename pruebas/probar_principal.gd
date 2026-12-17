@@ -94,6 +94,18 @@ func _jugar() -> void:
 	p2.jugar(o2)
 	revisar(Config.SUBITA_DESDE == 300.0 and Config.AGUA_DESDE == 0.0, "con muerte súbita, el agua no sube")
 	p2.free()
+	# Automático: según jugadores, insectos y vida (aquí 3 jugadores, 2 insectos de 150).
+	var o3 := o.duplicate(true)
+	o3.agua = Config.AGUA_AUTO
+	var p3 := Principal.new()
+	p3.jugar(o3)
+	revisar(Config.AGUA_DESDE == float(Config.agua_auto(3, 2, 150)) and Config.AGUA_DESDE == 150.0,
+		"en automático el agua sube según la partida (%d s)" % Config.AGUA_DESDE)
+	p3.free()
+	revisar(Menu.por_defecto().agua == Config.AGUA_AUTO, "por defecto, el agua es automática")
+	revisar(Config.agua_auto(2, 3, 100) == 90 and Config.agua_auto(4, 3, 100) == 180 and Config.agua_auto(6, 3, 100) == 300,
+		"1 contra 1 a los 1:30, 4 jugadores a los 3:00 y 6 a los 5:00 (las partidas de bots duran ~4, ~8 y ~13 min)")
+	revisar(Config.agua_auto(2, 3, 100, true) == 210, "la muerte súbita automática llega cerca del final (3:30 en 1 contra 1)")
 	revisar(Config.COLORES_EQUIPO[0] == Config.PALETA_COLORES[4] and Config.COLORES_EQUIPO[2] == Config.PALETA_COLORES[7],
 		"cada jugador tiene el color que eligió")
 	revisar(j.equipos_bot == [false, true, true] and j.niveles_bot == [1, 2, 0], "quién es bot y su nivel")
