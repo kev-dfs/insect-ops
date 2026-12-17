@@ -97,6 +97,7 @@ func _partida() -> void:
 	print("Lugares de partida (30 mapas)")
 	var bien := true
 	var minima := 99.0
+	var parejas_bien := true
 	for semilla in 30:
 		var m := Mapa.new()
 		m.generar(semilla)
@@ -108,10 +109,20 @@ func _partida() -> void:
 			var i := Insecto.new(Config.Tipo.HORMIGA, 0, lugares[a])
 			_correr(i, m, 0.5)
 			bien = bien and i.vivo and i.en_suelo and i.pos.distance_to(lugares[a]) < 0.1
+		# Uno de cada 4 parte cerca de otro (la pareja); los demás, separados.
+		var cerca := 0
+		for a in lugares.size():
 			for b in range(a + 1, lugares.size()):
-				minima = minf(minima, lugares[a].distance_to(lugares[b]))
+				var d := Vector2(lugares[a].x - lugares[b].x, lugares[a].z - lugares[b].z).length()
+				if d < 5.0:
+					cerca += 1
+					parejas_bien = parejas_bien and d >= Insecto.PAREJA_CERCA.x - 0.01
+				else:
+					minima = minf(minima, d)
+		parejas_bien = parejas_bien and cerca == Insecto.parejas(6)
 	revisar(bien, "los 6 aparecen apoyados en suelo firme")
-	revisar(minima >= 5.0, "quedan separados (lo más cerca: %.1f bloques)" % minima)
+	revisar(parejas_bien, "con 6, una pareja parte cerca (entre 2,5 y 4,5 bloques) en todos los mapas")
+	revisar(minima >= 5.0, "los demás quedan separados (lo más cerca: %.1f bloques)" % minima)
 
 
 func _camara() -> void:

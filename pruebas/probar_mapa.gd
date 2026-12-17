@@ -157,10 +157,15 @@ func _tamanos() -> void:
 		var lugares := Insecto.posiciones_iniciales(m, 32, azar)
 		var isla := m.isla_principal()
 		var minima := INF
+		var cerca := 0
 		for a in lugares.size():
 			for b in a:
-				minima = minf(minima, lugares[a].distance_to(lugares[b]))
+				var d := Vector2(lugares[a].x - lugares[b].x, lugares[a].z - lugares[b].z).length()
+				if d <= Insecto.PAREJA_CERCA.y + 0.01:
+					cerca += 1   # las parejas: una de cada 4
+				else:
+					minima = minf(minima, d)
 		var en_isla := lugares.all(func(p: Vector3) -> bool: return isla.has(Vector2i(floori(p.x), floori(p.z))))
-		revisar(lugares.size() == 32 and en_isla and minima >= 8.0,
-			"mapa %d: 32 en la isla principal, separados %.1f o más" % [semilla, minima])
+		revisar(lugares.size() == 32 and en_isla and minima >= 5.5 and cerca == Insecto.parejas(32),
+			"mapa %d: 32 en la isla principal, %d parejas y los demás separados %.1f o más" % [semilla, cerca, minima])
 	Config.ANCHO = 32

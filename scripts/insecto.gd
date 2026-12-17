@@ -8,6 +8,7 @@ const Nuevas = preload("res://scripts/habilidades_nuevas.gd")
 
 const RADIO := 0.3     # medio ancho
 const ALTURA := 0.8
+const PAREJA_CERCA := Vector2(2.5, 4.5)   # a qué distancia parte la pareja de otro insecto
 const _HOLGURA := 0.001
 const _PASO_MAX := 0.2  # para no atravesar bloques cuando va rápido
 
@@ -344,11 +345,59 @@ static func posiciones_iniciales(mapa: Mapa, cuantos: int, azar: RandomNumberGen
 		candidatos[i] = candidatos[j]
 		candidatos[j] = aux
 	var orilla := distancia_al_agua(mapa)
+	# No todos tan parejos: uno de cada 4 parte cerca de otro (una "pareja"), así a veces un ataque
+	# aéreo o una granada alcanza a dos desde el primer turno. El resto, lo más repartidos posible.
+	var juntos := parejas(cuantos)
+	var elegidos := _repartir(candidatos, orilla, isla.size(), cuantos - juntos)
+	if elegidos.size() < cuantos - juntos:
+		return _repartir(candidatos, orilla, isla.size(), cuantos)
+	for n in juntos:
+		var pareja := _pareja(elegidos, candidatos, orilla, azar)
+		if pareja == Vector3.INF:   # no cupo cerca de nadie: se reparte como todos
+			return _repartir(candidatos, orilla, isla.size(), cuantos)
+		elegidos.append(pareja)
+	return elegidos
+
+
+# Un lugar cerca de uno de los elegidos que todavía está solo (a 2,5–4,5 bloques de él y lejos de los
+# demás). Primero tan lejos de la orilla como se pueda; si no cabe, más cerca. Vector3.INF: no cupo.
+static func _pareja(elegidos: Array[Vector3], candidatos: Array[Vector3], orilla: PackedInt32Array,
+		azar: RandomNumberGenerator) -> Vector3:
+	var solos: Array[Vector3] = elegidos.filter(func(e: Vector3) -> bool:
+		return elegidos.all(func(o: Vector3) -> bool: return o == e or _plano(o, e) > PAREJA_CERCA.y + 0.01))
+	if solos.is_empty():
+		return Vector3.INF
+	var primero := azar.randi_range(0, solos.size() - 1)
+	for margen in range(Config.ORILLA_MARGEN, 0, -1):
+		for k in solos.size():
+			var ancla: Vector3 = solos[(primero + k) % solos.size()]
+			for c: Vector3 in candidatos:
+				if orilla[floori(c.x) + floori(c.z) * Config.ANCHO] < margen:
+					continue
+				var al_ancla := _plano(c, ancla)
+				if al_ancla < PAREJA_CERCA.x or al_ancla > PAREJA_CERCA.y:
+					continue
+				if elegidos.all(func(e: Vector3) -> bool: return e == ancla or _plano(e, c) >= PAREJA_CERCA.y + 1.0):
+					return c
+	return Vector3.INF
+
+
+static func _plano(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## Cuántos parten cerca de otro: uno de cada 4 (con menos de 4, ninguno).
+static func parejas(cuantos: int) -> int:
+	return cuantos / 4
+
+
+# Los `cuantos` más separados posible, lejos de la orilla si se puede.
+static func _repartir(candidatos: Array[Vector3], orilla: PackedInt32Array, isla: int, cuantos: int) -> Array[Vector3]:
 	var elegidos: Array[Vector3] = []
 	for margen in range(Config.ORILLA_MARGEN, -1, -1):
 		var lejanos := candidatos.filter(func(c: Vector3) -> bool:
 			return orilla[floori(c.x) + floori(c.z) * Config.ANCHO] >= margen)
-		var separacion := sqrt(isla.size() / float(cuantos))
+		var separacion := sqrt(isla / float(cuantos))
 		var minima := Config.SEPARACION_MINIMA if margen > 0 else 1.0
 		while separacion > minima:
 			elegidos.clear()

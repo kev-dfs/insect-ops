@@ -80,7 +80,7 @@ En la historia, cada misión trae su propia agua.
 - **Pueblo:** casas de madera, camas elásticas de goma y cajas de metal.
 - **Al azar:** uno de los seis.
 
-Al empezar, nadie parte a menos de 7 bloques del agua (en una isla muy llena ese margen se achica, para que quepan todos).
+Al empezar, nadie parte a menos de 7 bloques del agua (en una isla muy llena ese margen se achica, para que quepan todos). Los insectos se reparten lo más separados posible, pero no todos: uno de cada 4 parte cerca de otro (a 2,5–4,5 bloques), así a veces un ataque aéreo o una granada alcanza a dos desde el primer turno (con 6 insectos, una pareja; con 12, tres).
 
 El mapa crece con la cantidad de insectos: de 48 bloques de lado (hasta 6) a 112 (con 32).
 
