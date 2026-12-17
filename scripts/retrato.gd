@@ -66,7 +66,7 @@ static func _pieza(padre: Node3D, tam: Vector3, donde: Vector3, color: Color) ->
 static func _escena(vista: SubViewport, desde: Vector3, mirar: Vector3, fov: float) -> void:
 	vista.own_world_3d = true
 	vista.transparent_bg = false
-	vista.msaa_3d = Viewport.MSAA_2X
+	vista.msaa_3d = Viewport.MSAA_4X   # bordes suaves: con 2X las patas se veían en escalera
 	var ambiente := Environment.new()
 	ambiente.background_mode = Environment.BG_COLOR
 	ambiente.background_color = FONDO

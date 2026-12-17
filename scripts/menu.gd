@@ -1225,6 +1225,7 @@ func _foto_insecto(tipo: int, k: int, tam: Vector2) -> TextureRect:
 	foto.custom_minimum_size = tam
 	foto.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	foto.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	foto.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR   # se achica suave (sin, se veía pixelada)
 	foto.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return foto
 
